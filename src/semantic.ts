@@ -1,5 +1,6 @@
 import { isRecord } from './choices.ts'
 import type { LineKinds } from './linefolds.ts'
+import type { Move } from './moves.ts'
 
 export type WorkerResult = { diff: string; lineKinds: ({ path: string } & LineKinds)[] }
 
@@ -16,6 +17,7 @@ export type SemanticChange = {
   startLine: number
   endLine: number
   cosmetic: boolean
+  content: string
 }
 
 export type CommitRange = { before: string; after: string }
@@ -28,6 +30,7 @@ const parseChange = (value: unknown): SemanticChange | undefined => {
   if (!isRecord(value)) return undefined
   const { filePath, entityType, entityName, parentName, oldEntityName, startLine, endLine } = value
   const changeType = changeTypes.find((candidate) => candidate === value.changeType)
+  const content = changeType === 'deleted' ? value.beforeContent : value.afterContent
   return typeof filePath === 'string' &&
     typeof entityType === 'string' &&
     typeof entityName === 'string' &&
@@ -43,6 +46,7 @@ const parseChange = (value: unknown): SemanticChange | undefined => {
         startLine,
         endLine,
         cosmetic: value.structuralChange === false,
+        content: typeof content === 'string' ? content : '',
       }
     : undefined
 }
@@ -67,6 +71,13 @@ export const parseCommitRange = (value: unknown): CommitRange | undefined => {
   return contents.map(parseDiffContent)[0]
 }
 
+const parsedExtensions = '.ts .mts .cts .tsx .js .jsx .mjs .cjs .es6 .py .pyi .go .sh .hcl .tf .tfvars'.split(' ')
+
+export const isParsed = (path: string) => {
+  const extension = /\.[^./]+$/.exec(path)?.[0]
+  return extension === undefined || parsedExtensions.includes(extension)
+}
+
 export const rawFilePath = (pullRequest: string, commit: string, path: string) =>
   `${pullRequest.replace(/\/pull\/\d+$/, '')}/raw/${commit}/${path.split('/').map(encodeURIComponent).join('/')}`
 
@@ -80,16 +91,25 @@ const symbols: Record<ChangeKind, string> = {
   cosmetic: '≈',
 }
 
-const topLevel = 'orphan'
-const unparsedChunk = 'chunk'
+export const topLevel = 'orphan'
+export const unparsedChunk = 'chunk'
 
-const describeChange = (change: SemanticChange): ChangeItem => {
+const describeChange = (change: SemanticChange, moves: Move[]): ChangeItem => {
   const kind = change.changeType === 'modified' && change.cosmetic ? 'cosmetic' : change.changeType
   const name = change.entityType === topLevel ? 'top-level code' : change.name
   const was = change.oldName === undefined ? '' : ` (was ${change.oldName})`
   const subject = change.entityType === topLevel ? name : `${change.entityType.replaceAll('_', ' ')} ${name}`
   const lines = `lines ${String(change.startLine)}–${String(change.endLine)}`
   const note = kind === 'cosmetic' ? ', comments or formatting only' : ''
+  const move = moves.find(({ from, to }) => from === change || to === change)
+  if (move !== undefined) {
+    const other = move.to === change ? { word: 'from', path: move.from.path } : { word: 'to', path: move.to.path }
+    return {
+      kind: 'moved',
+      text: `${symbols.moved} ${name} (${other.word} ${other.path.slice(other.path.lastIndexOf('/') + 1)})`,
+      title: `moved ${subject} ${other.word} ${other.path}, ${move.edited ? 'edited' : 'unchanged'}, ${lines}`,
+    }
+  }
   return {
     kind,
     text: `${symbols[kind]} ${name}${was}`,
@@ -97,5 +117,5 @@ const describeChange = (change: SemanticChange): ChangeItem => {
   }
 }
 
-export const describeChanges = (changes: SemanticChange[]): ChangeItem[] =>
-  changes.filter(({ entityType }) => entityType !== unparsedChunk).map(describeChange)
+export const describeChanges = (changes: SemanticChange[], moves: Move[] = []): ChangeItem[] =>
+  changes.filter(({ entityType }) => entityType !== unparsedChunk).map((change) => describeChange(change, moves))

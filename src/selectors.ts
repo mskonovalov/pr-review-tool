@@ -28,6 +28,8 @@ export const selectors = {
   },
   splitRow:
     'tr:has(> td[data-diff-cell="line-number"][data-diff-side="left"] + td[data-diff-cell="text"][data-diff-side="left"] + td[data-diff-cell="line-number"][data-diff-side="right"])',
+  twoSidedRow:
+    'tr:has(> td[data-diff-cell="line-number"][data-diff-side="left"]):has(> td[data-diff-cell="line-number"][data-diff-side="right"])',
   embeddedData: 'react-app[app-name="repo"] script[type="application/json"][data-target="react-app.embeddedData"]',
   statusIcon: {
     added: '.octicon-file-added',

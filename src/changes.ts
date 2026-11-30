@@ -3,15 +3,14 @@ import { readJson } from './choices.ts'
 import type { LineKinds } from './linefolds.ts'
 import type { ChangedFile } from './reader.ts'
 import {
-  describeChanges,
   parseSemanticChanges,
   rawFilePath,
-  type ChangeItem,
   type CommitRange,
+  type SemanticChange,
   type WorkerResult,
 } from './semantic.ts'
 
-export type FileChanges = { changes: Map<string, ChangeItem[]>; lineKinds: Map<string, LineKinds> }
+export type FileChanges = { changes: Map<string, SemanticChange[]>; lineKinds: Map<string, LineKinds> }
 
 const readText = async (url: string) => {
   const response = await fetch(url)
@@ -49,9 +48,7 @@ export const readChanges = async (
   const result = versions.length === 0 ? { diff: '', lineKinds: [] } : await diffInWorker(versions)
   const changes = parseSemanticChanges(readJson(result.diff)) ?? []
   return {
-    changes: new Map(
-      files.map((file) => [file.path, describeChanges(changes.filter((change) => change.path === file.path))]),
-    ),
+    changes: new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)])),
     lineKinds: new Map(result.lineKinds.map(({ path, before, after }) => [path, { before, after }])),
   }
 }

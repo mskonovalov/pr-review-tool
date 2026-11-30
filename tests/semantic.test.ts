@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { describeChanges, parseCommitRange, parseSemanticChanges, rawFilePath } from '../src/semantic.ts'
+import { describeChanges, isParsed, parseCommitRange, parseSemanticChanges, rawFilePath } from '../src/semantic.ts'
 
 const before = 'e16ca5a'.padEnd(40, '0')
 const after = 'd54aeb3'.padEnd(40, '0')
@@ -27,6 +27,7 @@ test('reads the changes the semantic diff reports and rejects anything else', ()
       startLine: 111,
       endLine: 143,
       cosmetic: false,
+      content: '',
     },
   ])
   assert.equal(parseSemanticChanges({ changes: [{ ...change, changeType: 'copied' }] }), undefined)
@@ -61,6 +62,37 @@ test('sets apart a change to comments or formatting only', () => {
       title: 'modified method Client.send, lines 111–143, comments or formatting only',
     },
   ])
+})
+
+test('describes a part moved between files by the other file, in both files', () => {
+  const [from, to] = parseSemanticChanges({
+    changes: [
+      { ...change, changeType: 'deleted', filePath: 'src/old/client.ts', beforeContent: 'send() {}' },
+      { ...change, changeType: 'added', filePath: 'src/new/sender.ts', afterContent: 'send() {}' },
+    ],
+  }) ?? []
+  assert.ok(from !== undefined && to !== undefined)
+  assert.deepEqual(describeChanges([from], [{ from, to, edited: false }]), [
+    {
+      kind: 'moved',
+      text: '⇄ Client.send (to sender.ts)',
+      title: 'moved method Client.send to src/new/sender.ts, unchanged, lines 111–143',
+    },
+  ])
+  assert.deepEqual(describeChanges([to], [{ from, to, edited: true }]), [
+    {
+      kind: 'moved',
+      text: '⇄ Client.send (from client.ts)',
+      title: 'moved method Client.send from src/old/client.ts, edited, lines 111–143',
+    },
+  ])
+})
+
+test('reads only files in a language the semantic diff parses, and files without an extension', () => {
+  assert.deepEqual(
+    ['src/a.ts', 'infra/main.tf', 'scripts/deploy', 'pnpm-lock.yaml', 'README.md', '.github/workflows/ci.yml'].filter(isParsed),
+    ['src/a.ts', 'infra/main.tf', 'scripts/deploy'],
+  )
 })
 
 test('names code outside any function as top-level code and leaves out files it could not parse', () => {

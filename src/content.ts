@@ -1,5 +1,5 @@
 import { removeBanner, showBanner } from './banner.ts'
-import { readChanges } from './changes.ts'
+import { readChanges, type FileChanges } from './changes.ts'
 import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
@@ -8,14 +8,16 @@ import { groups, labelsFor, type Choice } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
+import { movedLines, pairMoves, type Move } from './moves.ts'
 import { collapseControl, readCommitRange, readComparison, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
-import type { ChangeItem, CommitRange } from './semantic.ts'
+import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
 import { loadChoices, loadHunkLabels, loadSettings, onStoredChange, saveChoice } from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
 
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
+const filesReadTogether = 8
 
 const messages = {
   unrecognised: "PR review: page layout not recognised. GitHub's default view is shown.",
@@ -33,6 +35,8 @@ type PageState = {
   awaitedCollapsed: Map<string, boolean>
   expandedHunks: Set<string>
   changesRequested: Set<string>
+  semanticChanges: Map<string, SemanticChange[]>
+  moves: Move[]
   changes: Map<string, ChangeItem[]>
   lineKinds: Map<string, LineKinds>
 }
@@ -48,6 +52,8 @@ const newPageState = (pathname: string): PageState => ({
   awaitedCollapsed: new Map(),
   expandedHunks: new Set(),
   changesRequested: new Set(),
+  semanticChanges: new Map(),
+  moves: [],
   changes: new Map(),
   lineKinds: new Map(),
 })
@@ -140,22 +146,32 @@ const expandHunk = (key: string) => {
   schedule()
 }
 
+const storeChanges = (page: PageState, { changes, lineKinds }: FileChanges) => {
+  changes.forEach((list, path) => {
+    page.semanticChanges.set(path, list)
+  })
+  lineKinds.forEach((kinds, path) => {
+    page.lineKinds.set(path, kinds)
+  })
+  page.moves = pairMoves([...page.semanticChanges.values()].flat())
+  page.changes = new Map([...page.semanticChanges].map(([path, list]) => [path, describeChanges(list, page.moves)]))
+  if (page === state.page) schedule()
+}
+
+const readInTurn = async (page: PageState, pullRequest: string, range: CommitRange, files: PageFile[]) => {
+  const starts = Array.from({ length: Math.ceil(files.length / filesReadTogether) }, (_, index) => index * filesReadTogether)
+  for (const start of starts)
+    storeChanges(page, await readChanges(pullRequest, range, files.slice(start, start + filesReadTogether)))
+}
+
 const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile[]) => {
   const page = state.page
-  const wanted = files.filter((file) => file.loaded && !page.changesRequested.has(file.path))
+  const wanted = files.filter((file) => isParsed(file.path) && !page.changesRequested.has(file.path))
   if (wanted.length === 0) return
   wanted.forEach((file) => {
     page.changesRequested.add(file.path)
   })
-  void readChanges(pullRequest, range, wanted).then(({ changes, lineKinds }) => {
-    changes.forEach((items, path) => {
-      page.changes.set(path, items)
-    })
-    lineKinds.forEach((kinds, path) => {
-      page.lineKinds.set(path, kinds)
-    })
-    if (page === state.page) schedule()
-  })
+  void readInTurn(page, pullRequest, range, wanted)
 }
 
 const arrangePage = (
@@ -171,11 +187,7 @@ const arrangePage = (
   const firstOrder = -(files.length + sections.length + 1)
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (range !== undefined && !state.page.showAll)
-    requestChanges(
-      pullRequest,
-      range,
-      files.filter((file) => !isFolded(file)),
-    )
+    requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   if (state.page.showAll) removeLayout()
   else
     applyLayout(
@@ -196,6 +208,7 @@ const arrangePage = (
     applyLineFolds(
       files.filter((file) => !isFolded(file)),
       (file) => state.page.lineKinds.get(file.path),
+      (file) => movedLines(state.page.moves, file.path),
       state.page.expandedHunks,
       expandHunk,
     )

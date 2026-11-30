@@ -15,6 +15,7 @@ In:
 - The mechanism for folding hunks inside a file, driven by labels supplied as data.
 - A list of what changed in each unfolded file, from a semantic diff that runs inside the extension.
 - Hiding diff rows that change only imports or only comments behind a bar.
+- Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
 
 Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
 
@@ -62,10 +63,10 @@ Starting catalogue of descriptions: behaviour change (`review`), config value ch
 
 Under the header of each unfolded file whose diff GitHub has loaded, the extension lists the functions, classes, methods and other named parts that changed: `+` added, `−` deleted, `~` modified, `→` renamed, `⇄` moved within the file, `↕` reordered, and `≈` for a change to comments or formatting only. Hovering an entry shows its kind and lines. Changed lines outside any named part are listed as "top-level code".
 
-- The diff comes from [sem](https://github.com/Ataraxy-Labs/sem)'s core, wrapped by the crate in `sem-diff/` and compiled to WebAssembly. It covers TypeScript, JavaScript, Python, Go, Bash and Terraform; a file in another language gets no list.
+- The diff comes from [sem](https://github.com/Ataraxy-Labs/sem)'s core, wrapped by the crate in `sem-diff/` and compiled to WebAssembly. It covers TypeScript, JavaScript, Python, Go, Bash and Terraform. A file whose extension belongs to another language is not read and gets no list; a file without an extension is read, because it may be a script.
 - `npm run build:sem` builds it in Docker into `sem-diff/out/`, which is not committed. Type-checking and both builds need that folder.
 - The content script fetches both versions of the file from GitHub and sends them to the extension's background worker, which runs the diff. Nothing leaves the browser.
-- A folded `skim` file is not read; its diff runs when the file is unfolded, and its list is hidden again while it is folded.
+- Every such file is read, the folded ones too, so that a part moved into or out of a folded file can be paired. Files are read eight at a time, the unfolded ones first. A folded `skim` file's list is hidden while it is folded.
 
 ## Import and comment changes
 
@@ -73,8 +74,19 @@ In an unfolded file, diff rows whose changed lines are only imports are replaced
 
 - A row is hidden only when every changed line on it, old and new, is an import or a comment, so a comment edited inside a code change is hidden while the code around it stays. Changed blank lines that follow such rows are hidden with them.
 - The same WebAssembly module marks each line of both versions of the file as import, comment, code or blank, from the file's syntax tree. It does so for TypeScript, JavaScript, Python, Go, Bash and Terraform.
-- The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table. Split view only.
-- A renamed file gets no list. A part moved to another file shows as deleted in one file and added in the other. After an in-page navigation no list is shown until the page is reloaded.
+- The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table.
+- A row with a line number on one side only is a changed line. A row with a number on both sides is read in split view only, where the two texts can be compared; in another layout a file with such rows gets no bars.
+- A renamed file gets no list. After an in-page navigation no list is shown until the page is reloaded.
+
+## Moved parts
+
+The semantic diff matches parts within one file, so a part moved to another file comes out as deleted in one file and added in the other. The extension pairs them across all files read so far, and pairs again each time more files have been read.
+
+- A deleted part and an added part in different files with the same text are a move, "unchanged".
+- Of the rest, a deleted and an added part with the same name and kind that share more than half of their lines are a move, "edited".
+- A part is paired once. Top-level code is never paired.
+- In both files' lists the pair shows as `⇄ name (to file)` and `⇄ name (from file)` in place of the `−` and `+` entries; hovering shows the full path and whether it was edited.
+- The rows of a part moved unchanged are hidden behind a bar: "… moved from path, unchanged …" in the file it went to and "… moved to path …" in the file it left. A row is hidden only when every line on it belongs to a moved part. An edited part keeps its rows.
 
 ## PR focus
 
@@ -128,6 +140,10 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 **Phase 6 — import and comment changes**
 
 - The module classifies each line of both versions; rows that change only imports or only comments are hidden behind a bar.
+
+**Phase 7 — moved parts**
+
+- Every file is read; parts moved between files are paired, labelled, and hidden behind a bar when unchanged.
 
 ## Checks
 

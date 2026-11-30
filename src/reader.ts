@@ -130,8 +130,10 @@ const readDiffRow = (row: Element): PageDiffRow => {
 
 export const readDiffRows = (block: Element): PageDiffRow[] => {
   const table = block.querySelector(selectors.diffTable)
-  if (!(table instanceof HTMLTableElement) || table.querySelector(selectors.splitRow) === null) return []
-  return [...table.rows].map(readDiffRow)
+  if (!(table instanceof HTMLTableElement)) return []
+  // A row with a line number on both sides is unchanged or changed, and only split view shows which.
+  const readable = table.querySelector(selectors.splitRow) !== null || table.querySelector(selectors.twoSidedRow) === null
+  return readable ? [...table.rows].map(readDiffRow) : []
 }
 
 export const readComparison = (root: Document): Comparison | undefined => {

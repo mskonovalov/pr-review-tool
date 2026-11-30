@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lineFolds, type DiffRow } from '../src/linefolds.ts'
+import { lineFolds, type DiffRow, type MovedLines } from '../src/linefolds.ts'
 
 const context = (left: number, right: number): DiffRow => ({ left, right, changed: false })
 const changed = (left: number | undefined, right: number | undefined): DiffRow => ({ left, right, changed: true })
@@ -40,4 +40,29 @@ test('folds imports and comments apart, and never a run of blank lines alone', (
 
 test('folds nothing in a file whose lines were not classified', () => {
   assert.deepEqual(lineFolds([changed(1, 1)], { before: '', after: '' }), [])
+})
+
+test('folds a part moved in from another file, apart from the part next to it that came from elsewhere', () => {
+  const kinds = { before: 'x', after: 'xxcx xxx' }
+  const moved: MovedLines[] = [
+    { side: 'after', start: 2, end: 4, other: 'src/a.ts' },
+    { side: 'after', start: 6, end: 7, other: 'src/b.ts' },
+  ]
+  const added = [2, 3, 4, 5, 6, 7].map((line) => changed(undefined, line))
+  assert.deepEqual(
+    lineFolds([context(1, 1), ...added, changed(undefined, 8)], kinds, moved).map(({ kind, first, rows }) => ({ kind, first, rows })),
+    [
+      { kind: moved[0], first: 1, rows: 4 },
+      { kind: moved[1], first: 5, rows: 2 },
+    ],
+  )
+})
+
+test('keeps a row that pairs a moved-out line with new code', () => {
+  const kinds = { before: 'xx', after: 'x' }
+  const moved: MovedLines[] = [{ side: 'before', start: 1, end: 2, other: 'src/b.ts' }]
+  assert.deepEqual(
+    lineFolds([changed(1, 1), changed(2, undefined)], kinds, moved).map(({ kind, first, rows }) => ({ kind, first, rows })),
+    [{ kind: moved[0], first: 1, rows: 1 }],
+  )
 })

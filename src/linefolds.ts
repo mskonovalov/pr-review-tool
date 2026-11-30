@@ -4,18 +4,34 @@ export type LineKinds = { before: string; after: string }
 
 export type DiffRow = { left: number | undefined; right: number | undefined; changed: boolean }
 
-export type FoldKind = 'imports' | 'comments'
+export type MovedLines = { side: keyof LineKinds; start: number; end: number; other: string }
+
+export type FoldKind = 'imports' | 'comments' | MovedLines
 
 export type LineFold = { kind: FoldKind; first: number; rows: number; range: HunkRange }
 
 const lineKinds = { comment: 'c', import: 'i', blank: ' ' }
 
-const rowKind = (row: DiffRow, kinds: LineKinds): FoldKind | 'blank' | undefined => {
+type Line = { side: keyof LineKinds; number: number }
+
+const linesOf = (row: DiffRow): Line[] => {
+  const left: Line[] = row.left === undefined ? [] : [{ side: 'before', number: row.left }]
+  const right: Line[] = row.right === undefined ? [] : [{ side: 'after', number: row.right }]
+  return [...left, ...right]
+}
+
+const movedPart = (row: DiffRow, moved: MovedLines[]) => {
+  const parts = linesOf(row).map(({ side, number }) =>
+    moved.find((part) => part.side === side && number >= part.start && number <= part.end),
+  )
+  return parts.every((part) => part !== undefined) ? parts[0] : undefined
+}
+
+const rowKind = (row: DiffRow, kinds: LineKinds, moved: MovedLines[]): FoldKind | 'blank' | undefined => {
   if (!row.changed) return undefined
-  const lines = [
-    ...(row.left === undefined ? [] : [kinds.before[row.left - 1]]),
-    ...(row.right === undefined ? [] : [kinds.after[row.right - 1]]),
-  ]
+  const part = movedPart(row, moved)
+  if (part !== undefined) return part
+  const lines = linesOf(row).map(({ side, number }) => kinds[side][number - 1])
   if (lines.some((line) => line === undefined || !Object.values(lineKinds).includes(line))) return undefined
   if (lines.every((line) => line === lineKinds.blank)) return 'blank'
   return lines.includes(lineKinds.import) ? 'imports' : 'comments'
@@ -23,10 +39,10 @@ const rowKind = (row: DiffRow, kinds: LineKinds): FoldKind | 'blank' | undefined
 
 type Group = { kind: FoldKind; first: number; rows: DiffRow[] }
 
-const groupRows = (rows: DiffRow[], kinds: LineKinds) =>
+const groupRows = (rows: DiffRow[], kinds: LineKinds, moved: MovedLines[]) =>
   rows.reduce<{ groups: Group[]; open: Group | undefined }>(
     ({ groups, open }, row, index) => {
-      const kind = rowKind(row, kinds)
+      const kind = rowKind(row, kinds, moved)
       if (open !== undefined && (kind === open.kind || kind === 'blank')) {
         open.rows.push(row)
         return { groups, open }
@@ -40,8 +56,8 @@ const groupRows = (rows: DiffRow[], kinds: LineKinds) =>
 
 const numbers = (lines: (number | undefined)[]) => lines.flatMap((line) => (line === undefined ? [] : [line]))
 
-export const lineFolds = (rows: DiffRow[], kinds: LineKinds): LineFold[] =>
-  groupRows(rows, kinds).map(({ kind, first, rows: group }) => {
+export const lineFolds = (rows: DiffRow[], kinds: LineKinds, moved: MovedLines[] = []): LineFold[] =>
+  groupRows(rows, kinds, moved).map(({ kind, first, rows: group }) => {
     const lefts = numbers(group.map(({ left }) => left))
     const rights = numbers(group.map(({ right }) => right))
     return {

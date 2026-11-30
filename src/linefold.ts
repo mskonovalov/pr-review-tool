@@ -1,6 +1,6 @@
 import { formatHunkHeader, type HunkRange } from './hunks.ts'
 import type { PageFile } from './layout.ts'
-import { lineFolds, type FoldKind, type LineKinds } from './linefolds.ts'
+import { lineFolds, type FoldKind, type LineKinds, type MovedLines } from './linefolds.ts'
 import { readDiffRows } from './reader.ts'
 import { hunkRowsSelector } from './selectors.ts'
 
@@ -9,12 +9,17 @@ const keyAttribute = 'data-prr-lines'
 
 const lineStyle = document.createElement('style')
 
-const barTexts: Record<FoldKind, string> = {
+const barTexts = {
   imports: '… changed imports …',
   comments: '… comment changed …',
 }
 
-type Fold = { blockId: string; key: string; first: Element; kind: FoldKind; rows: number; range: HunkRange }
+const barText = (kind: FoldKind) => {
+  if (typeof kind === 'string') return barTexts[kind]
+  return kind.side === 'after' ? `… moved from ${kind.other}, unchanged …` : `… moved to ${kind.other} …`
+}
+
+type Fold = { blockId: string; key: string; first: Element; text: string; rows: number; range: HunkRange }
 
 const barSelector = (key: string) => `tr.${barClass}[${keyAttribute}="${key}"]`
 
@@ -24,10 +29,10 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   bar.className = barClass
   bar.setAttribute(keyAttribute, fold.key)
   const cell = document.createElement('td')
-  cell.colSpan = 4
+  cell.colSpan = fold.first.childElementCount
   const button = document.createElement('button')
   button.type = 'button'
-  button.textContent = barTexts[fold.kind]
+  button.textContent = fold.text
   button.title = `${String(fold.rows)} ${fold.rows === 1 ? 'line' : 'lines'} hidden · Show`
   button.addEventListener('click', () => {
     onExpand(fold.key)
@@ -37,26 +42,27 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   fold.first.before(bar)
 }
 
-const foldsOf = (file: PageFile, kinds: LineKinds, expanded: Set<string>): Fold[] => {
+const foldsOf = (file: PageFile, kinds: LineKinds, moved: MovedLines[], expanded: Set<string>): Fold[] => {
   const rows = readDiffRows(file.block)
-  return lineFolds(rows, kinds).flatMap(({ kind, first, rows: size, range }) => {
-    const key = `${file.block.id} ${kind} ${formatHunkHeader(range)}`
+  return lineFolds(rows, kinds, moved).flatMap(({ kind, first, rows: size, range }) => {
+    const key = `${file.block.id} ${typeof kind === 'string' ? kind : 'moved'} ${formatHunkHeader(range)}`
     const row = rows[first]?.row
     return row === undefined || expanded.has(key)
       ? []
-      : [{ blockId: file.block.id, key, first: row, kind, rows: size, range }]
+      : [{ blockId: file.block.id, key, first: row, text: barText(kind), rows: size, range }]
   })
 }
 
 export const applyLineFolds = (
   files: PageFile[],
   kindsOf: (file: PageFile) => LineKinds | undefined,
+  movedOf: (file: PageFile) => MovedLines[],
   expanded: Set<string>,
   onExpand: (key: string) => void,
 ) => {
   const folds = files.flatMap((file) => {
     const kinds = kindsOf(file)
-    return kinds === undefined ? [] : foldsOf(file, kinds, expanded)
+    return kinds === undefined ? [] : foldsOf(file, kinds, movedOf(file), expanded)
   })
   const firstRows = new Map(folds.map(({ key, first }) => [key, first]))
   document.querySelectorAll(`tr.${barClass}`).forEach((bar) => {
