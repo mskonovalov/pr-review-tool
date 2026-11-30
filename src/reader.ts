@@ -15,6 +15,7 @@ export type ChangedFile = {
   header: Element
   collapseButton: HTMLButtonElement
   collapsed: boolean
+  loaded: boolean
 }
 
 export type PageRead =
@@ -75,7 +76,7 @@ const readFile = async (list: Element, treeFile: Element): Promise<ChangedFile[]
   const control = collapseControl(header)
   return block === null || status === undefined || header === null || counts === undefined || control === undefined
     ? []
-    : [{ path, status, block, header, ...counts, ...control }]
+    : [{ path, status, block, header, ...counts, ...control, loaded: block.querySelector(selectors.loadedDiff) !== null }]
 }
 
 const inPageOrder = (first: ChangedFile, second: ChangedFile) =>

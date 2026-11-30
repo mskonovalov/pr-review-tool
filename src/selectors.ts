@@ -14,6 +14,7 @@ export const selectors = {
   diffstat: '[data-testid="addition diffstat"], [data-testid="deletion diffstat"], [data-testid="neutral diffstat"]',
   collapseButton:
     'button[data-telemetry-action="shared.file_header.collapse"], button[data-telemetry-action="shared.file_header.expand"]',
+  loadedDiff: '[data-diff-anchor]',
   diffTable: 'table[role="grid"]',
   hunkHeaderRow: 'tr:has(> td[data-diff-cell="hunk"])',
   lineRow: 'tr:has(> td[data-diff-cell="line-number"])',

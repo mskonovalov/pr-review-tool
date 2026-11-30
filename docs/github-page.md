@@ -31,6 +31,8 @@ A `div` the extension inserted as a child of the progressive list survived colla
 - The first button in the header. It carries `data-telemetry-action="shared.file_header.collapse"` while the file is expanded and `"shared.file_header.expand"` while collapsed; it is the same element in both states. Its tooltip reads "Collapse file" / "Expand file", and its icon is `octicon-chevron-down` / `octicon-chevron-right`.
 - Collapsing removes the diff table from the DOM; the region keeps only its header.
 - Collapse state is not kept across a reload.
+- A click on the control does nothing until the file's diff has loaded. On #16129 (121 files) the diffs loaded a few at a time over more than a minute; until then the file's body is a nested `div[role="region"][aria-label="Loading <path>"]` with the same `id` and skeleton bars. A loaded body contains an element with `data-diff-anchor` (the diff table, "File renamed without changes.", or the "Load Diff" notice); the extension folds a file only once that element is there. A collapsed file has neither.
+- A click that lands shows in the DOM after a delay (361 ms measured on #16129), longer than the extension's 250 ms settle delay, so the extension remembers its own clicks until they show.
 
 ## File tree
 

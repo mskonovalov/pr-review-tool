@@ -1,3 +1,5 @@
+import type { FileStatus } from './reader.ts'
+
 export const groups = [
   'infra',
   'infra tests',
@@ -76,6 +78,8 @@ export const defaultPathRules: PathRules = {
   ],
 }
 
+const deletedFileLabel = 'file deleted'
+
 export const catalogue: Description[] = [
   { label: 'behaviour change', priority: 'review' },
   { label: 'config value change', priority: 'review' },
@@ -85,6 +89,7 @@ export const catalogue: Description[] = [
   { label: 'moved code', priority: 'skim' },
   { label: 'rename or signature', priority: 'skim' },
   { label: 'dead code removal', priority: 'skim' },
+  { label: deletedFileLabel, priority: 'skim' },
   { label: 'comments only', priority: 'skim' },
   { label: 'imports', priority: 'skim' },
   { label: 'new dependency', priority: 'skim' },
@@ -132,10 +137,14 @@ export type StoredLabels = {
   catalogue: Description[]
 }
 
-export const labelsFor = <F extends { path: string }>(files: F[], stored: StoredLabels): (F & FileLabels)[] =>
+export const labelsFor = <F extends { path: string; status: FileStatus }>(
+  files: F[],
+  stored: StoredLabels,
+): (F & FileLabels)[] =>
   files.map((file) => {
     const choice = stored.choices[file.path]
     const group = choice?.group ?? groupFor(file.path, stored.pathRules)
-    const description = stored.catalogue.find((entry) => entry.label === choice?.description)
+    const label = choice?.description ?? (file.status === 'removed' ? deletedFileLabel : undefined)
+    const description = stored.catalogue.find((entry) => entry.label === label)
     return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority) }
   })

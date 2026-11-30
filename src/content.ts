@@ -26,6 +26,7 @@ type PageState = {
   collapsedByExtension: Set<string>
   collapsedByOthers: Set<string>
   expandedByUser: Set<string>
+  awaitedCollapsed: Map<string, boolean>
   expandedHunks: Set<string>
 }
 
@@ -37,6 +38,7 @@ const newPageState = (pathname: string): PageState => ({
   collapsedByExtension: new Set(),
   collapsedByOthers: new Set(),
   expandedByUser: new Set(),
+  awaitedCollapsed: new Map(),
   expandedHunks: new Set(),
 })
 
@@ -80,10 +82,14 @@ const clearEffects = () => {
 }
 
 const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boolean) => {
-  const { collapsedByExtension, collapsedByOthers, expandedByUser } = state.page
+  const { collapsedByExtension, collapsedByOthers, expandedByUser, awaitedCollapsed } = state.page
   return new Set(
     files.flatMap((file) => {
       const id = file.block.id
+      const awaited = awaitedCollapsed.get(id)
+      // GitHub shows a click on its collapse control only after a delay, so until then the state read is not the reviewer's doing.
+      if (awaited !== undefined && awaited !== file.collapsed) return awaited ? [id] : []
+      awaitedCollapsed.delete(id)
       if (file.collapsed && !collapsedByExtension.has(id)) collapsedByOthers.add(id)
       if (!file.collapsed && (collapsedByExtension.has(id) || collapsedByOthers.has(id))) {
         collapsedByExtension.delete(id)
@@ -91,14 +97,17 @@ const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boole
         expandedByUser.add(id)
       }
       const fold = foldWanted(file) && !expandedByUser.has(id)
-      if (fold && !file.collapsed) {
+      // GitHub ignores a click on the collapse control of a file whose diff it has not loaded yet.
+      if (fold && !file.collapsed && file.loaded) {
         file.collapseButton.click()
         collapsedByExtension.add(id)
+        awaitedCollapsed.set(id, true)
         return [id]
       }
       if (!fold && file.collapsed && collapsedByExtension.has(id)) {
         file.collapseButton.click()
         collapsedByExtension.delete(id)
+        awaitedCollapsed.set(id, false)
         return []
       }
       return file.collapsed ? [id] : []

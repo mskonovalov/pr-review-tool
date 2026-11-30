@@ -33,7 +33,7 @@ Breakage when GitHub changes its page is accepted and fixed when it happens. It 
 Every changed file has:
 
 - **group** — `infra`, `infra tests`, `production`, `e2e/integration tests`, `unit tests`, `docs`, `tooling`, `generated`. From path rules, first match wins.
-- **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one.
+- **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted`.
 - **priority** — `review` or `skim`. This alone decides folding.
 
 Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`).
@@ -53,7 +53,7 @@ Default path rules (first match wins):
 | generated | lockfiles, snapshots, generated code |
 | production | everything else |
 
-Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
+Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, file deleted, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
 
 ## PR focus
 

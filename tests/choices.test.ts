@@ -61,7 +61,7 @@ test('a stored pull request keeps its valid choices when one entry is malformed'
 })
 
 test('stored choices override path rules, and a description sets the default priority', () => {
-  const files = [{ path: 'src/a.ts' }, { path: 'src/b.ts' }, { path: 'src/c.ts' }, { path: 'README.md' }]
+  const files = ['src/a.ts', 'src/b.ts', 'src/c.ts', 'README.md'].map((path) => ({ path, status: 'modified' as const }))
   const labels = labelsFor(files, {
     ...defaultSettings,
     choices: {
@@ -83,7 +83,8 @@ test('stored choices override path rules, and a description sets the default pri
 })
 
 test('labels use the stored path rules and catalogue, not the defaults', () => {
-  const labels = labelsFor([{ path: 'src/a.ts' }, { path: 'src/b.ts' }], {
+  const files = ['src/a.ts', 'src/b.ts'].map((path) => ({ path, status: 'modified' as const }))
+  const labels = labelsFor(files, {
     pathRules: { ...defaultSettings.pathRules, docs: ['src/a.ts'] },
     catalogue: [{ label: 'logging', priority: 'skim' }],
     choices: { 'src/b.ts': { description: 'logging' } },
@@ -93,6 +94,22 @@ test('labels use the stored path rules and catalogue, not the defaults', () => {
     [
       ['docs', undefined, 'skim'],
       ['production', 'logging', 'skim'],
+    ],
+  )
+})
+
+test('a deleted file is described as deleted and skimmed, unless the reviewer chose otherwise', () => {
+  const files = ['src/a.ts', 'src/b.ts', 'src/c.ts'].map((path) => ({ path, status: 'removed' as const }))
+  const labels = labelsFor(files, {
+    ...defaultSettings,
+    choices: { 'src/b.ts': { description: 'behaviour change' }, 'src/c.ts': { priority: 'review' } },
+  })
+  assert.deepEqual(
+    labels.map(({ description, priority }) => [description?.label, priority]),
+    [
+      ['file deleted', 'skim'],
+      ['behaviour change', 'review'],
+      ['file deleted', 'review'],
     ],
   )
 })
