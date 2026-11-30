@@ -39,6 +39,7 @@ const tailSlots = [
   groupSlot('unit tests'),
   groupSlot('infra tests'),
   groupSlot('docs'),
+  groupSlot('tooling'),
   groupSlot('generated'),
 ]
 
@@ -88,6 +89,7 @@ const focusForGroup: Record<Group, Focus> = {
   'e2e/integration tests': 'tests',
   'unit tests': 'tests',
   docs: 'docs',
+  tooling: 'feature/fix',
   generated: 'feature/fix',
 }
 

@@ -29,6 +29,7 @@ test('assigns each default group from its path rules', () => {
   assert.equal(group('src/__mocks__/fs.ts'), 'unit tests')
   assert.equal(group('README.md'), 'docs')
   assert.equal(group('docs/guide/index.html'), 'docs')
+  assert.equal(group('services/api/package.json'), 'tooling')
   assert.equal(group('package-lock.json'), 'generated')
   assert.equal(group('packages/a/pnpm-lock.yaml'), 'generated')
   assert.equal(group('api/service.pb.go'), 'generated')

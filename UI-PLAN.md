@@ -32,7 +32,7 @@ Breakage when GitHub changes its page is accepted and fixed when it happens. It 
 
 Every changed file has:
 
-- **group** — `infra`, `infra tests`, `production`, `e2e/integration tests`, `unit tests`, `docs`, `generated`. From path rules, first match wins.
+- **group** — `infra`, `infra tests`, `production`, `e2e/integration tests`, `unit tests`, `docs`, `tooling`, `generated`. From path rules, first match wins.
 - **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one.
 - **priority** — `review` or `skim`. This alone decides folding.
 
@@ -49,10 +49,11 @@ Default path rules (first match wins):
 | e2e / integration tests | `**/e2e/**`, `**/integration/**`, `*.e2e-spec.*`, `*.integration.*` |
 | unit tests | `*.spec.*`, `*.test.*`, `__tests__/**`, `__mocks__/**` |
 | docs | `*.md`, `docs/**` |
+| tooling | `package.json` |
 | generated | lockfiles, snapshots, generated code |
 | production | everything else |
 
-Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, comments only, tests for new behaviour, mechanical test update (all `skim`).
+Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
 
 ## PR focus
 

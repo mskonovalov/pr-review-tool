@@ -12,7 +12,7 @@ export type ChangedFile = {
   additions: number
   deletions: number
   block: Element
-  heading: Element
+  header: Element
   collapseButton: HTMLButtonElement
   collapsed: boolean
 }
@@ -72,11 +72,10 @@ const readFile = async (list: Element, treeFile: Element): Promise<ChangedFile[]
   const status = statusOf(treeFile)
   const header = block?.querySelector(selectors.fileHeader) ?? null
   const counts = header === null ? undefined : lineCountsOf(header)
-  const heading = list.ownerDocument.getElementById(block?.getAttribute('aria-labelledby') ?? '')
   const control = collapseControl(header)
-  return block === null || status === undefined || counts === undefined || heading === null || control === undefined
+  return block === null || status === undefined || header === null || counts === undefined || control === undefined
     ? []
-    : [{ path, status, block, heading, ...counts, ...control }]
+    : [{ path, status, block, header, ...counts, ...control }]
 }
 
 const inPageOrder = (first: ChangedFile, second: ChangedFile) =>

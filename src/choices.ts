@@ -77,13 +77,15 @@ const parsePathRules = (value: unknown): PathRules | undefined => {
   const e2e = value['e2e/integration tests']
   const unit = value['unit tests']
   const docs = value.docs
+  const tooling = value.tooling
   const generated = value.generated
   return isStringList(infra) &&
     isStringList(e2e) &&
     isStringList(unit) &&
     isStringList(docs) &&
+    isStringList(tooling) &&
     isStringList(generated)
-    ? { infra, 'e2e/integration tests': e2e, 'unit tests': unit, docs, generated }
+    ? { infra, 'e2e/integration tests': e2e, 'unit tests': unit, docs, tooling, generated }
     : undefined
 }
 

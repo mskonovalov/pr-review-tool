@@ -5,6 +5,7 @@ export const groups = [
   'e2e/integration tests',
   'unit tests',
   'docs',
+  'tooling',
   'generated',
 ] as const
 
@@ -17,6 +18,7 @@ const groupNames: Record<Group, string> = {
   'e2e/integration tests': 'E2E / integration tests',
   'unit tests': 'Unit tests',
   docs: 'Docs',
+  tooling: 'Tooling',
   generated: 'Generated',
 }
 
@@ -30,7 +32,7 @@ export type Description = { label: string; priority: Priority }
 
 export type FileLabels = { group: Group; description: Description | undefined; priority: Priority }
 
-export const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'generated'] as const
+export const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'tooling', 'generated'] as const
 
 export type PathRules = Record<(typeof ruleGroups)[number], string[]>
 
@@ -50,6 +52,7 @@ export const defaultPathRules: PathRules = {
   'e2e/integration tests': ['**/e2e/**', '**/integration/**', '*.e2e-spec.*', '*.integration.*'],
   'unit tests': ['*.spec.*', '*.test.*', '__tests__/**', '__mocks__/**'],
   docs: ['*.md', 'docs/**'],
+  tooling: ['package.json'],
   generated: [
     'package-lock.json',
     'npm-shrinkwrap.json',
@@ -83,6 +86,9 @@ export const catalogue: Description[] = [
   { label: 'rename or signature', priority: 'skim' },
   { label: 'dead code removal', priority: 'skim' },
   { label: 'comments only', priority: 'skim' },
+  { label: 'imports', priority: 'skim' },
+  { label: 'new dependency', priority: 'skim' },
+  { label: 'dependency update', priority: 'skim' },
   { label: 'tests for new behaviour', priority: 'skim' },
   { label: 'mechanical test update', priority: 'skim' },
 ]

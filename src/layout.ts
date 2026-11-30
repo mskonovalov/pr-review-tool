@@ -74,7 +74,7 @@ const setOptions = (select: HTMLSelectElement, options: { value: string; label: 
 }
 
 const createControls = (file: PageFile, onChoice: OnChoice): Controls => {
-  const root = document.createElement('span')
+  const root = document.createElement('div')
   root.className = controlsClass
   const group = document.createElement('select')
   group.title = 'Group'
@@ -105,13 +105,13 @@ const createControls = (file: PageFile, onChoice: OnChoice): Controls => {
   root.append(group, description, priority, lines)
   const parts = { group, description, priority, lines }
   controls.set(root, parts)
-  file.heading.after(root)
+  file.header.append(root)
   return parts
 }
 
 const setControls = (file: PageFile, folded: boolean, catalogue: Description[], onChoice: OnChoice) => {
-  const next = file.heading.nextElementSibling
-  const parts = (next === null ? undefined : controls.get(next)) ?? createControls(file, onChoice)
+  const last = file.header.lastElementChild
+  const parts = (last === null ? undefined : controls.get(last)) ?? createControls(file, onChoice)
   setOptions(parts.description, [
     { value: '', label: 'no description' },
     ...catalogue.map(({ label }) => ({ value: label, label })),

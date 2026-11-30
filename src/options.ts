@@ -56,6 +56,7 @@ const ruleAreas: Record<(typeof ruleGroups)[number], HTMLTextAreaElement> = {
   'e2e/integration tests': textArea(6),
   'unit tests': textArea(6),
   docs: textArea(6),
+  tooling: textArea(6),
   generated: textArea(6),
 }
 const catalogueArea = textArea(12)
@@ -89,6 +90,7 @@ const save = async () => {
       'e2e/integration tests': globsOf('e2e/integration tests'),
       'unit tests': globsOf('unit tests'),
       docs: globsOf('docs'),
+      tooling: globsOf('tooling'),
       generated: globsOf('generated'),
     },
     catalogue,
