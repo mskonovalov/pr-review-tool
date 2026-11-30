@@ -1,25 +1,12 @@
 import type { Section } from './focus.ts'
-import type { FileLabels } from './labels.ts'
+import { groupName, type FileLabels } from './labels.ts'
 import type { ChangedFile } from './reader.ts'
 import { fileWrapperSelector } from './selectors.ts'
 
 export type PageFile = ChangedFile & FileLabels
 
-const styleId = 'prr-order'
 const headingClass = 'prr-heading'
 const badgeClass = 'prr-badge'
-
-const groupNames: Record<FileLabels['group'], string> = {
-  infra: 'Infra',
-  'infra tests': 'Infra tests',
-  production: 'Production',
-  'e2e/integration tests': 'E2E / integration tests',
-  'unit tests': 'Unit tests',
-  docs: 'Docs',
-  generated: 'Generated',
-}
-
-export const groupName = (group: FileLabels['group']) => groupNames[group]
 
 type Placed = { heading: string; order: number } | { file: PageFile; order: number }
 
@@ -31,14 +18,7 @@ const place = (sections: Section<PageFile>[], firstOrder: number): Placed[] =>
     ])
     .map((item, index) => ({ ...item, order: firstOrder + index }))
 
-const orderStyle = () => {
-  const existing = document.getElementById(styleId)
-  if (existing !== null) return existing
-  const style = document.createElement('style')
-  style.id = styleId
-  document.head.append(style)
-  return style
-}
+const orderStyle = document.createElement('style')
 
 const setOrder = (placed: Placed[]) => {
   const css = placed
@@ -46,8 +26,8 @@ const setOrder = (placed: Placed[]) => {
       'file' in item ? [`${fileWrapperSelector(item.file.block.id)} { order: ${String(item.order)}; }`] : [],
     )
     .join('\n')
-  const style = orderStyle()
-  if (style.textContent !== css) style.textContent = css
+  if (!orderStyle.isConnected) document.head.append(orderStyle)
+  if (orderStyle.textContent !== css) orderStyle.textContent = css
 }
 
 const setHeadings = (list: Element, placed: Placed[]) => {
@@ -112,7 +92,7 @@ export const applyLayout = (
 }
 
 export const removeLayout = () => {
-  document.getElementById(styleId)?.remove()
+  orderStyle.remove()
   document.querySelectorAll(`.${headingClass}, .${badgeClass}`).forEach((element) => {
     element.remove()
   })

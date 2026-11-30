@@ -1,6 +1,5 @@
 import { focuses, type Focus } from './focus.ts'
-import { groups, type Group } from './labels.ts'
-import { groupName } from './layout.ts'
+import { groupName, groups, type Group } from './labels.ts'
 
 export type GroupCount = { group: Group; files: number; folded: number }
 

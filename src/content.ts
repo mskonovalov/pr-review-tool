@@ -20,6 +20,7 @@ type PageState = {
   focus: Focus | undefined
   showAll: boolean
   collapsedByExtension: Set<string>
+  collapsedByOthers: Set<string>
   expandedByUser: Set<string>
 }
 
@@ -29,6 +30,7 @@ const newPageState = (pathname: string): PageState => ({
   focus: undefined,
   showAll: false,
   collapsedByExtension: new Set(),
+  collapsedByOthers: new Set(),
   expandedByUser: new Set(),
 })
 
@@ -69,22 +71,30 @@ const clearEffects = () => {
 }
 
 const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boolean) => {
-  const { collapsedByExtension, expandedByUser } = state.page
-  files.forEach((file) => {
-    const id = file.block.id
-    if (collapsedByExtension.has(id) && !file.collapsed) {
-      collapsedByExtension.delete(id)
-      expandedByUser.add(id)
-    }
-    const fold = foldWanted(file) && !expandedByUser.has(id)
-    if (fold && !file.collapsed && !collapsedByExtension.has(id)) {
-      file.collapseButton.click()
-      collapsedByExtension.add(id)
-    } else if (!fold && file.collapsed && collapsedByExtension.has(id)) {
-      file.collapseButton.click()
-      collapsedByExtension.delete(id)
-    }
-  })
+  const { collapsedByExtension, collapsedByOthers, expandedByUser } = state.page
+  return new Set(
+    files.flatMap((file) => {
+      const id = file.block.id
+      if (file.collapsed && !collapsedByExtension.has(id)) collapsedByOthers.add(id)
+      if (!file.collapsed && (collapsedByExtension.has(id) || collapsedByOthers.has(id))) {
+        collapsedByExtension.delete(id)
+        collapsedByOthers.delete(id)
+        expandedByUser.add(id)
+      }
+      const fold = foldWanted(file) && !expandedByUser.has(id)
+      if (fold && !file.collapsed) {
+        file.collapseButton.click()
+        collapsedByExtension.add(id)
+        return [id]
+      }
+      if (!fold && file.collapsed && collapsedByExtension.has(id)) {
+        file.collapseButton.click()
+        collapsedByExtension.delete(id)
+        return []
+      }
+      return file.collapsed ? [id] : []
+    }),
+  )
 }
 
 const arrangePage = (list: Element, changedFiles: ChangedFile[]) => {
@@ -92,9 +102,9 @@ const arrangePage = (list: Element, changedFiles: ChangedFile[]) => {
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
-  reconcileFolds(files, (file) => folds.has(file.block.id))
+  const collapsed = reconcileFolds(files, (file) => folds.has(file.block.id))
   const firstOrder = -(files.length + sections.length + 1)
-  const isFolded = (file: PageFile) => state.page.collapsedByExtension.has(file.block.id)
+  const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (state.page.showAll) removeLayout()
   else applyLayout(list, sections, firstOrder, isFolded)
   renderToolbar(

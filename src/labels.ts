@@ -10,6 +10,18 @@ export const groups = [
 
 export type Group = (typeof groups)[number]
 
+const groupNames: Record<Group, string> = {
+  infra: 'Infra',
+  'infra tests': 'Infra tests',
+  production: 'Production',
+  'e2e/integration tests': 'E2E / integration tests',
+  'unit tests': 'Unit tests',
+  docs: 'Docs',
+  generated: 'Generated',
+}
+
+export const groupName = (group: Group) => groupNames[group]
+
 export type Priority = 'review' | 'skim'
 
 export type Description = { label: string; priority: Priority }

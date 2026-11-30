@@ -71,3 +71,7 @@ test('otherwise the default focus follows the group with the most changed lines'
   assert.equal(defaultFocus([file('src/a.ts', 'production', 'skim', 10), file('README.md', 'docs', 'skim', 3)]), 'refactor')
   assert.equal(defaultFocus([file('yarn.lock', 'generated', 'skim', 10)]), 'feature/fix')
 })
+
+test('the default focus considers only groups that have files', () => {
+  assert.equal(defaultFocus([file('docs/a.png', 'docs', 'skim', 0)]), 'docs')
+})
