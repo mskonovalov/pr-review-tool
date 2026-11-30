@@ -124,11 +124,22 @@
 
 .prr-tree-switch {
   display: flex;
-  gap: 4px;
+  flex: 0 0 32px;
   align-items: center;
-  padding: 4px 8px;
+  justify-content: center;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: none;
   color: var(--fgColor-muted, #59636e);
-  font-size: 12px;
+  cursor: pointer;
+}
+
+.prr-tree-switch[aria-pressed='true'] {
+  border-color: var(--borderColor-accent-emphasis, #0969da);
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
 }
 
 .prr-tree {

@@ -90,6 +90,7 @@ export const defaultPathRules: PathRules = {
 }
 
 const deletedFileLabel = 'file deleted'
+const movedCodeLabel = 'moved code'
 
 export const catalogue: Description[] = [
   { label: 'behaviour change', priority: 'review' },
@@ -97,7 +98,7 @@ export const catalogue: Description[] = [
   { label: 'pass-through wrapper', priority: 'skim' },
   { label: 'wiring', priority: 'skim' },
   { label: 'type declarations', priority: 'skim' },
-  { label: 'moved code', priority: 'skim' },
+  { label: movedCodeLabel, priority: 'skim' },
   { label: 'rename or signature', priority: 'skim' },
   { label: 'dead code removal', priority: 'skim' },
   { label: deletedFileLabel, priority: 'skim' },
@@ -148,6 +149,13 @@ export type StoredLabels = {
   catalogue: Description[]
 }
 
+const statusLabels: Record<FileStatus, string | undefined> = {
+  added: undefined,
+  modified: undefined,
+  renamed: movedCodeLabel,
+  removed: deletedFileLabel,
+}
+
 export const labelsFor = <F extends { path: string; status: FileStatus }>(
   files: F[],
   stored: StoredLabels,
@@ -155,7 +163,7 @@ export const labelsFor = <F extends { path: string; status: FileStatus }>(
   files.map((file) => {
     const choice = stored.choices[file.path]
     const group = choice?.group ?? groupFor(file.path, stored.pathRules)
-    const label = choice?.description ?? (file.status === 'removed' ? deletedFileLabel : undefined)
+    const label = choice?.description ?? statusLabels[file.status]
     const description = stored.catalogue.find((entry) => entry.label === label)
     return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority) }
   })

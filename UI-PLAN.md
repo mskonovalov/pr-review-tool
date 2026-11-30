@@ -38,7 +38,7 @@ Breakage when GitHub changes its page is accepted and fixed when it happens. It 
 Every changed file has:
 
 - **group** — `infra`, `infra tests`, `production`, `e2e/integration tests`, `unit tests`, `docs`, `tooling`, `generated`. From path rules, first match wins.
-- **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted`.
+- **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted` and a renamed file as `moved code`, both `skim`.
 - **priority** — `review` or `skim`. This alone decides folding.
 
 Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`).
@@ -91,13 +91,13 @@ The semantic diff matches parts within one file, so a part moved to another file
 
 ## File panel by category
 
-A "Group by category" checkbox above GitHub's file tree switches the panel between the tree and a list of files by group. The choice is stored once for the browser and applies to every pull request.
+An icon button at the end of GitHub's file filter row, above the tree, switches the panel between the tree and a list of files by group. The choice is stored once for the browser and applies to every pull request.
 
 - The groups appear in this order: infra, production, tooling, generated, infra tests, e2e/integration tests, unit tests, docs. A group without files is left out.
 - Each group is a folder that a click on its heading opens or closes. Infra and production start open and the rest closed; what the reviewer opens or closes lasts until the page is reloaded.
 - Inside a group, `review` files come before `skim` files. A file shows its name in the group's colour, bold for `review` and dimmed for `skim`, then its folder; `+`, `−` or `→` in front marks an added, removed or renamed file. A click goes to the file.
 - GitHub's tree is hidden by a stylesheet rule and stays in the page, because the extension reads the files from it.
-- With "show all" on, the checkbox and the list are removed.
+- With "show all" on, the button and the list are removed.
 
 ## PR focus
 

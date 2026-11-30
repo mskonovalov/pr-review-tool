@@ -14,20 +14,36 @@ hideTreeStyle.textContent = `${selectors.fileTree} { display: none; }`
 
 const statusMarks: Record<FileStatus, string> = { added: '+', modified: '', renamed: '→', removed: '−' }
 
-const switches = new WeakMap<Element, HTMLInputElement>()
+const pressed = 'aria-pressed'
+const svg = 'http://www.w3.org/2000/svg'
+const groupedListIcon = 'M1 2.5h9V4H1zM4 6h11v1.5H4zM4 9.5h11V11H4zM1 13h9v1.5H1z'
 
-const createSwitch = (tree: Element, handlers: TreeViewHandlers) => {
-  const label = document.createElement('label')
-  label.className = switchClass
-  const checkbox = document.createElement('input')
-  checkbox.type = 'checkbox'
-  checkbox.addEventListener('change', () => {
-    handlers.onByCategory(checkbox.checked)
+const createSwitch = (filter: Element, handlers: TreeViewHandlers) => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = switchClass
+  const icon = document.createElementNS(svg, 'svg')
+  icon.setAttribute('viewBox', '0 0 16 16')
+  icon.setAttribute('width', '16')
+  icon.setAttribute('height', '16')
+  icon.setAttribute('fill', 'currentColor')
+  const shape = document.createElementNS(svg, 'path')
+  shape.setAttribute('d', groupedListIcon)
+  icon.append(shape)
+  button.append(icon)
+  button.addEventListener('click', () => {
+    handlers.onByCategory(button.getAttribute(pressed) !== 'true')
   })
-  label.append(checkbox, ' Group by category')
-  switches.set(label, checkbox)
-  tree.before(label)
-  return checkbox
+  filter.append(button)
+  return button
+}
+
+const setSwitch = (byCategory: boolean, handlers: TreeViewHandlers) => {
+  const filter = document.querySelector(selectors.treeFilter)
+  if (filter === null) return
+  const button = filter.querySelector(`.${switchClass}`) ?? createSwitch(filter, handlers)
+  button.setAttribute(pressed, String(byCategory))
+  button.setAttribute('title', byCategory ? 'Show files as a tree' : 'Group files by category')
 }
 
 const fileLink = (file: PageFile) => {
@@ -93,9 +109,7 @@ export const applyTreeView = (
 ) => {
   const tree = document.querySelector(selectors.fileTree)
   if (tree === null) return
-  const previous = tree.previousElementSibling
-  const checkbox = (previous === null ? undefined : switches.get(previous)) ?? createSwitch(tree, handlers)
-  checkbox.checked = byCategory
+  setSwitch(byCategory, handlers)
   if (!byCategory) {
     removeCategories()
     return
@@ -106,7 +120,7 @@ export const applyTreeView = (
 
 export const removeTreeView = () => {
   removeCategories()
-  document.querySelectorAll(`.${switchClass}`).forEach((label) => {
-    label.remove()
+  document.querySelectorAll(`.${switchClass}`).forEach((button) => {
+    button.remove()
   })
 }

@@ -9,6 +9,7 @@ export const selectors = {
   fileBlock: ':scope > * > [role="region"][id^="diff-"]',
   fileTree: '[role="tree"][aria-label="File Tree"]',
   treeFile: '[role="treeitem"]:not([aria-expanded])',
+  treeFilter: '#diff-file-tree-filter',
   fileHeader: '[data-diff-header-wrapper]',
   hiddenText: '.sr-only',
   diffstat: '[data-testid="addition diffstat"], [data-testid="deletion diffstat"], [data-testid="neutral diffstat"]',
