@@ -90,7 +90,7 @@ export const defaultPathRules: PathRules = {
 }
 
 const deletedFileLabel = 'file deleted'
-const movedCodeLabel = 'moved code'
+const renamedFileLabel = 'file renamed'
 
 export const catalogue: Description[] = [
   { label: 'behaviour change', priority: 'review' },
@@ -98,10 +98,11 @@ export const catalogue: Description[] = [
   { label: 'pass-through wrapper', priority: 'skim' },
   { label: 'wiring', priority: 'skim' },
   { label: 'type declarations', priority: 'skim' },
-  { label: movedCodeLabel, priority: 'skim' },
+  { label: 'moved code', priority: 'skim' },
   { label: 'rename or signature', priority: 'skim' },
   { label: 'dead code removal', priority: 'skim' },
   { label: deletedFileLabel, priority: 'skim' },
+  { label: renamedFileLabel, priority: 'skim' },
   { label: 'comments only', priority: 'skim' },
   { label: 'imports', priority: 'skim' },
   { label: 'new dependency', priority: 'skim' },
@@ -152,7 +153,7 @@ export type StoredLabels = {
 const statusLabels: Record<FileStatus, string | undefined> = {
   added: undefined,
   modified: undefined,
-  renamed: movedCodeLabel,
+  renamed: renamedFileLabel,
   removed: deletedFileLabel,
 }
 

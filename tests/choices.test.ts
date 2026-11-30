@@ -98,14 +98,14 @@ test('labels use the stored path rules and catalogue, not the defaults', () => {
   )
 })
 
-test('a renamed file is described as moved code and skimmed, unless the reviewer chose otherwise', () => {
+test('a renamed file is described as renamed and skimmed, unless the reviewer chose otherwise', () => {
   const files = ['src/a.ts', 'src/b.ts'].map((path) => ({ path, status: 'renamed' as const }))
   const labels = labelsFor(files, { ...defaultSettings, choices: { 'src/b.ts': { priority: 'review' } } })
   assert.deepEqual(
     labels.map(({ description, priority }) => [description?.label, priority]),
     [
-      ['moved code', 'skim'],
-      ['moved code', 'review'],
+      ['file renamed', 'skim'],
+      ['file renamed', 'review'],
     ],
   )
 })
