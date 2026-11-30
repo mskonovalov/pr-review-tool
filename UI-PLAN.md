@@ -55,8 +55,10 @@ Default path rules (first match wins):
 | unit tests | `*.spec.*`, `*.test.*`, `__tests__/**`, `__mocks__/**` |
 | docs | `*.md`, `docs/**` |
 | generated | lockfiles, snapshots, generated code |
-| tooling | `package.json`, `tsconfig*.json`, `*.yaml`, `*.yml` |
+| tooling | package manifests such as `package.json`, `pyproject.toml`, `go.mod`; config files of compilers, linters, formatters, bundlers, test runners, git hooks, editors and version managers, each by its own name, such as `tsconfig*.json`, `.eslintrc*`, `.prettierrc*`, `vite.config.*`; `Makefile`; `*.yaml`, `*.yml` |
 | production | everything else |
+
+The full default lists are `defaultPathRules` in `src/labels.ts`. The options page shows them, one pattern per line for each group, and stores what the reviewer changes; stored rules then replace the defaults until "Restore defaults" is pressed.
 
 Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, file deleted, file renamed, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
 

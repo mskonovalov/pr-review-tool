@@ -31,6 +31,13 @@ test('assigns each default group from its path rules', () => {
   assert.equal(group('docs/guide/index.html'), 'docs')
   assert.equal(group('services/api/package.json'), 'tooling')
   assert.equal(group('packages/a/tsconfig.build.json'), 'tooling')
+  assert.deepEqual(
+    ['.prettierrc', 'eslint.config.mjs', 'apps/web/vite.config.ts', 'pyproject.toml', 'go.mod', 'Makefile', '.gitignore']
+      .map(group)
+      .filter((found) => found !== 'tooling'),
+    [],
+  )
+  assert.equal(group('src/config/database.config.ts'), 'production')
   assert.equal(group('config/app.yaml'), 'tooling')
   assert.equal(group('.eslintrc.yml'), 'tooling')
   assert.equal(group('package-lock.json'), 'generated')
