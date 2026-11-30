@@ -1,0 +1,29 @@
+[package]
+name = "sem-diff"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+sem-core = { git = "https://github.com/Ataraxy-Labs/sem", tag = "v0.30.1", default-features = false, features = [
+    "wasm",
+    "lang-typescript",
+    "lang-javascript",
+    "lang-python",
+    "lang-go",
+    "lang-bash",
+    "lang-hcl",
+] }
+wit-bindgen = "0.40"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

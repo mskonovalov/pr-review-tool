@@ -2,11 +2,13 @@ import type { Section } from './focus.ts'
 import { groupColors, groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
 import type { ChangedFile } from './reader.ts'
 import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from './selectors.ts'
+import type { ChangeItem } from './semantic.ts'
 
 export type PageFile = ChangedFile & FileLabels
 
 const headingClass = 'prr-heading'
 const controlsClass = 'prr-labels'
+const changesClass = 'prr-changes'
 
 type Placed = { heading: string; order: number } | { file: PageFile; order: number }
 
@@ -74,9 +76,25 @@ type Controls = {
   description: HTMLSelectElement
   priority: HTMLSelectElement
   lines: HTMLElement
+  changes: HTMLElement
 }
 
 const controls = new WeakMap<Element, Controls>()
+
+const setChanges = (list: HTMLElement, items: ChangeItem[]) => {
+  const signature = items.map(({ kind, text, title }) => `${kind}|${text}|${title}`).join('\n')
+  if (list.dataset.changes === signature) return
+  list.dataset.changes = signature
+  list.replaceChildren(
+    ...items.map(({ kind, text, title }) => {
+      const item = document.createElement('span')
+      item.className = `prr-change prr-change-${kind}`
+      item.textContent = text
+      item.title = title
+      return item
+    }),
+  )
+}
 
 const setOptions = (select: HTMLSelectElement, options: { value: string; label: string }[]) => {
   const signature = options.map(({ value, label }) => `${value}=${label}`).join('|')
@@ -114,14 +132,22 @@ const createControls = (file: PageFile, onChoice: OnChoice): Controls => {
     if (chosen !== undefined) onChoice(file.path, { priority: chosen })
   })
   const lines = document.createElement('span')
-  root.append(group, description, priority, lines)
-  const parts = { group, description, priority, lines }
+  const changes = document.createElement('div')
+  changes.className = changesClass
+  root.append(group, description, priority, lines, changes)
+  const parts = { group, description, priority, lines, changes }
   controls.set(root, parts)
   file.header.append(root)
   return parts
 }
 
-const setControls = (file: PageFile, folded: boolean, catalogue: Description[], onChoice: OnChoice) => {
+const setControls = (
+  file: PageFile,
+  folded: boolean,
+  catalogue: Description[],
+  changes: ChangeItem[],
+  onChoice: OnChoice,
+) => {
   const last = file.header.lastElementChild
   const parts = (last === null ? undefined : controls.get(last)) ?? createControls(file, onChoice)
   setOptions(parts.description, [
@@ -133,6 +159,7 @@ const setControls = (file: PageFile, folded: boolean, catalogue: Description[], 
   parts.priority.value = file.priority
   const lines = folded ? `+${String(file.additions)} −${String(file.deletions)}` : ''
   if (parts.lines.textContent !== lines) parts.lines.textContent = lines
+  setChanges(parts.changes, changes)
 }
 
 export const applyLayout = (
@@ -141,13 +168,14 @@ export const applyLayout = (
   firstOrder: number,
   isFolded: (file: PageFile) => boolean,
   catalogue: Description[],
+  changesOf: (file: PageFile) => ChangeItem[],
   onChoice: OnChoice,
 ) => {
   const placed = place(sections, firstOrder)
   setFileStyles(placed, isFolded)
   setHeadings(list, placed)
   placed.forEach((item) => {
-    if ('file' in item) setControls(item.file, isFolded(item.file), catalogue, onChoice)
+    if ('file' in item) setControls(item.file, isFolded(item.file), catalogue, changesOf(item.file), onChoice)
   })
 }
 

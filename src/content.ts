@@ -1,12 +1,14 @@
 import { removeBanner, showBanner } from './banner.ts'
+import { readChanges } from './changes.ts'
 import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import type { Comparison, HunkLabels } from './hunks.ts'
 import { groups, labelsFor, type Choice } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
-import { collapseControl, readComparison, readPage, type ChangedFile } from './reader.ts'
+import { collapseControl, readCommitRange, readComparison, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
+import type { ChangeItem, CommitRange } from './semantic.ts'
 import { loadChoices, loadHunkLabels, loadSettings, onStoredChange, saveChoice } from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
 
@@ -28,6 +30,8 @@ type PageState = {
   expandedByUser: Set<string>
   awaitedCollapsed: Map<string, boolean>
   expandedHunks: Set<string>
+  changesRequested: Set<string>
+  changes: Map<string, ChangeItem[]>
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -40,6 +44,8 @@ const newPageState = (pathname: string): PageState => ({
   expandedByUser: new Set(),
   awaitedCollapsed: new Map(),
   expandedHunks: new Set(),
+  changesRequested: new Set(),
+  changes: new Map(),
 })
 
 const documentPathname = location.pathname
@@ -121,6 +127,7 @@ type Stored = {
   settings: Settings
   hunkLabels: HunkLabels | undefined
   comparison: Comparison | undefined
+  range: CommitRange | undefined
 }
 
 const expandHunk = (key: string) => {
@@ -128,12 +135,30 @@ const expandHunk = (key: string) => {
   schedule()
 }
 
+const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile[]) => {
+  const page = state.page
+  const wanted = files.filter(
+    (file) => file.priority === 'review' && file.loaded && !page.changesRequested.has(file.path),
+  )
+  if (wanted.length === 0) return
+  wanted.forEach((file) => {
+    page.changesRequested.add(file.path)
+  })
+  void readChanges(pullRequest, range, wanted).then((changes) => {
+    changes.forEach((items, path) => {
+      page.changes.set(path, items)
+    })
+    if (page === state.page) schedule()
+  })
+}
+
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
-  { pullRequest, choices, settings, hunkLabels, comparison }: Stored,
+  { pullRequest, choices, settings, hunkLabels, comparison, range }: Stored,
 ) => {
   const files = labelsFor(changedFiles, { ...settings, choices })
+  if (range !== undefined && !state.page.showAll) requestChanges(pullRequest, range, files)
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
@@ -142,9 +167,17 @@ const arrangePage = (
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (state.page.showAll) removeLayout()
   else
-    applyLayout(list, sections, firstOrder, isFolded, settings.catalogue, (path, change) => {
-      void saveChoice(pullRequest, path, change)
-    })
+    applyLayout(
+      list,
+      sections,
+      firstOrder,
+      isFolded,
+      settings.catalogue,
+      (file) => (file.priority === 'review' ? (state.page.changes.get(file.path) ?? []) : []),
+      (path, change) => {
+        void saveChoice(pullRequest, path, change)
+      },
+    )
   if (state.page.showAll || hunkLabels === undefined || comparison === undefined) removeHunkFolds()
   else applyHunkFolds(files.filter((file) => !isFolded(file)), hunkLabels, comparison, state.page.expandedHunks, expandHunk)
   renderToolbar(
@@ -189,7 +222,8 @@ const update = async () => {
   if (page.kind === 'ready') {
     removeBanner()
     const comparison = state.navigatedInPage ? undefined : readComparison(document)
-    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, comparison })
+    const range = state.navigatedInPage ? undefined : readCommitRange(document)
+    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, comparison, range })
     return
   }
   clearEffects()

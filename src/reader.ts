@@ -1,6 +1,7 @@
 import { readJson } from './choices.ts'
 import { parseComparison, parseHunkHeader, type Comparison, type HunkRange } from './hunks.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
+import { parseCommitRange, type CommitRange } from './semantic.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
 
@@ -113,4 +114,9 @@ export const readHunks = (block: Element): PageHunk[] => {
 export const readComparison = (root: Document): Comparison | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseComparison(readJson(data))
+}
+
+export const readCommitRange = (root: Document): CommitRange | undefined => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? undefined : parseCommitRange(readJson(data))
 }

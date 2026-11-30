@@ -1,4 +1,5 @@
 node_modules/
 dist/
+sem-diff/out/
 PLAN.md
 probe/

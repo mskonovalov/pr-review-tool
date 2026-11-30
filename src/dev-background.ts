@@ -1,3 +1,5 @@
+import './background.ts'
+
 const stampUrl = chrome.runtime.getURL('build-stamp')
 
 const builtStamp = async (): Promise<string> => {

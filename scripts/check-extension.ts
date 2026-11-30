@@ -80,6 +80,17 @@ await options.getByLabel('Load hunk labels (replaces them)').setInputFiles({
 await options.getByText('1 hunk labels for e16ca5a..d54aeb3.').waitFor()
 await options.getByRole('button', { name: 'Clear hunk labels' }).click()
 await options.getByText('No hunk labels loaded.').waitFor()
+const semanticDiff = await options.evaluate(
+  () =>
+    new Promise<string>((resolve) => {
+      const port = chrome.runtime.connect()
+      port.onMessage.addListener(resolve)
+      port.postMessage([{ path: 'a.ts', before: 'export const first = 1\n', after: 'export const second = 1\n' }])
+    }),
+)
+assert.match(semanticDiff, /"changeType":"renamed"/)
 assert.equal(exceptions.length, 0)
 await context.close()
-console.log('extension loads, options save, choices import and export, hunk labels load and clear: ok')
+console.log(
+  'extension loads, options save, choices import and export, hunk labels load and clear, the worker diffs a file: ok',
+)

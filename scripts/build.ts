@@ -1,18 +1,28 @@
 import { build } from 'esbuild'
-import { cp, rm, writeFile } from 'node:fs/promises'
+import { cp, readdir, rm, writeFile } from 'node:fs/promises'
 import manifest from '../static/manifest.json' with { type: 'json' }
 
 const dev = process.argv.includes('--dev')
+const semDiff = 'sem-diff/out'
 
 await rm('dist', { recursive: true, force: true })
 await build({
-  entryPoints: ['src/content.ts', 'src/options.ts', ...(dev ? ['src/dev-background.ts', 'src/dev-ping.ts'] : [])],
+  entryPoints: [
+    'src/content.ts',
+    'src/options.ts',
+    'src/background.ts',
+    ...(dev ? ['src/dev-background.ts', 'src/dev-ping.ts'] : []),
+  ],
   bundle: true,
   format: 'iife',
   target: 'chrome120',
   outdir: 'dist',
+  // The semantic diff module loads its WebAssembly file relative to import.meta.url, which a bundled script lacks.
+  define: { 'import.meta.url': 'location.href' },
 })
 await cp('static', 'dist', { recursive: true })
+const coreModules = (await readdir(semDiff)).filter((name) => name.includes('.core'))
+await Promise.all(coreModules.map((name) => cp(`${semDiff}/${name}`, `dist/${name}`)))
 
 if (dev) {
   const stamp = `${manifest.version} dev ${new Date().toISOString()}`

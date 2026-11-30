@@ -48,6 +48,7 @@
 
 .prr-labels {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
   padding: 4px 8px;
@@ -62,6 +63,34 @@
 .prr-labels select {
   max-width: 160px;
   font-size: 12px;
+}
+
+.prr-changes {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  max-height: 5.5em;
+  overflow-y: auto;
+  color: var(--fgColor-default, #1f2328);
+  font-family: var(--fontStack-monospace, ui-monospace, monospace);
+}
+
+.prr-changes:empty {
+  display: none;
+}
+
+.prr-change-added {
+  color: var(--fgColor-success, #1a7f37);
+}
+
+.prr-change-deleted {
+  color: var(--fgColor-danger, #d1242f);
+}
+
+.prr-change-cosmetic {
+  color: var(--fgColor-muted, #59636e);
+  font-style: italic;
 }
 
 .prr-hunk-bar td {

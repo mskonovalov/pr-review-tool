@@ -1,0 +1,12 @@
+package pr-review:sem-diff;
+
+world sem-diff {
+    record file-change {
+        path: string,
+        old-path: option<string>,
+        before: option<string>,
+        after: option<string>,
+    }
+
+    export diff: func(files: list<file-change>) -> string;
+}

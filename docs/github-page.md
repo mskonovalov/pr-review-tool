@@ -51,7 +51,13 @@ Observed in split view.
 ## Comparison endpoints
 
 - `react-app[app-name="repo"] script[data-target="react-app.embeddedData"]` holds the server-rendered page data. Its `payload.pullRequestsChangesRoute.comparison.fullDiff.baseOid` and `headOid` matched the REST API's base and head for #24206.
-- In-page navigation does not refresh this data: after Conversation → Files changed it still described the first page load. The extension therefore trusts it only until the first in-page navigation of the document, and folds no hunks after that.
+- `fullDiff.baseOid` is the base branch's commit, not the commit the diff starts from. On #24166 (seen on 1 December 2026) it was `c732677` while the merge base was `9a8d1a9`.
+- `payload.pullRequestsChangesRoute.diffContents` holds the diffs of the first files only (5 of 12 on #24166). Each entry's `oldCommitOid` and `newCommitOid` are the two commits of the diff shown; on #24166 `oldCommitOid` was the merge base. The extension reads the semantic diff's commits from the first entry.
+- In-page navigation does not refresh this data: after Conversation → Files changed it still described the first page load. The extension therefore trusts it only until the first in-page navigation of the document, and after that folds no hunks and lists no changes.
+
+## File contents
+
+- `/<owner>/<repo>/raw/<commit>/<path>`, fetched from the page, redirects to `raw.githubusercontent.com` and returns the file at that commit. It worked for a public and for a private repository.
 
 ## Hunk folding
 
