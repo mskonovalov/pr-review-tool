@@ -34,11 +34,14 @@ export const loadAllChoices = async (): Promise<Choices> =>
   )
 
 export const replaceAllChoices = async (choices: Choices) => {
-  const stored = Object.keys(await chrome.storage.local.get(null)).filter((key) => key.startsWith(choicesKeyPrefix))
-  await chrome.storage.local.remove(stored)
-  await chrome.storage.local.set(
-    Object.fromEntries(Object.entries(choices).map(([pullRequest, perPath]) => [choicesKey(pullRequest), perPath])),
+  const replacement = Object.fromEntries(
+    Object.entries(choices).map(([pullRequest, perPath]) => [choicesKey(pullRequest), perPath]),
   )
+  await chrome.storage.local.set(replacement)
+  const stale = Object.keys(await chrome.storage.local.get(null)).filter(
+    (key) => key.startsWith(choicesKeyPrefix) && !(key in replacement),
+  )
+  await chrome.storage.local.remove(stale)
 }
 
 export const onStoredChange = (listener: () => void) => {
