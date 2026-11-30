@@ -54,8 +54,8 @@ Default path rules (first match wins):
 | e2e / integration tests | `**/e2e/**`, `**/integration/**`, `*.e2e-spec.*`, `*.integration.*` |
 | unit tests | `*.spec.*`, `*.test.*`, `__tests__/**`, `__mocks__/**` |
 | docs | `*.md`, `docs/**` |
-| tooling | `package.json` |
 | generated | lockfiles, snapshots, generated code |
+| tooling | `package.json`, `tsconfig*.json`, `*.yaml`, `*.yml` |
 | production | everything else |
 
 Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, file deleted, file renamed, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
