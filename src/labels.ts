@@ -22,13 +22,17 @@ const groupNames: Record<Group, string> = {
 
 export const groupName = (group: Group) => groupNames[group]
 
-export type Priority = 'review' | 'skim'
+export const priorities = ['review', 'skim'] as const
+
+export type Priority = (typeof priorities)[number]
 
 export type Description = { label: string; priority: Priority }
 
 export type FileLabels = { group: Group; description: Description | undefined; priority: Priority }
 
-export type PathRules = Record<Exclude<Group, 'infra tests' | 'production'>, string[]>
+export const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'generated'] as const
+
+export type PathRules = Record<(typeof ruleGroups)[number], string[]>
 
 export const defaultPathRules: PathRules = {
   infra: [
@@ -103,7 +107,6 @@ const matchesAny = (path: string, globs: string[]) => globs.some((glob) => match
 export const groupFor = (path: string, rules: PathRules): Group => {
   const isTest = matchesAny(path, rules['e2e/integration tests']) || matchesAny(path, rules['unit tests'])
   if (isTest && matchesAny(path, rules.infra)) return 'infra tests'
-  const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'generated'] as const
   return ruleGroups.find((group) => matchesAny(path, rules[group])) ?? 'production'
 }
 
@@ -115,8 +118,18 @@ export const resolvePriority = (
   storedPriority: Priority | undefined,
 ): Priority => storedPriority ?? description?.priority ?? groupPriority(group)
 
-export const labelsFor = <F extends { path: string }>(files: F[]): (F & FileLabels)[] =>
+export type Choice = { group?: Group; description?: string; priority?: Priority }
+
+export type StoredLabels = {
+  choices: Record<string, Choice>
+  pathRules: PathRules
+  catalogue: Description[]
+}
+
+export const labelsFor = <F extends { path: string }>(files: F[], stored: StoredLabels): (F & FileLabels)[] =>
   files.map((file) => {
-    const group = groupFor(file.path, defaultPathRules)
-    return { ...file, group, description: undefined, priority: resolvePriority(group, undefined, undefined) }
+    const choice = stored.choices[file.path]
+    const group = choice?.group ?? groupFor(file.path, stored.pathRules)
+    const description = stored.catalogue.find((entry) => entry.label === choice?.description)
+    return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority) }
   })

@@ -3,10 +3,10 @@ import { cp, rm } from 'node:fs/promises'
 
 await rm('dist', { recursive: true, force: true })
 await build({
-  entryPoints: ['src/content.ts'],
+  entryPoints: ['src/content.ts', 'src/options.ts'],
   bundle: true,
   format: 'iife',
   target: 'chrome120',
-  outfile: 'dist/content.js',
+  outdir: 'dist',
 })
 await cp('static', 'dist', { recursive: true })

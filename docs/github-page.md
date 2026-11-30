@@ -17,7 +17,7 @@ There are two layouts, picked by GitHub per pull request.
 
 CSS ordering works on the progressive list: a stylesheet rule `[data-testid="progressive-diffs-list"] > :has(> #diff-<digest>) { order: -1 }` moved the last file visually to the top. It cannot work on the virtualized list, where position comes from each row's `top` and most files are not in the DOM. On a virtualized list the extension changes nothing and shows a notice that the pull request is too large to group.
 
-A `div` the extension inserted as a child of the progressive list survived collapsing and expanding files. The extension's toolbar and group headings are such children, placed with negative `order` so GitHub's trailing placeholder stays last; its badge is a `span` inserted right after each file's `h3`. On #24206 all three survived collapsing files through GitHub's control, and the visual order of the file blocks followed the extension's order.
+A `div` the extension inserted as a child of the progressive list survived collapsing and expanding files. The extension's toolbar and group headings are such children, placed with negative `order` so GitHub's trailing placeholder stays last; its per-file group, description and priority dropdowns sit in a `span` inserted right after each file's `h3`. On #24206 all three survived collapsing files through GitHub's control, and the visual order of the file blocks followed the extension's order.
 
 ## File block
 

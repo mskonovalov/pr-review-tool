@@ -1,9 +1,11 @@
 import { removeBanner, showBanner } from './banner.ts'
+import { pullRequestKey, type Choices, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { groups, labelsFor } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { collapseControl, readPage, type ChangedFile } from './reader.ts'
-import { changesPath, observedAttributes } from './selectors.ts'
+import { observedAttributes } from './selectors.ts'
+import { loadChoices, loadSettings, onStoredChange, saveChoice } from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
 
 const recognitionDeadlineMs = 10_000
@@ -97,8 +99,10 @@ const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boole
   )
 }
 
-const arrangePage = (list: Element, changedFiles: ChangedFile[]) => {
-  const files = labelsFor(changedFiles)
+type Stored = { pullRequest: string; choices: Choices; settings: Settings }
+
+const arrangePage = (list: Element, changedFiles: ChangedFile[], { pullRequest, choices, settings }: Stored) => {
+  const files = labelsFor(changedFiles, { ...settings, choices: choices[pullRequest] ?? {} })
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
@@ -106,7 +110,10 @@ const arrangePage = (list: Element, changedFiles: ChangedFile[]) => {
   const firstOrder = -(files.length + sections.length + 1)
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (state.page.showAll) removeLayout()
-  else applyLayout(list, sections, firstOrder, isFolded)
+  else
+    applyLayout(list, sections, firstOrder, isFolded, settings.catalogue, (path, change) => {
+      void saveChoice(pullRequest, path, change)
+    })
   renderToolbar(
     list,
     {
@@ -126,18 +133,19 @@ const update = async () => {
   if (location.pathname !== state.page.pathname) {
     clearEffects()
     state.page = newPageState(location.pathname)
-    if (changesPath.test(location.pathname)) setTimeout(schedule, recognitionDeadlineMs)
+    if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, recognitionDeadlineMs)
   }
-  if (!changesPath.test(location.pathname)) {
+  const pullRequest = pullRequestKey(location.pathname)
+  if (pullRequest === undefined) {
     removeBanner()
     return
   }
   const readPathname = location.pathname
-  const page = await readPage(document)
+  const [page, choices, settings] = await Promise.all([readPage(document), loadChoices(), loadSettings()])
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
-    arrangePage(page.list, page.files)
+    arrangePage(page.list, page.files, { pullRequest, choices, settings })
     return
   }
   clearEffects()
@@ -150,4 +158,5 @@ new MutationObserver(schedule).observe(document.body, {
   subtree: true,
   attributeFilter: observedAttributes,
 })
+onStoredChange(schedule)
 schedule()

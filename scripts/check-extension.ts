@@ -1,19 +1,23 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const extensionPath = resolve('dist')
 const pullRequestUrl = 'https://github.com/vitejs/vite/pull/24206/changes'
+const choices = { '/vitejs/vite/pull/24206': { 'packages/vite/src/node/plugins/asset.ts': { priority: 'skim' } } }
 
 const context = await chromium.launchPersistentContext('', {
   channel: 'chromium',
+  acceptDownloads: true,
   args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
 })
 const page = await context.newPage()
 const cdp = await context.newCDPSession(page)
-const contentScriptContexts: string[] = []
+const contentScriptOrigins: string[] = []
 const exceptions: string[] = []
 cdp.on('Runtime.executionContextCreated', ({ context: created }) => {
-  if (created.name === 'PR review') contentScriptContexts.push(created.origin)
+  if (created.name === 'PR review') contentScriptOrigins.push(created.origin)
 })
 cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
   exceptions.push(exceptionDetails.text)
@@ -22,7 +26,44 @@ await cdp.send('Runtime.enable')
 await page.goto(pullRequestUrl)
 await page.waitForTimeout(3000)
 const servedPath = new URL(page.url()).pathname
-await context.close()
+console.log({ servedPath, contentScriptOrigins, exceptions })
+assert.ok(servedPath.endsWith('/files'), 'a signed-out browser is expected to get the classic page')
+assert.equal(exceptions.length, 0)
+const [extensionOrigin] = contentScriptOrigins
+assert.ok(extensionOrigin !== undefined, 'the content script was not injected')
 
-console.log({ servedPath, contentScriptContexts, exceptions })
-if (!servedPath.endsWith('/files') || contentScriptContexts.length === 0 || exceptions.length > 0) process.exitCode = 1
+const options = await context.newPage()
+options.on('pageerror', (error) => {
+  exceptions.push(error.message)
+})
+await options.goto(`${extensionOrigin}/options.html`)
+const catalogue = options.locator('textarea').last()
+assert.match(await catalogue.inputValue(), /^behaviour change \| review$/m)
+await catalogue.fill(`${await catalogue.inputValue()}\nlogging | skim`)
+await options.getByRole('button', { name: 'Save' }).click()
+await options.getByText('Saved.').waitFor()
+const storedLabels = await options.evaluate(async () => {
+  const { settings } = await chrome.storage.local.get('settings')
+  return JSON.stringify(settings)
+})
+assert.match(storedLabels, /"label":"logging","priority":"skim"/)
+
+await options.locator('input[type=file]').setInputFiles({
+  name: 'choices.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify(choices)),
+})
+await options.getByText('Imported choices for 1 pull requests.').waitFor()
+const download = options.waitForEvent('download')
+await options.getByRole('button', { name: 'Export' }).click()
+assert.deepEqual(JSON.parse(await readFile(await (await download).path(), 'utf8')), choices)
+
+await options.locator('input[type=file]').setInputFiles({
+  name: 'broken.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from('{"not": "choices"'),
+})
+await options.getByText('Not imported: broken.json').waitFor()
+assert.equal(exceptions.length, 0)
+await context.close()
+console.log('extension loads, options save, choices import and export: ok')

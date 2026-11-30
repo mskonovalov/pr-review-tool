@@ -1,0 +1,101 @@
+import {
+  catalogue,
+  defaultPathRules,
+  groups,
+  priorities,
+  type Choice,
+  type Description,
+  type PathRules,
+} from './labels.ts'
+import { changesPath } from './selectors.ts'
+
+export type Choices = Record<string, Record<string, Choice>>
+
+export type Settings = { pathRules: PathRules; catalogue: Description[] }
+
+export const defaultSettings: Settings = { pathRules: defaultPathRules, catalogue }
+
+export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string')
+
+const parseChoice = (value: unknown): Choice | undefined => {
+  if (!isRecord(value)) return undefined
+  const group = groups.find((candidate) => candidate === value.group)
+  const priority = priorities.find((candidate) => candidate === value.priority)
+  const description = typeof value.description === 'string' ? value.description : undefined
+  const valid =
+    (value.group === undefined || group !== undefined) &&
+    (value.priority === undefined || priority !== undefined) &&
+    (value.description === undefined || description !== undefined)
+  return valid
+    ? {
+        ...(group === undefined ? {} : { group }),
+        ...(description === undefined ? {} : { description }),
+        ...(priority === undefined ? {} : { priority }),
+      }
+    : undefined
+}
+
+const parseEntries = <T>(value: unknown, parseValue: (item: unknown) => T | undefined) => {
+  if (!isRecord(value)) return undefined
+  const entries = Object.entries(value).map(([key, item]) => [key, parseValue(item)] as const)
+  return entries.every(([, parsed]) => parsed !== undefined)
+    ? Object.fromEntries(entries.flatMap(([key, parsed]) => (parsed === undefined ? [] : [[key, parsed]])))
+    : undefined
+}
+
+export const parseChoices = (value: unknown): Choices | undefined =>
+  parseEntries(value, (perPullRequest) => parseEntries(perPullRequest, parseChoice))
+
+const parseDescription = (value: unknown): Description | undefined => {
+  if (!isRecord(value) || typeof value.label !== 'string' || value.label.trim() === '') return undefined
+  const priority = priorities.find((candidate) => candidate === value.priority)
+  return priority === undefined ? undefined : { label: value.label, priority }
+}
+
+const parsePathRules = (value: unknown): PathRules | undefined => {
+  if (!isRecord(value)) return undefined
+  const infra = value.infra
+  const e2e = value['e2e/integration tests']
+  const unit = value['unit tests']
+  const docs = value.docs
+  const generated = value.generated
+  return isStringList(infra) &&
+    isStringList(e2e) &&
+    isStringList(unit) &&
+    isStringList(docs) &&
+    isStringList(generated)
+    ? { infra, 'e2e/integration tests': e2e, 'unit tests': unit, docs, generated }
+    : undefined
+}
+
+export const parseSettings = (value: unknown): Settings | undefined => {
+  if (!isRecord(value) || !Array.isArray(value.catalogue)) return undefined
+  const pathRules = parsePathRules(value.pathRules)
+  const descriptions = value.catalogue.map(parseDescription)
+  return pathRules !== undefined && descriptions.every((description) => description !== undefined)
+    ? { pathRules, catalogue: descriptions }
+    : undefined
+}
+
+export const parseGlobLines = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+
+export const formatCatalogue = (descriptions: Description[]) =>
+  descriptions.map(({ label, priority }) => `${label} | ${priority}`).join('\n')
+
+export const parseCatalogue = (text: string): Description[] | undefined => {
+  const descriptions = parseGlobLines(text).map((line) => {
+    const separator = line.lastIndexOf('|')
+    return parseDescription({ label: line.slice(0, separator).trim(), priority: line.slice(separator + 1).trim() })
+  })
+  return descriptions.every((description) => description !== undefined) ? descriptions : undefined
+}
