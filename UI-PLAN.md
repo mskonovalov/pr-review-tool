@@ -1,0 +1,112 @@
+# UI plan — PR review plugin
+
+## What this is
+
+A Chrome extension that changes GitHub's own pull request "Files changed" page so that files are grouped, ordered and folded by importance. This plan covers the UI only. Categorisation by a model comes later; here every label comes from path rules or from the user's own choice.
+
+## Scope
+
+In:
+
+- The extension shell and build.
+- Reading GitHub's Files changed page and changing it in place.
+- Grouping, ordering and folding files; a toolbar; per-file badges and dropdowns.
+- Manual recategorisation, stored locally.
+- The mechanism for folding hunks inside a file, driven by labels supplied as data.
+
+Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
+
+GitHub keeps ownership of comments, suggestions, viewed marks and commit-range selection. The extension never clicks "Viewed" and never changes what GitHub stores.
+
+## How the page is changed
+
+- **Reordering** uses CSS ordering on the container of file blocks. Elements are not moved, so GitHub's renderer keeps its own order.
+- **Hiding hunks** uses an injected stylesheet keyed on stable attributes of the rows. GitHub's elements are not edited.
+- **Folding a file** presses GitHub's own collapse control.
+- **Selectors** for everything on GitHub's page live in one module. When a required selector matches nothing, the extension shows "page layout not recognised", changes nothing, and leaves GitHub's default view.
+- Elements the extension adds (toolbar, group headings, badges, fold bars) are its own nodes with its own class prefix, so they can be removed cleanly and never confused with GitHub's.
+
+Breakage when GitHub changes its page is accepted and fixed when it happens. It must fail open: nothing hidden, nothing reordered.
+
+## Labels model
+
+Every changed file has:
+
+- **group** — `infra`, `infra tests`, `production`, `e2e/integration tests`, `unit tests`, `docs`, `generated`. From path rules, first match wins.
+- **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one.
+- **priority** — `review` or `skim`. This alone decides folding.
+
+Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`).
+
+Labels come from one function, `labelsFor(pullRequest, files) → labels`. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
+
+Default path rules (first match wins):
+
+| Group | Rules |
+|---|---|
+| infra tests | test file pattern under an infra path |
+| infra | `**/infrastructure/**`, `*.tf`, `Dockerfile*`, `docker-compose*`, `.buildkite/**`, `.github/workflows/**`, helm/k8s manifests |
+| e2e / integration tests | `**/e2e/**`, `**/integration/**`, `*.e2e-spec.*`, `*.integration.*` |
+| unit tests | `*.spec.*`, `*.test.*`, `__tests__/**`, `__mocks__/**` |
+| docs | `*.md`, `docs/**` |
+| generated | lockfiles, snapshots, generated code |
+| production | everything else |
+
+Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, comments only, tests for new behaviour, mechanical test update (all `skim`).
+
+## PR focus
+
+One value per PR, chosen in the toolbar: `feature/fix`, `refactor`, `docs`, `tests`.
+
+- Default: `feature/fix` if any `production` or `infra` file has priority `review`; otherwise the group with the most changed lines.
+- `feature/fix`: `review` files in production and infra first and expanded; then `skim` files in production/infra; e2e; unit tests; docs; generated.
+- `refactor`: files whose description is moved code, rename or signature, wiring or type declarations are promoted next to the `review` files and expanded.
+- `docs`: docs first and expanded.
+- `tests`: e2e/integration, then unit, then infra tests, first and expanded.
+
+Invariant in every focus: a production or infra file with priority `review` is never folded by the extension.
+
+## Phases
+
+Each phase ends with the extension loadable in Chrome, its checks passing, and a commit on `main`.
+
+**Phase 1 — shell and page reading**
+
+- Manifest V3 extension, TypeScript, one build command producing a loadable folder.
+- Content script that runs on a pull request's Files changed page, including after GitHub's in-page navigation between tabs.
+- The selectors module, and a page reader that returns the changed files (path, additions, deletions, status, the file block element).
+- The "page layout not recognised" banner.
+- Before writing the reader: inspect the real page and write down, in `docs/github-page.md`, what was found — the file container, the file block, the collapse control, the file path, the diff rows and their attributes, whether CSS ordering on the container works, and how large PRs that load files lazily behave. That note is the reference for every later phase.
+
+**Phase 2 — group, order, fold**
+
+- Path rules → group. Group headings between file blocks.
+- Reordering by focus and priority.
+- Folding `skim` files through GitHub's collapse control; a one-line summary in the folded header (group, description if set, `+/−`).
+- Toolbar: focus selector, per-group counts with how much is folded, "show all" switch that restores GitHub's default view.
+- The "infra tests" group is always listed; it is flagged when it contains files.
+
+**Phase 3 — recategorise**
+
+- Dropdowns in each file header for group, description and priority. A change applies at once.
+- Choices stored locally per repository, PR and file path; exportable and importable as a file.
+- Options page: edit path rules and the catalogue (labels and default priorities).
+
+**Phase 4 — hunk folding**
+
+- Labels may also be given per hunk (file path + hunk position → description, priority, reason).
+- A `skim` hunk inside an expanded file is hidden behind a bar showing its reason and size; click to expand.
+- Until a model exists, hunk labels come from a developer-only source (a JSON file loaded from the options page) so the mechanism can be exercised.
+
+## Checks
+
+- Pure logic (path rules, priority resolution, ordering, focus default) has unit tests.
+- The page-changing code is exercised in a real browser against a real public pull request: files reordered as expected, `skim` files collapsed, "show all" restores the default, the banner appears when selectors are broken on purpose.
+- Lint and type-check pass with no suppressions.
+- Risk to settle in phase 1: a signed-out browser may get a different Files changed page from a signed-in one. If the automated browser cannot see the page the user sees, say so and stop; do not build against the wrong page.
+
+## Rules for the work
+
+- Commit to `main` and push; no pull requests.
+- Company code, internal hostnames and credentials never go into this repository. Use public pull requests for fixtures and tests.
+- `PLAN.md` and `probe/` in the working folder are local background and are not committed.
