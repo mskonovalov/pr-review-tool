@@ -15,6 +15,8 @@ export type Settings = { pathRules: PathRules; catalogue: Description[] }
 
 export const defaultSettings: Settings = { pathRules: defaultPathRules, catalogue }
 
+export const choicesKeyPrefix = 'choices '
+
 export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -52,6 +54,17 @@ const parseEntries = <T>(value: unknown, parseValue: (item: unknown) => T | unde
 export const parseChoices = (value: unknown): Choices | undefined =>
   parseEntries(value, (perPullRequest) => parseEntries(perPullRequest, parseChoice))
 
+export const parsePullRequestChoices = (value: unknown): Record<string, Choice> =>
+  Object.fromEntries(
+    Object.entries(isRecord(value) ? value : {}).flatMap(([path, item]) => {
+      const choice = parseChoice(item)
+      return choice === undefined ? [] : [[path, choice]]
+    }),
+  )
+
+const distinctLabels = (descriptions: Description[]) =>
+  new Set(descriptions.map(({ label }) => label)).size === descriptions.length
+
 const parseDescription = (value: unknown): Description | undefined => {
   if (!isRecord(value) || typeof value.label !== 'string' || value.label.trim() === '') return undefined
   const priority = priorities.find((candidate) => candidate === value.priority)
@@ -78,7 +91,9 @@ export const parseSettings = (value: unknown): Settings | undefined => {
   if (!isRecord(value) || !Array.isArray(value.catalogue)) return undefined
   const pathRules = parsePathRules(value.pathRules)
   const descriptions = value.catalogue.map(parseDescription)
-  return pathRules !== undefined && descriptions.every((description) => description !== undefined)
+  return pathRules !== undefined &&
+    descriptions.every((description) => description !== undefined) &&
+    distinctLabels(descriptions)
     ? { pathRules, catalogue: descriptions }
     : undefined
 }
@@ -95,7 +110,11 @@ export const formatCatalogue = (descriptions: Description[]) =>
 export const parseCatalogue = (text: string): Description[] | undefined => {
   const descriptions = parseGlobLines(text).map((line) => {
     const separator = line.lastIndexOf('|')
-    return parseDescription({ label: line.slice(0, separator).trim(), priority: line.slice(separator + 1).trim() })
+    return separator === -1
+      ? undefined
+      : parseDescription({ label: line.slice(0, separator).trim(), priority: line.slice(separator + 1).trim() })
   })
-  return descriptions.every((description) => description !== undefined) ? descriptions : undefined
+  return descriptions.every((description) => description !== undefined) && distinctLabels(descriptions)
+    ? descriptions
+    : undefined
 }

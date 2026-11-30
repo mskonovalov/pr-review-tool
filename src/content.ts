@@ -1,7 +1,7 @@
 import { removeBanner, showBanner } from './banner.ts'
-import { pullRequestKey, type Choices, type Settings } from './choices.ts'
+import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
-import { groups, labelsFor } from './labels.ts'
+import { groups, labelsFor, type Choice } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { collapseControl, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
@@ -43,7 +43,7 @@ const schedule = () => {
   state.scheduled = true
   setTimeout(() => {
     state.scheduled = false
-    state.running = state.running.then(update)
+    state.running = state.running.then(update).catch(clearEffects)
   }, settleDelayMs)
 }
 
@@ -99,10 +99,10 @@ const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boole
   )
 }
 
-type Stored = { pullRequest: string; choices: Choices; settings: Settings }
+type Stored = { pullRequest: string; choices: Record<string, Choice>; settings: Settings }
 
 const arrangePage = (list: Element, changedFiles: ChangedFile[], { pullRequest, choices, settings }: Stored) => {
-  const files = labelsFor(changedFiles, { ...settings, choices: choices[pullRequest] ?? {} })
+  const files = labelsFor(changedFiles, { ...settings, choices })
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
@@ -141,7 +141,7 @@ const update = async () => {
     return
   }
   const readPathname = location.pathname
-  const [page, choices, settings] = await Promise.all([readPage(document), loadChoices(), loadSettings()])
+  const [page, choices, settings] = await Promise.all([readPage(document), loadChoices(pullRequest), loadSettings()])
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()

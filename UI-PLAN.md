@@ -24,7 +24,7 @@ GitHub keeps ownership of comments, suggestions, viewed marks and commit-range s
 - **Hiding hunks** uses an injected stylesheet keyed on stable attributes of the rows. GitHub's elements are not edited.
 - **Folding a file** presses GitHub's own collapse control.
 - **Selectors** for everything on GitHub's page live in one module. When a required selector matches nothing, the extension shows "page layout not recognised", changes nothing, and leaves GitHub's default view.
-- Elements the extension adds (toolbar, group headings, badges, fold bars) are its own nodes with its own class prefix, so they can be removed cleanly and never confused with GitHub's.
+- Elements the extension adds (toolbar, group headings, per-file dropdowns, fold bars) are its own nodes with its own class prefix, so they can be removed cleanly and never confused with GitHub's.
 
 Breakage when GitHub changes its page is accepted and fixed when it happens. It must fail open: nothing hidden, nothing reordered.
 
@@ -38,7 +38,7 @@ Every changed file has:
 
 Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`).
 
-Labels come from one function, `labelsFor(pullRequest, files) → labels`. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
+Labels come from one function, `labelsFor(files, stored) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
 
 Default path rules (first match wins):
 

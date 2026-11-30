@@ -64,6 +64,9 @@ await options.locator('input[type=file]').setInputFiles({
   buffer: Buffer.from('{"not": "choices"'),
 })
 await options.getByText('Not imported: broken.json').waitFor()
+const afterBroken = options.waitForEvent('download')
+await options.getByRole('button', { name: 'Export' }).click()
+assert.deepEqual(JSON.parse(await readFile(await (await afterBroken).path(), 'utf8')), choices)
 assert.equal(exceptions.length, 0)
 await context.close()
 console.log('extension loads, options save, choices import and export: ok')

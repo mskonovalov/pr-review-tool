@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultSettings, parseCatalogue, parseChoices, parseSettings, pullRequestKey } from '../src/choices.ts'
+import {
+  defaultSettings,
+  parseCatalogue,
+  parseChoices,
+  parsePullRequestChoices,
+  parseSettings,
+  pullRequestKey,
+} from '../src/choices.ts'
 import { labelsFor } from '../src/labels.ts'
 
 test('keys choices by repository and pull request', () => {
@@ -21,6 +28,16 @@ test('accepts well-formed choices and rejects anything else', () => {
 
 test('accepts the default settings and rejects malformed ones', () => {
   assert.deepEqual(parseSettings(defaultSettings), defaultSettings)
+  assert.equal(
+    parseSettings({
+      ...defaultSettings,
+      catalogue: [
+        { label: 'x', priority: 'skim' },
+        { label: 'x', priority: 'review' },
+      ],
+    }),
+    undefined,
+  )
   assert.equal(parseSettings({ ...defaultSettings, catalogue: [{ label: 'x', priority: 'later' }] }), undefined)
   assert.equal(parseSettings({ ...defaultSettings, pathRules: { infra: ['*.tf'] } }), undefined)
 })
@@ -31,7 +48,16 @@ test('parses the description list text', () => {
     { label: 'wiring', priority: 'skim' },
   ])
   assert.equal(parseCatalogue('wiring'), undefined)
+  assert.equal(parseCatalogue('skim'), undefined)
   assert.equal(parseCatalogue(' | skim'), undefined)
+  assert.equal(parseCatalogue('wiring | skim\nwiring | review'), undefined)
+})
+
+test('a stored pull request keeps its valid choices when one entry is malformed', () => {
+  assert.deepEqual(parsePullRequestChoices({ 'a.ts': { priority: 'later' }, 'b.ts': { group: 'docs' } }), {
+    'b.ts': { group: 'docs' },
+  })
+  assert.deepEqual(parsePullRequestChoices('text'), {})
 })
 
 test('stored choices override path rules, and a description sets the default priority', () => {
@@ -52,6 +78,21 @@ test('stored choices override path rules, and a description sets the default pri
       ['src/b.ts', 'production', 'comments only', 'skim'],
       ['src/c.ts', 'production', 'comments only', 'review'],
       ['README.md', 'docs', undefined, 'skim'],
+    ],
+  )
+})
+
+test('labels use the stored path rules and catalogue, not the defaults', () => {
+  const labels = labelsFor([{ path: 'src/a.ts' }, { path: 'src/b.ts' }], {
+    pathRules: { ...defaultSettings.pathRules, docs: ['src/a.ts'] },
+    catalogue: [{ label: 'logging', priority: 'skim' }],
+    choices: { 'src/b.ts': { description: 'logging' } },
+  })
+  assert.deepEqual(
+    labels.map(({ group, description, priority }) => [group, description?.label, priority]),
+    [
+      ['docs', undefined, 'skim'],
+      ['production', 'logging', 'skim'],
     ],
   )
 })

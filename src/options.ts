@@ -1,6 +1,6 @@
 import { defaultSettings, formatCatalogue, parseCatalogue, parseChoices, parseGlobLines, type Settings } from './choices.ts'
 import { groupName, ruleGroups } from './labels.ts'
-import { loadChoices, loadSettings, saveChoices, saveSettings } from './storage.ts'
+import { loadAllChoices, loadSettings, replaceAllChoices, saveSettings } from './storage.ts'
 
 const status = document.createElement('p')
 status.setAttribute('role', 'status')
@@ -63,7 +63,7 @@ const globsOf = (group: (typeof ruleGroups)[number]) => parseGlobLines(ruleAreas
 const save = async () => {
   const catalogue = parseCatalogue(catalogueArea.value)
   if (catalogue === undefined) {
-    showStatus('Not saved: every description line must read "label | review" or "label | skim".')
+    showStatus('Not saved: every description line must read "label | review" or "label | skim", and labels must differ.')
     return
   }
   await saveSettings({
@@ -86,7 +86,7 @@ const restoreDefaults = async () => {
 }
 
 const exportChoices = async () => {
-  const blob = new Blob([JSON.stringify(await loadChoices(), null, 2)], { type: 'application/json' })
+  const blob = new Blob([JSON.stringify(await loadAllChoices(), null, 2)], { type: 'application/json' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = 'pr-review-choices.json'
@@ -118,7 +118,7 @@ const importChoices = async () => {
     showStatus(`Not imported: ${file.name} is not a choices file exported from this page.`)
     return
   }
-  await saveChoices(choices)
+  await replaceAllChoices(choices)
   showStatus(`Imported choices for ${String(Object.keys(choices).length)} pull requests.`)
 }
 
