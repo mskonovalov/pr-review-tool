@@ -1,0 +1,51 @@
+# GitHub's Files changed page
+
+What the extension relies on, as observed on 30 November 2026 in a signed-in Chrome on public pull requests in `vitejs/vite` (#24206: 12 files, #8478: 93, #16129: 121, #12165: 143, #16471: 165). Every selector named here lives in `src/selectors.ts`.
+
+## Which page is served
+
+- Signed in, `/<owner>/<repo>/pull/<n>/changes` is a React page inside `<react-app app-name="repo">`. `/pull/<n>/files` redirects to `/changes`.
+- Signed out, `/changes` redirects to `/files`, which serves the older server-rendered page (`copilot-diff-entry`, `.js-file`). None of the selectors below match it, so the extension does nothing there. Automated checks therefore need a signed-in browser.
+- Moving from the Conversation tab to Files changed is an in-page navigation: the document and its globals survive, and the diff list is rendered afterwards.
+
+## File container
+
+There are two layouts, picked by GitHub per pull request.
+
+- `[data-testid="progressive-diffs-list"]` (seen up to 143 files and 8,272 changed lines). A flex column. Its children are one wrapper `div` per file, with an inline `content-visibility: auto; contain-intrinsic-size` style, then a trailing placeholder `svg`. All files were in the DOM about four seconds after load, including the 143-file PR.
+- `[data-testid="virtualized-diffs-list"]` (seen at 165 files and 12,480 changed lines). One child of fixed height (252,302 px for #16471) holds absolutely positioned rows `div[data-index][data-path-digest]` with an inline `top`. Only the files near the viewport exist in the DOM; scrolling mounts and unmounts them.
+
+CSS ordering works on the progressive list: a stylesheet rule `[data-testid="progressive-diffs-list"] > :has(> #diff-<digest>) { order: -1 }` moved the last file visually to the top. It cannot work on the virtualized list, where position comes from each row's `top` and most files are not in the DOM. On a virtualized list the extension changes nothing and shows a notice that the pull request is too large to group.
+
+A `div` the extension inserted as a child of the progressive list survived collapsing and expanding files.
+
+## File block
+
+- `div[role="region"][id="diff-<digest>"]`, the direct child of each wrapper (or of each virtualized row). `<digest>` is the lowercase hex SHA-256 of the file path; the virtualized row's `data-path-digest` is the same value.
+- The region's `aria-labelledby` points to an `h3` whose `a > code` holds the path, wrapped in U+200E marks. For a renamed file (#16137) the heading holds both paths, truncated with "…", plus visually hidden "<old> renamed to <new>". The extension therefore finds each block from the file tree's path (see below) rather than from the heading. For all 35 files of #16137, 14 of them renamed, `#diff-<sha256(tree path)>` found the block.
+- The header is `[data-diff-header-wrapper]` inside the region. Its text includes `+46`, `-3` and visually hidden `.sr-only` "Lines changed: 46 additions & 3 deletions" (singular "addition"/"deletion" for one). A rename without content changes has no such text. Summed over #16137 these counts equal the REST API's totals (+298 / −324).
+- The file's status is not shown in the header.
+
+## Collapse control
+
+- The first button in the header. It carries `data-telemetry-action="shared.file_header.collapse"` while the file is expanded and `"shared.file_header.expand"` while collapsed; it is the same element in both states. Its tooltip reads "Collapse file" / "Expand file", and its icon is `octicon-chevron-down` / `octicon-chevron-right`.
+- Collapsing removes the diff table from the DOM; the region keeps only its header.
+- Collapse state is not kept across a reload.
+
+## File tree
+
+- `[role="tree"][aria-label="File Tree"]`. Leaf items are `[role="treeitem"]` without `aria-expanded`; their `id` is the full file path.
+- It lists every file, also on the virtualized layout.
+- The leaf's icon gives the status: `octicon-file-added`, `octicon-file-diff` (modified), `octicon-file-moved` (renamed), `octicon-file-removed`. For #16471 the counts (43 added, 101 modified, 18 renamed, 3 removed) matched GitHub's REST API.
+
+## Diff rows
+
+Observed in split view.
+
+- Rows are `tr` elements with only a generated class.
+- Cells carry `data-diff-cell` (`hunk`, `line-number`, `text`, `empty`), `data-diff-side` (`left`, `right`), `data-line-number`, and `data-diff-line-key="b:<n>-l:<left line>-r:<right line>"`.
+- A hunk starts with a row holding `td[data-diff-cell="hunk"]` whose text is the hunk header, for example `@@ -26,13 +26,7 @@ export class ViteRuntime {`. The rows up to the next hunk row belong to it.
+
+## Unstable parts
+
+Class names carry generated suffixes (`diffEntry__YLOXdm`, `diffHeaderWrapper__INiK1j`) and are not used.

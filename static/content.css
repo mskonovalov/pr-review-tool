@@ -1,0 +1,13 @@
+.prr-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--borderColor-attention-emphasis, #9a6700);
+  border-radius: 6px;
+  background: var(--bgColor-attention-muted, #fff8c5);
+  color: var(--fgColor-default, #1f2328);
+  font-size: 12px;
+}
