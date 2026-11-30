@@ -23,7 +23,7 @@ GitHub keeps ownership of comments, suggestions, viewed marks and commit-range s
 - **Reordering** uses CSS ordering on the container of file blocks. Elements are not moved, so GitHub's renderer keeps its own order.
 - **Hiding hunks** uses an injected stylesheet keyed on stable attributes of the rows. GitHub's elements are not edited.
 - **Folding a file** presses GitHub's own collapse control.
-- **Colour and dimming** use the same injected stylesheet. Each group has a colour. It colours the file's name in GitHub's file tree and in the file header, and the group's count in the toolbar; a bar of the same colour marks the file's row in the tree and the extension's row under the file header. A `skim` file is dimmed in the file tree, and its header is dimmed while the file is folded.
+- **Colour and dimming** use the same injected stylesheet. Each group has a colour. It colours the file's name in GitHub's file tree and in the file header, and the group's count in the toolbar; a bar of the same colour marks the file's row in the tree and the extension's row under the file header. The name of a `review` file is bold and that of a `skim` file is not. A `skim` file is dimmed in the file tree, and its header is dimmed while the file is folded.
 - **Selectors** for everything on GitHub's page live in one module. When a required selector matches nothing, the extension shows "page layout not recognised", changes nothing, and leaves GitHub's default view.
 - Elements the extension adds (toolbar, group headings, per-file dropdowns, fold bars) are its own nodes with its own class prefix, so they can be removed cleanly and never confused with GitHub's.
 

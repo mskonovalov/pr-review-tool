@@ -28,9 +28,9 @@ const fileRules = (file: PageFile, order: number, folded: boolean) => {
     `[id="${file.block.id}"] .${controlsClass} { border-left: 3px solid ${color}; }`,
     `${treeFile} { box-shadow: inset 3px 0 0 ${color}; }`,
     // GitHub sets the colour of both links with !important.
-    `${treeFile} a, ${fileHeaderSelector(file.block.id)} h3 a { color: ${color} !important; }`,
-    ...(file.priority === 'skim' ? [`${treeFile} { opacity: 0.6; }`] : []),
-    ...(folded ? [`${fileHeaderSelector(file.block.id)} { opacity: 0.6; }`] : []),
+    `${treeFile} a, ${fileHeaderSelector(file.block.id)} h3 a { color: ${color} !important; font-weight: ${file.priority === 'review' ? '600' : '400'}; }`,
+    ...(file.priority === 'skim' ? [`${treeFile} { opacity: 0.45; }`] : []),
+    ...(folded ? [`${fileHeaderSelector(file.block.id)} { opacity: 0.5; }`] : []),
   ]
 }
 

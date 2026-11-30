@@ -28,11 +28,11 @@ export const groupName = (group: Group) => groupNames[group]
 
 export const groupColors: Record<Group, string> = {
   infra: 'var(--fgColor-done, #8250df)',
-  'infra tests': 'var(--fgColor-danger, #d1242f)',
+  'infra tests': 'var(--fgColor-attention, #9a6700)',
   production: 'var(--fgColor-accent, #0969da)',
   'e2e/integration tests': 'var(--fgColor-severe, #bc4c00)',
-  'unit tests': 'var(--fgColor-success, #1a7f37)',
-  docs: 'var(--fgColor-attention, #9a6700)',
+  'unit tests': 'var(--fgColor-attention, #9a6700)',
+  docs: 'var(--fgColor-success, #1a7f37)',
   tooling: 'var(--fgColor-sponsors, #bf3989)',
   generated: 'var(--fgColor-muted, #59636e)',
 }
