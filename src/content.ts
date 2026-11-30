@@ -137,9 +137,7 @@ const expandHunk = (key: string) => {
 
 const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile[]) => {
   const page = state.page
-  const wanted = files.filter(
-    (file) => file.priority === 'review' && file.loaded && !page.changesRequested.has(file.path),
-  )
+  const wanted = files.filter((file) => file.loaded && !page.changesRequested.has(file.path))
   if (wanted.length === 0) return
   wanted.forEach((file) => {
     page.changesRequested.add(file.path)
@@ -158,13 +156,18 @@ const arrangePage = (
   { pullRequest, choices, settings, hunkLabels, comparison, range }: Stored,
 ) => {
   const files = labelsFor(changedFiles, { ...settings, choices })
-  if (range !== undefined && !state.page.showAll) requestChanges(pullRequest, range, files)
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
   const collapsed = reconcileFolds(files, (file) => folds.has(file.block.id))
   const firstOrder = -(files.length + sections.length + 1)
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
+  if (range !== undefined && !state.page.showAll)
+    requestChanges(
+      pullRequest,
+      range,
+      files.filter((file) => !isFolded(file)),
+    )
   if (state.page.showAll) removeLayout()
   else
     applyLayout(
@@ -173,7 +176,7 @@ const arrangePage = (
       firstOrder,
       isFolded,
       settings.catalogue,
-      (file) => (file.priority === 'review' ? (state.page.changes.get(file.path) ?? []) : []),
+      (file) => (file.priority === 'review' || !isFolded(file) ? (state.page.changes.get(file.path) ?? []) : []),
       (path, change) => {
         void saveChoice(pullRequest, path, change)
       },

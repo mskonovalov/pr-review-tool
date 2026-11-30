@@ -13,7 +13,7 @@ In:
 - Grouping, ordering and folding files; a toolbar; per-file badges and dropdowns.
 - Manual recategorisation, stored locally.
 - The mechanism for folding hunks inside a file, driven by labels supplied as data.
-- A list of what changed in each `review` file, from a semantic diff that runs inside the extension.
+- A list of what changed in each unfolded file, from a semantic diff that runs inside the extension.
 
 Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
 
@@ -59,11 +59,12 @@ Starting catalogue of descriptions: behaviour change (`review`), config value ch
 
 ## Semantic change list
 
-Under the header of each `review` file whose diff GitHub has loaded, the extension lists the functions, classes, methods and other named parts that changed: `+` added, `−` deleted, `~` modified, `→` renamed, `⇄` moved within the file, `↕` reordered, and `≈` for a change to comments or formatting only. Hovering an entry shows its kind and lines. Changed lines outside any named part are listed as "top-level code".
+Under the header of each unfolded file whose diff GitHub has loaded, the extension lists the functions, classes, methods and other named parts that changed: `+` added, `−` deleted, `~` modified, `→` renamed, `⇄` moved within the file, `↕` reordered, and `≈` for a change to comments or formatting only. Hovering an entry shows its kind and lines. Changed lines outside any named part are listed as "top-level code".
 
 - The diff comes from [sem](https://github.com/Ataraxy-Labs/sem)'s core, wrapped by the crate in `sem-diff/` and compiled to WebAssembly. It covers TypeScript, JavaScript, Python, Go, Bash and Terraform; a file in another language gets no list.
 - `npm run build:sem` builds it in Docker into `sem-diff/out/`, which is not committed. Type-checking and both builds need that folder.
 - The content script fetches both versions of the file from GitHub and sends them to the extension's background worker, which runs the diff. Nothing leaves the browser.
+- A folded `skim` file is not read; its diff runs when the file is unfolded, and its list is hidden again while it is folded.
 - A renamed file gets no list. A part moved to another file shows as deleted in one file and added in the other. After an in-page navigation no list is shown until the page is reloaded.
 
 ## PR focus
@@ -113,7 +114,7 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 **Phase 5 — semantic change list**
 
 - The `sem-diff` crate and its Docker build.
-- A background worker that runs the diff; the content script reads both versions of each `review` file and shows the list under the file header.
+- A background worker that runs the diff; the content script reads both versions of each unfolded file and shows the list under the file header.
 
 ## Checks
 
