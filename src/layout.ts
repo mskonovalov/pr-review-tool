@@ -1,7 +1,7 @@
 import type { Section } from './focus.ts'
-import { groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
+import { groupColors, groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
 import type { ChangedFile } from './reader.ts'
-import { fileWrapperSelector } from './selectors.ts'
+import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from './selectors.ts'
 
 export type PageFile = ChangedFile & FileLabels
 
@@ -20,11 +20,23 @@ const place = (sections: Section<PageFile>[], firstOrder: number): Placed[] =>
 
 const orderStyle = document.createElement('style')
 
-const setOrder = (placed: Placed[]) => {
+const fileRules = (file: PageFile, order: number, folded: boolean) => {
+  const color = groupColors[file.group]
+  const treeFile = treeFileSelector(file.path)
+  return [
+    `${fileWrapperSelector(file.block.id)} { order: ${String(order)}; }`,
+    `[id="${file.block.id}"] .${controlsClass} { border-left: 3px solid ${color}; }`,
+    `${treeFile} { box-shadow: inset 3px 0 0 ${color}; }`,
+    // GitHub sets the colour of both links with !important.
+    `${treeFile} a, ${fileHeaderSelector(file.block.id)} h3 a { color: ${color} !important; }`,
+    ...(file.priority === 'skim' ? [`${treeFile} { opacity: 0.6; }`] : []),
+    ...(folded ? [`${fileHeaderSelector(file.block.id)} { opacity: 0.6; }`] : []),
+  ]
+}
+
+const setFileStyles = (placed: Placed[], isFolded: (file: PageFile) => boolean) => {
   const css = placed
-    .flatMap((item) =>
-      'file' in item ? [`${fileWrapperSelector(item.file.block.id)} { order: ${String(item.order)}; }`] : [],
-    )
+    .flatMap((item) => ('file' in item ? fileRules(item.file, item.order, isFolded(item.file)) : []))
     .join('\n')
   if (!orderStyle.isConnected) document.head.append(orderStyle)
   if (orderStyle.textContent !== css) orderStyle.textContent = css
@@ -132,7 +144,7 @@ export const applyLayout = (
   onChoice: OnChoice,
 ) => {
   const placed = place(sections, firstOrder)
-  setOrder(placed)
+  setFileStyles(placed, isFolded)
   setHeadings(list, placed)
   placed.forEach((item) => {
     if ('file' in item) setControls(item.file, isFolded(item.file), catalogue, onChoice)

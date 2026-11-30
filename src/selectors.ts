@@ -40,6 +40,12 @@ export const fileBlockSelector = (pathDigest: string) => `:scope > * > [role="re
 export const fileWrapperSelector = (blockId: string) =>
   `${selectors.progressiveList} > :has(> [role="region"][id="${blockId}"])`
 
+const quoted = (text: string) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
+
+export const treeFileSelector = (path: string) => `${selectors.fileTree} [role="treeitem"][id=${quoted(path)}]`
+
+export const fileHeaderSelector = (blockId: string) => `[id="${blockId}"] > ${selectors.fileHeader}`
+
 export const hunkHeaderPattern = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 const lineNumbers = (start: number, length: number) => Array.from({ length }, (_, index) => start + index)

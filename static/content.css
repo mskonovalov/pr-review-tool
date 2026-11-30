@@ -30,6 +30,11 @@
   gap: 8px;
 }
 
+.prr-count {
+  padding-left: 4px;
+  border-left: 3px solid;
+}
+
 .prr-flag {
   font-weight: 600;
   color: var(--fgColor-attention, #9a6700);

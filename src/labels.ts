@@ -26,6 +26,17 @@ const groupNames: Record<Group, string> = {
 
 export const groupName = (group: Group) => groupNames[group]
 
+export const groupColors: Record<Group, string> = {
+  infra: 'var(--fgColor-done, #8250df)',
+  'infra tests': 'var(--fgColor-danger, #d1242f)',
+  production: 'var(--fgColor-accent, #0969da)',
+  'e2e/integration tests': 'var(--fgColor-severe, #bc4c00)',
+  'unit tests': 'var(--fgColor-success, #1a7f37)',
+  docs: 'var(--fgColor-attention, #9a6700)',
+  tooling: 'var(--fgColor-sponsors, #bf3989)',
+  generated: 'var(--fgColor-muted, #59636e)',
+}
+
 export const priorities = ['review', 'skim'] as const
 
 export type Priority = (typeof priorities)[number]
