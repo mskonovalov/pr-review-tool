@@ -38,6 +38,8 @@ A `div` the extension inserted as a child of the progressive list survived colla
 
 - `[role="tree"][aria-label="File Tree"]`. Leaf items are `[role="treeitem"]` without `aria-expanded`; their `id` is the full file path.
 - It lists every file, also on the virtualized layout, but only while every folder in it is expanded: collapsing a folder removes its files from the DOM. The extension then cannot read every file's status, treats the page as not recognised, and recovers when the folder is expanded again.
+- Each leaf holds a link to `#diff-<digest>`. A link of the extension's own with the same address scrolled to the file as GitHub's does (file top at 119 px against 118 px on #24206).
+- The tree's parent holds a heading, a `span` and the tree. A checkbox placed before the tree and a list placed after it were still in the page after the extension had collapsed files (seen on #24206).
 - The leaf's icon gives the status: `octicon-file-added`, `octicon-file-diff` (modified), `octicon-file-moved` (renamed), `octicon-file-removed`. For #16471 the counts (43 added, 101 modified, 18 renamed, 3 removed) matched GitHub's REST API.
 
 ## Diff rows

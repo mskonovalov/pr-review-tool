@@ -121,3 +121,59 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+.prr-tree-switch {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+}
+
+.prr-tree {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.prr-tree-heading {
+  padding: 8px 8px 4px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prr-tree-file {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 8px 4px 20px;
+  border-radius: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.prr-tree-file:hover {
+  background: var(--bgColor-neutral-muted, #818b981f);
+  text-decoration: none;
+}
+
+.prr-tree-skim {
+  opacity: 0.45;
+}
+
+.prr-tree-mark {
+  flex: 0 0 8px;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.prr-tree-folder {
+  overflow: hidden;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}

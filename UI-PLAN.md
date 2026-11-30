@@ -16,6 +16,7 @@ In:
 - A list of what changed in each unfolded file, from a semantic diff that runs inside the extension.
 - Hiding diff rows that change only imports or only comments behind a bar.
 - Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
+- A second view of the file panel that lists files by category.
 
 Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
 
@@ -88,6 +89,16 @@ The semantic diff matches parts within one file, so a part moved to another file
 - In both files' lists the pair shows as `⇄ name (to file)` and `⇄ name (from file)` in place of the `−` and `+` entries; hovering shows the full path and whether it was edited.
 - The rows of a part moved unchanged are hidden behind a bar: "… moved from path, unchanged …" in the file it went to and "… moved to path …" in the file it left. A row is hidden only when every line on it belongs to a moved part. An edited part keeps its rows.
 
+## File panel by category
+
+A "Group by category" checkbox above GitHub's file tree switches the panel between the tree and a list of files by group. The choice is stored once for the browser and applies to every pull request.
+
+- The groups appear in this order: infra, production, tooling, generated, infra tests, e2e/integration tests, unit tests, docs. A group without files is left out.
+- Each group is a folder that a click on its heading opens or closes. Infra and production start open and the rest closed; what the reviewer opens or closes lasts until the page is reloaded.
+- Inside a group, `review` files come before `skim` files. A file shows its name in the group's colour, bold for `review` and dimmed for `skim`, then its folder; `+`, `−` or `→` in front marks an added, removed or renamed file. A click goes to the file.
+- GitHub's tree is hidden by a stylesheet rule and stays in the page, because the extension reads the files from it.
+- With "show all" on, the checkbox and the list are removed.
+
 ## PR focus
 
 One value per PR, chosen in the toolbar: `feature/fix`, `refactor`, `docs`, `tests`.
@@ -144,6 +155,10 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 **Phase 7 — moved parts**
 
 - Every file is read; parts moved between files are paired, labelled, and hidden behind a bar when unchanged.
+
+**Phase 8 — file panel by category**
+
+- The stored switch and the list of files by group, with groups that open and close.
 
 ## Checks
 

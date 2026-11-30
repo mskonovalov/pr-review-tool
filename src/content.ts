@@ -4,7 +4,7 @@ import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import type { Comparison, HunkLabels } from './hunks.ts'
-import { groups, labelsFor, type Choice } from './labels.ts'
+import { groups, labelsFor, type Choice, type Group } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
@@ -12,8 +12,17 @@ import { movedLines, pairMoves, type Move } from './moves.ts'
 import { collapseControl, readCommitRange, readComparison, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
-import { loadChoices, loadHunkLabels, loadSettings, onStoredChange, saveChoice } from './storage.ts'
+import {
+  loadChoices,
+  loadHunkLabels,
+  loadSettings,
+  loadTreeByCategory,
+  onStoredChange,
+  saveChoice,
+  saveTreeByCategory,
+} from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
+import { applyTreeView, removeTreeView } from './treeview.ts'
 
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
@@ -34,6 +43,7 @@ type PageState = {
   expandedByUser: Set<string>
   awaitedCollapsed: Map<string, boolean>
   expandedHunks: Set<string>
+  toggledCategories: Set<Group>
   changesRequested: Set<string>
   semanticChanges: Map<string, SemanticChange[]>
   moves: Move[]
@@ -51,6 +61,7 @@ const newPageState = (pathname: string): PageState => ({
   expandedByUser: new Set(),
   awaitedCollapsed: new Map(),
   expandedHunks: new Set(),
+  toggledCategories: new Set(),
   changesRequested: new Set(),
   semanticChanges: new Map(),
   moves: [],
@@ -82,6 +93,17 @@ const handlers = {
   },
 }
 
+const treeViewHandlers = {
+  onByCategory: (byCategory: boolean) => {
+    void saveTreeByCategory(byCategory)
+  },
+  onToggle: (group: Group) => {
+    const toggled = state.page.toggledCategories
+    if (!toggled.delete(group)) toggled.add(group)
+    schedule()
+  },
+}
+
 const restoreCollapses = () => {
   state.page.collapsedByExtension.forEach((blockId) => {
     const control = collapseControl(document.getElementById(blockId))
@@ -95,6 +117,7 @@ const clearEffects = () => {
   removeLayout()
   removeHunkFolds()
   removeLineFolds()
+  removeTreeView()
   removeToolbar()
 }
 
@@ -137,6 +160,7 @@ type Stored = {
   choices: Record<string, Choice>
   settings: Settings
   hunkLabels: HunkLabels | undefined
+  treeByCategory: boolean
   comparison: Comparison | undefined
   range: CommitRange | undefined
 }
@@ -177,7 +201,7 @@ const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
-  { pullRequest, choices, settings, hunkLabels, comparison, range }: Stored,
+  { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
   const files = labelsFor(changedFiles, { ...settings, choices })
   const focus = state.page.focus ?? defaultFocus(files)
@@ -212,6 +236,8 @@ const arrangePage = (
       state.page.expandedHunks,
       expandHunk,
     )
+  if (state.page.showAll) removeTreeView()
+  else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
   renderToolbar(
     list,
     {
@@ -244,18 +270,19 @@ const update = async () => {
     return
   }
   const readPathname = location.pathname
-  const [page, choices, settings, hunkLabels] = await Promise.all([
+  const [page, choices, settings, hunkLabels, treeByCategory] = await Promise.all([
     readPage(document),
     loadChoices(pullRequest),
     loadSettings(),
     loadHunkLabels(),
+    loadTreeByCategory(),
   ])
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
     const comparison = state.navigatedInPage ? undefined : readComparison(document)
     const range = state.navigatedInPage ? undefined : readCommitRange(document)
-    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, comparison, range })
+    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range })
     return
   }
   clearEffects()

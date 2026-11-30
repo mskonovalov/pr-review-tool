@@ -4,6 +4,7 @@ import type { Choice } from './labels.ts'
 
 const settingsKey = 'settings'
 const hunkLabelsKey = 'hunkLabels'
+const treeByCategoryKey = 'treeByCategory'
 
 const choicesKey = (pullRequest: string) => `${choicesKeyPrefix}${pullRequest}`
 
@@ -53,6 +54,11 @@ export const saveHunkLabels = (labels: HunkLabels) =>
   chrome.storage.local.set({ [hunkLabelsKey]: serialiseHunkLabels(labels) })
 
 export const clearHunkLabels = () => chrome.storage.local.remove(hunkLabelsKey)
+
+export const loadTreeByCategory = async () =>
+  (await chrome.storage.local.get(treeByCategoryKey))[treeByCategoryKey] === true
+
+export const saveTreeByCategory = (byCategory: boolean) => chrome.storage.local.set({ [treeByCategoryKey]: byCategory })
 
 export const onStoredChange = (listener: () => void) => {
   chrome.storage.onChanged.addListener((_changes, area) => {
