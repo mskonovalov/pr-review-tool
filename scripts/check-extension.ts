@@ -48,7 +48,7 @@ const storedLabels = await options.evaluate(async () => {
 })
 assert.match(storedLabels, /"label":"logging","priority":"skim"/)
 
-await options.locator('input[type=file]').setInputFiles({
+await options.getByLabel('Import (replaces stored choices)').setInputFiles({
   name: 'choices.json',
   mimeType: 'application/json',
   buffer: Buffer.from(JSON.stringify(choices)),
@@ -58,7 +58,7 @@ const download = options.waitForEvent('download')
 await options.getByRole('button', { name: 'Export' }).click()
 assert.deepEqual(JSON.parse(await readFile(await (await download).path(), 'utf8')), choices)
 
-await options.locator('input[type=file]').setInputFiles({
+await options.getByLabel('Import (replaces stored choices)').setInputFiles({
   name: 'broken.json',
   mimeType: 'application/json',
   buffer: Buffer.from('{"not": "choices"'),
@@ -67,6 +67,19 @@ await options.getByText('Not imported: broken.json').waitFor()
 const afterBroken = options.waitForEvent('download')
 await options.getByRole('button', { name: 'Export' }).click()
 assert.deepEqual(JSON.parse(await readFile(await (await afterBroken).path(), 'utf8')), choices)
+const hunkLabels = {
+  base: 'e16ca5a'.padEnd(40, '0'),
+  head: 'd54aeb3'.padEnd(40, '0'),
+  hunks: [{ path: 'a.ts', hunk: '@@ -1,2 +1,2 @@', description: 'comments only', priority: 'skim', reason: 'check' }],
+}
+await options.getByLabel('Load hunk labels (replaces them)').setInputFiles({
+  name: 'hunks.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify(hunkLabels)),
+})
+await options.getByText('1 hunk labels for e16ca5a..d54aeb3.').waitFor()
+await options.getByRole('button', { name: 'Clear hunk labels' }).click()
+await options.getByText('No hunk labels loaded.').waitFor()
 assert.equal(exceptions.length, 0)
 await context.close()
-console.log('extension loads, options save, choices import and export: ok')
+console.log('extension loads, options save, choices import and export, hunk labels load and clear: ok')

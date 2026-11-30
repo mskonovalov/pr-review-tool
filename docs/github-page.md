@@ -46,6 +46,17 @@ Observed in split view.
 - Cells carry `data-diff-cell` (`hunk`, `line-number`, `text`, `empty`), `data-diff-side` (`left`, `right`), `data-line-number`, and `data-diff-line-key="b:<n>-l:<left line>-r:<right line>"`.
 - A hunk starts with a row holding `td[data-diff-cell="hunk"]` whose text is the hunk header, for example `@@ -26,13 +26,7 @@ export class ViteRuntime {`. The rows up to the next hunk row belong to it.
 
+## Comparison endpoints
+
+- `react-app[app-name="repo"] script[data-target="react-app.embeddedData"]` holds the server-rendered page data. Its `payload.pullRequestsChangesRoute.comparison.fullDiff.baseOid` and `headOid` matched the REST API's base and head for #24206.
+- In-page navigation does not refresh this data: after Conversation → Files changed it still described the first page load. The extension therefore trusts it only until the first in-page navigation of the document, and folds no hunks after that.
+
+## Hunk folding
+
+- Clicking GitHub's "Expand file from line … to line …" in a hunk header re-renders the diff table (on #16129 it replaced the table) and can merge neighbouring hunks into a new header, such as `@@ -45,30 +45,30 @@`. A hunk label whose range no longer matches a header then folds nothing.
+- The extension hides a hunk's rows with a stylesheet rule that applies only inside the table containing that hunk's own bar row, so a table re-rendered without the bar shows every row.
+- Verified in split view only; in other layouts no hunk is folded.
+
 ## Unstable parts
 
 Class names carry generated suffixes (`diffEntry__YLOXdm`, `diffHeaderWrapper__INiK1j`) and are not used.

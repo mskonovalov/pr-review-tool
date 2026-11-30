@@ -1,6 +1,23 @@
-import { defaultSettings, formatCatalogue, parseCatalogue, parseChoices, parseGlobLines, type Settings } from './choices.ts'
+import {
+  defaultSettings,
+  formatCatalogue,
+  parseCatalogue,
+  parseChoices,
+  parseGlobLines,
+  readJson,
+  type Settings,
+} from './choices.ts'
+import { parseHunkLabels } from './hunks.ts'
 import { groupName, ruleGroups } from './labels.ts'
-import { loadAllChoices, loadSettings, replaceAllChoices, saveSettings } from './storage.ts'
+import {
+  clearHunkLabels,
+  loadAllChoices,
+  loadHunkLabels,
+  loadSettings,
+  replaceAllChoices,
+  saveHunkLabels,
+  saveSettings,
+} from './storage.ts'
 
 const status = document.createElement('p')
 status.setAttribute('role', 'status')
@@ -94,14 +111,6 @@ const exportChoices = async () => {
   URL.revokeObjectURL(link.href)
 }
 
-const readJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
-}
-
 const importInput = document.createElement('input')
 importInput.type = 'file'
 importInput.accept = 'application/json'
@@ -121,6 +130,41 @@ const importChoices = async () => {
   await replaceAllChoices(choices)
   showStatus(`Imported choices for ${String(Object.keys(choices).length)} pull requests.`)
 }
+
+const hunkStatus = document.createElement('p')
+
+const showHunkLabels = async () => {
+  const labels = await loadHunkLabels()
+  hunkStatus.textContent =
+    labels === undefined
+      ? 'No hunk labels loaded.'
+      : `${String(labels.hunks.length)} hunk labels for ${labels.base.slice(0, 7)}..${labels.head.slice(0, 7)}.`
+}
+
+const hunkInput = document.createElement('input')
+hunkInput.type = 'file'
+hunkInput.accept = 'application/json'
+
+const loadHunkFile = async () => {
+  const file = hunkInput.files?.[0]
+  if (file === undefined) return
+  const labels = parseHunkLabels(readJson(await file.text()))
+  hunkInput.value = ''
+  if (labels === undefined) {
+    showStatus(`Not loaded: ${file.name} is not a hunk label file.`)
+    return
+  }
+  await saveHunkLabels(labels)
+  await showHunkLabels()
+  showStatus('Hunk labels loaded.')
+}
+
+hunkInput.addEventListener('change', () => {
+  void loadHunkFile()
+})
+
+const hunkLabel = document.createElement('label')
+hunkLabel.append('Load hunk labels (replaces them) ', hunkInput)
 
 const importLabel = document.createElement('label')
 importLabel.append('Import (replaces stored choices) ', importInput)
@@ -150,7 +194,17 @@ document.body.append(
     }),
     importLabel,
   ),
+  section(
+    'Hunk labels (developer)',
+    'A JSON file {"base": "<40-hex sha>", "head": "<40-hex sha>", "hunks": [{"path", "hunk": "@@ -a,b +c,d @@", "description", "priority", "reason"}]}. Skim hunks are folded only on the comparison base..head, in split view.',
+    hunkStatus,
+    hunkLabel,
+    button('Clear hunk labels', () => {
+      void clearHunkLabels().then(showHunkLabels)
+    }),
+  ),
   status,
 )
 
 void loadSettings().then(fill)
+void showHunkLabels()

@@ -1,0 +1,83 @@
+import { isRecord } from './choices.ts'
+import { priorities, type Priority } from './labels.ts'
+import { hunkHeaderPattern } from './selectors.ts'
+
+export type HunkRange = { oldStart: number; oldLength: number; newStart: number; newLength: number }
+
+export type HunkLabel = { path: string; range: HunkRange; description: string; priority: Priority; reason: string }
+
+export type HunkLabels = { base: string; head: string; hunks: HunkLabel[] }
+
+export type Comparison = { base: string; head: string }
+
+const rangeLength = (digits: string | undefined) => (digits === undefined ? 1 : Number(digits))
+
+export const parseHunkHeader = (text: string): HunkRange | undefined => {
+  const match = hunkHeaderPattern.exec(text.trim())
+  return match?.[1] === undefined || match[3] === undefined
+    ? undefined
+    : {
+        oldStart: Number(match[1]),
+        oldLength: rangeLength(match[2]),
+        newStart: Number(match[3]),
+        newLength: rangeLength(match[4]),
+      }
+}
+
+export const formatHunkHeader = ({ oldStart, oldLength, newStart, newLength }: HunkRange) =>
+  `@@ -${String(oldStart)},${String(oldLength)} +${String(newStart)},${String(newLength)} @@`
+
+export const serialiseHunkLabels = ({ base, head, hunks }: HunkLabels) => ({
+  base,
+  head,
+  hunks: hunks.map(({ range, ...label }) => ({ ...label, hunk: formatHunkHeader(range) })),
+})
+
+export const sameRange = (first: HunkRange, second: HunkRange) =>
+  first.oldStart === second.oldStart &&
+  first.oldLength === second.oldLength &&
+  first.newStart === second.newStart &&
+  first.newLength === second.newLength
+
+const commitPattern = /^[0-9a-f]{40}$/
+
+const parseHunkLabel = (value: unknown): HunkLabel | undefined => {
+  if (!isRecord(value)) return undefined
+  const { path, hunk, description, reason } = value
+  const priority = priorities.find((candidate) => candidate === value.priority)
+  const range = typeof hunk === 'string' ? parseHunkHeader(hunk) : undefined
+  return typeof path === 'string' &&
+    typeof description === 'string' &&
+    typeof reason === 'string' &&
+    priority !== undefined &&
+    range !== undefined
+    ? { path, range, description, priority, reason }
+    : undefined
+}
+
+export const parseHunkLabels = (value: unknown): HunkLabels | undefined => {
+  if (!isRecord(value) || !Array.isArray(value.hunks)) return undefined
+  const { base, head } = value
+  const hunks = value.hunks.map(parseHunkLabel)
+  return typeof base === 'string' &&
+    typeof head === 'string' &&
+    commitPattern.test(base) &&
+    commitPattern.test(head) &&
+    hunks.every((hunk) => hunk !== undefined)
+    ? { base, head, hunks }
+    : undefined
+}
+
+export const parseComparison = (value: unknown): Comparison | undefined => {
+  const route = isRecord(value) && isRecord(value.payload) ? value.payload.pullRequestsChangesRoute : undefined
+  const comparison = isRecord(route) ? route.comparison : undefined
+  const fullDiff = isRecord(comparison) ? comparison.fullDiff : undefined
+  if (!isRecord(fullDiff)) return undefined
+  const { baseOid, headOid } = fullDiff
+  return typeof baseOid === 'string' && typeof headOid === 'string' ? { base: baseOid, head: headOid } : undefined
+}
+
+export const skimLabelFor = (labels: HunkLabels, comparison: Comparison, path: string, range: HunkRange) =>
+  labels.base === comparison.base && labels.head === comparison.head
+    ? labels.hunks.find((label) => label.path === path && label.priority === 'skim' && sameRange(label.range, range))
+    : undefined

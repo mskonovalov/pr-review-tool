@@ -1,3 +1,5 @@
+import { readJson } from './choices.ts'
+import { parseComparison, parseHunkHeader, type Comparison, type HunkRange } from './hunks.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
@@ -91,4 +93,24 @@ export const readPage = async (root: Document): Promise<PageRead> => {
   return treeFiles.length > 0 && files.length === treeFiles.length && blockCount === treeFiles.length
     ? { kind: 'ready', list, files: files.toSorted(inPageOrder) }
     : { kind: 'incomplete' }
+}
+
+export type PageHunk = { header: Element; range: HunkRange; rows: number }
+
+export const readHunks = (block: Element): PageHunk[] => {
+  const table = block.querySelector(selectors.diffTable)
+  if (!(table instanceof HTMLTableElement) || table.querySelector(selectors.splitRow) === null) return []
+  const rows = [...table.rows]
+  const headers = rows.flatMap((row, index) => (row.matches(selectors.hunkHeaderRow) ? [{ row, index }] : []))
+  return headers.flatMap(({ row, index }, position) => {
+    const range = parseHunkHeader(row.textContent)
+    const end = headers[position + 1]?.index ?? rows.length
+    const lines = rows.slice(index + 1, end).filter((candidate) => candidate.matches(selectors.lineRow)).length
+    return range === undefined ? [] : [{ header: row, range, rows: lines }]
+  })
+}
+
+export const readComparison = (root: Document): Comparison | undefined => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? undefined : parseComparison(readJson(data))
 }

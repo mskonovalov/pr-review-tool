@@ -1,7 +1,9 @@
 import { choicesKeyPrefix, defaultSettings, parsePullRequestChoices, parseSettings, type Choices, type Settings } from './choices.ts'
+import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from './hunks.ts'
 import type { Choice } from './labels.ts'
 
 const settingsKey = 'settings'
+const hunkLabelsKey = 'hunkLabels'
 
 const choicesKey = (pullRequest: string) => `${choicesKeyPrefix}${pullRequest}`
 
@@ -43,6 +45,14 @@ export const replaceAllChoices = async (choices: Choices) => {
   )
   await chrome.storage.local.remove(stale)
 }
+
+export const loadHunkLabels = async (): Promise<HunkLabels | undefined> =>
+  parseHunkLabels((await chrome.storage.local.get(hunkLabelsKey))[hunkLabelsKey])
+
+export const saveHunkLabels = (labels: HunkLabels) =>
+  chrome.storage.local.set({ [hunkLabelsKey]: serialiseHunkLabels(labels) })
+
+export const clearHunkLabels = () => chrome.storage.local.remove(hunkLabelsKey)
 
 export const onStoredChange = (listener: () => void) => {
   chrome.storage.onChanged.addListener((_changes, area) => {

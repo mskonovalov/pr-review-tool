@@ -1,11 +1,13 @@
 import { removeBanner, showBanner } from './banner.ts'
 import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
+import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
+import type { Comparison, HunkLabels } from './hunks.ts'
 import { groups, labelsFor, type Choice } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
-import { collapseControl, readPage, type ChangedFile } from './reader.ts'
+import { collapseControl, readComparison, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
-import { loadChoices, loadSettings, onStoredChange, saveChoice } from './storage.ts'
+import { loadChoices, loadHunkLabels, loadSettings, onStoredChange, saveChoice } from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
 
 const recognitionDeadlineMs = 10_000
@@ -24,6 +26,7 @@ type PageState = {
   collapsedByExtension: Set<string>
   collapsedByOthers: Set<string>
   expandedByUser: Set<string>
+  expandedHunks: Set<string>
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -34,9 +37,12 @@ const newPageState = (pathname: string): PageState => ({
   collapsedByExtension: new Set(),
   collapsedByOthers: new Set(),
   expandedByUser: new Set(),
+  expandedHunks: new Set(),
 })
 
-const state = { page: newPageState(''), scheduled: false, running: Promise.resolve() }
+const documentPathname = location.pathname
+
+const state = { page: newPageState(''), navigatedInPage: false, scheduled: false, running: Promise.resolve() }
 
 const schedule = () => {
   if (state.scheduled) return
@@ -69,6 +75,7 @@ const restoreCollapses = () => {
 const clearEffects = () => {
   restoreCollapses()
   removeLayout()
+  removeHunkFolds()
   removeToolbar()
 }
 
@@ -99,9 +106,24 @@ const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boole
   )
 }
 
-type Stored = { pullRequest: string; choices: Record<string, Choice>; settings: Settings }
+type Stored = {
+  pullRequest: string
+  choices: Record<string, Choice>
+  settings: Settings
+  hunkLabels: HunkLabels | undefined
+  comparison: Comparison | undefined
+}
 
-const arrangePage = (list: Element, changedFiles: ChangedFile[], { pullRequest, choices, settings }: Stored) => {
+const expandHunk = (key: string) => {
+  state.page.expandedHunks.add(key)
+  schedule()
+}
+
+const arrangePage = (
+  list: Element,
+  changedFiles: ChangedFile[],
+  { pullRequest, choices, settings, hunkLabels, comparison }: Stored,
+) => {
   const files = labelsFor(changedFiles, { ...settings, choices })
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
@@ -114,6 +136,8 @@ const arrangePage = (list: Element, changedFiles: ChangedFile[], { pullRequest, 
     applyLayout(list, sections, firstOrder, isFolded, settings.catalogue, (path, change) => {
       void saveChoice(pullRequest, path, change)
     })
+  if (state.page.showAll || hunkLabels === undefined || comparison === undefined) removeHunkFolds()
+  else applyHunkFolds(files.filter((file) => !isFolded(file)), hunkLabels, comparison, state.page.expandedHunks, expandHunk)
   renderToolbar(
     list,
     {
@@ -130,6 +154,7 @@ const arrangePage = (list: Element, changedFiles: ChangedFile[], { pullRequest, 
 }
 
 const update = async () => {
+  if (location.pathname !== documentPathname) state.navigatedInPage = true
   if (location.pathname !== state.page.pathname) {
     clearEffects()
     state.page = newPageState(location.pathname)
@@ -141,11 +166,17 @@ const update = async () => {
     return
   }
   const readPathname = location.pathname
-  const [page, choices, settings] = await Promise.all([readPage(document), loadChoices(pullRequest), loadSettings()])
+  const [page, choices, settings, hunkLabels] = await Promise.all([
+    readPage(document),
+    loadChoices(pullRequest),
+    loadSettings(),
+    loadHunkLabels(),
+  ])
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
-    arrangePage(page.list, page.files, { pullRequest, choices, settings })
+    const comparison = state.navigatedInPage ? undefined : readComparison(document)
+    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, comparison })
     return
   }
   clearEffects()

@@ -13,6 +13,12 @@ export const selectors = {
   diffstat: '[data-testid="addition diffstat"], [data-testid="deletion diffstat"], [data-testid="neutral diffstat"]',
   collapseButton:
     'button[data-telemetry-action="shared.file_header.collapse"], button[data-telemetry-action="shared.file_header.expand"]',
+  diffTable: 'table[role="grid"]',
+  hunkHeaderRow: 'tr:has(> td[data-diff-cell="hunk"])',
+  lineRow: 'tr:has(> td[data-diff-cell="line-number"])',
+  splitRow:
+    'tr:has(> td[data-diff-cell="line-number"][data-diff-side="left"] + td[data-diff-cell="text"][data-diff-side="left"] + td[data-diff-cell="line-number"][data-diff-side="right"])',
+  embeddedData: 'react-app[app-name="repo"] script[type="application/json"][data-target="react-app.embeddedData"]',
   statusIcon: {
     added: '.octicon-file-added',
     modified: '.octicon-file-diff',
@@ -31,3 +37,22 @@ export const fileBlockSelector = (pathDigest: string) => `:scope > * > [role="re
 
 export const fileWrapperSelector = (blockId: string) =>
   `${selectors.progressiveList} > :has(> [role="region"][id="${blockId}"])`
+
+export const hunkHeaderPattern = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
+
+const lineNumbers = (start: number, length: number) => Array.from({ length }, (_, index) => start + index)
+
+export const hunkRowsSelector = (
+  blockId: string,
+  barSelector: string,
+  range: { oldStart: number; oldLength: number; newStart: number; newLength: number },
+) => {
+  const lineCells = [
+    ...lineNumbers(range.oldStart, range.oldLength).map((line) => ['left', line] as const),
+    ...lineNumbers(range.newStart, range.newLength).map((line) => ['right', line] as const),
+  ].map(
+    ([side, line]) =>
+      `:has(> td[data-diff-cell="line-number"][data-diff-side="${side}"][data-line-number="${String(line)}"])`,
+  )
+  return `[id="${blockId}"] table:has(${barSelector}) tr:is(${lineCells.join(', ')})`
+}

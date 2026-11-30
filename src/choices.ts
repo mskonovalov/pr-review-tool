@@ -19,7 +19,7 @@ export const choicesKeyPrefix = 'choices '
 
 export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const isStringList = (value: unknown): value is string[] =>
@@ -96,6 +96,14 @@ export const parseSettings = (value: unknown): Settings | undefined => {
     distinctLabels(descriptions)
     ? { pathRules, catalogue: descriptions }
     : undefined
+}
+
+export const readJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
 }
 
 export const parseGlobLines = (text: string) =>

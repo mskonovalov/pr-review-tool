@@ -56,3 +56,16 @@
   max-width: 160px;
   font-size: 12px;
 }
+
+.prr-hunk-bar td {
+  padding: 4px 8px;
+  background: var(--bgColor-accent-muted, #ddf4ff);
+}
+
+.prr-hunk-bar button {
+  border: 0;
+  background: none;
+  color: var(--fgColor-accent, #0969da);
+  font-size: 12px;
+  cursor: pointer;
+}
