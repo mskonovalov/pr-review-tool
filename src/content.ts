@@ -1,6 +1,10 @@
 import { removeBanner, showBanner } from './banner.ts'
-import { readPage } from './reader.ts'
+import { arrange, defaultFocus, type Focus } from './focus.ts'
+import { groups, labelsFor } from './labels.ts'
+import { applyLayout, removeLayout, type PageFile } from './layout.ts'
+import { collapseControl, readPage, type ChangedFile } from './reader.ts'
 import { changesPath, observedAttributes } from './selectors.ts'
+import { removeToolbar, renderToolbar } from './toolbar.ts'
 
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
@@ -10,26 +14,25 @@ const messages = {
   virtualized: "PR review: this pull request is too large to group. GitHub's default view is shown.",
 }
 
-const state = { pathname: '', enteredAt: 0, scheduled: false, running: Promise.resolve() }
-
-const update = async () => {
-  if (!changesPath.test(location.pathname)) {
-    state.pathname = ''
-    removeBanner()
-    return
-  }
-  if (location.pathname !== state.pathname) {
-    state.pathname = location.pathname
-    state.enteredAt = Date.now()
-    setTimeout(schedule, recognitionDeadlineMs)
-  }
-  const readPathname = location.pathname
-  const page = await readPage(document)
-  if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
-  if (page.kind === 'ready') removeBanner()
-  else if (page.kind === 'virtualized') showBanner(messages.virtualized)
-  else if (Date.now() - state.enteredAt >= recognitionDeadlineMs) showBanner(messages.unrecognised)
+type PageState = {
+  pathname: string
+  enteredAt: number
+  focus: Focus | undefined
+  showAll: boolean
+  collapsedByExtension: Set<string>
+  expandedByUser: Set<string>
 }
+
+const newPageState = (pathname: string): PageState => ({
+  pathname,
+  enteredAt: Date.now(),
+  focus: undefined,
+  showAll: false,
+  collapsedByExtension: new Set(),
+  expandedByUser: new Set(),
+})
+
+const state = { page: newPageState(''), scheduled: false, running: Promise.resolve() }
 
 const schedule = () => {
   if (state.scheduled) return
@@ -38,6 +41,98 @@ const schedule = () => {
     state.scheduled = false
     state.running = state.running.then(update)
   }, settleDelayMs)
+}
+
+const handlers = {
+  onFocus: (focus: Focus) => {
+    state.page.focus = focus
+    schedule()
+  },
+  onShowAll: (showAll: boolean) => {
+    state.page.showAll = showAll
+    schedule()
+  },
+}
+
+const restoreCollapses = () => {
+  state.page.collapsedByExtension.forEach((blockId) => {
+    const control = collapseControl(document.getElementById(blockId))
+    if (control?.collapsed === true) control.collapseButton.click()
+  })
+  state.page.collapsedByExtension.clear()
+}
+
+const clearEffects = () => {
+  restoreCollapses()
+  removeLayout()
+  removeToolbar()
+}
+
+const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boolean) => {
+  const { collapsedByExtension, expandedByUser } = state.page
+  files.forEach((file) => {
+    const id = file.block.id
+    if (collapsedByExtension.has(id) && !file.collapsed) {
+      collapsedByExtension.delete(id)
+      expandedByUser.add(id)
+    }
+    const fold = foldWanted(file) && !expandedByUser.has(id)
+    if (fold && !file.collapsed && !collapsedByExtension.has(id)) {
+      file.collapseButton.click()
+      collapsedByExtension.add(id)
+    } else if (!fold && file.collapsed && collapsedByExtension.has(id)) {
+      file.collapseButton.click()
+      collapsedByExtension.delete(id)
+    }
+  })
+}
+
+const arrangePage = (list: Element, changedFiles: ChangedFile[]) => {
+  const files = labelsFor(changedFiles)
+  const focus = state.page.focus ?? defaultFocus(files)
+  const sections = state.page.showAll ? [] : arrange(files, focus)
+  const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
+  reconcileFolds(files, (file) => folds.has(file.block.id))
+  const firstOrder = -(files.length + sections.length + 1)
+  const isFolded = (file: PageFile) => state.page.collapsedByExtension.has(file.block.id)
+  if (state.page.showAll) removeLayout()
+  else applyLayout(list, sections, firstOrder, isFolded)
+  renderToolbar(
+    list,
+    {
+      focus,
+      showAll: state.page.showAll,
+      order: firstOrder - 1,
+      counts: groups.map((group) => {
+        const inGroup = files.filter((file) => file.group === group)
+        return { group, files: inGroup.length, folded: inGroup.filter(isFolded).length }
+      }),
+    },
+    handlers,
+  )
+}
+
+const update = async () => {
+  if (location.pathname !== state.page.pathname) {
+    clearEffects()
+    state.page = newPageState(location.pathname)
+    if (changesPath.test(location.pathname)) setTimeout(schedule, recognitionDeadlineMs)
+  }
+  if (!changesPath.test(location.pathname)) {
+    removeBanner()
+    return
+  }
+  const readPathname = location.pathname
+  const page = await readPage(document)
+  if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
+  if (page.kind === 'ready') {
+    removeBanner()
+    arrangePage(page.list, page.files)
+    return
+  }
+  clearEffects()
+  if (page.kind === 'virtualized') showBanner(messages.virtualized)
+  else if (Date.now() - state.page.enteredAt >= recognitionDeadlineMs) showBanner(messages.unrecognised)
 }
 
 new MutationObserver(schedule).observe(document.body, {

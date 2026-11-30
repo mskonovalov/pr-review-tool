@@ -1,0 +1,110 @@
+export const groups = [
+  'infra',
+  'infra tests',
+  'production',
+  'e2e/integration tests',
+  'unit tests',
+  'docs',
+  'generated',
+] as const
+
+export type Group = (typeof groups)[number]
+
+export type Priority = 'review' | 'skim'
+
+export type Description = { label: string; priority: Priority }
+
+export type FileLabels = { group: Group; description: Description | undefined; priority: Priority }
+
+export type PathRules = Record<Exclude<Group, 'infra tests' | 'production'>, string[]>
+
+export const defaultPathRules: PathRules = {
+  infra: [
+    '**/infrastructure/**',
+    '*.tf',
+    'Dockerfile*',
+    'docker-compose*',
+    '.buildkite/**',
+    '.github/workflows/**',
+    '**/helm/**',
+    '**/k8s/**',
+    '**/kubernetes/**',
+    'Chart.yaml',
+  ],
+  'e2e/integration tests': ['**/e2e/**', '**/integration/**', '*.e2e-spec.*', '*.integration.*'],
+  'unit tests': ['*.spec.*', '*.test.*', '__tests__/**', '__mocks__/**'],
+  docs: ['*.md', 'docs/**'],
+  generated: [
+    'package-lock.json',
+    'npm-shrinkwrap.json',
+    'yarn.lock',
+    'pnpm-lock.yaml',
+    'bun.lock',
+    'bun.lockb',
+    'Cargo.lock',
+    'go.sum',
+    'poetry.lock',
+    'uv.lock',
+    'Gemfile.lock',
+    'composer.lock',
+    'Podfile.lock',
+    'flake.lock',
+    '*.snap',
+    '__snapshots__/**',
+    '*.generated.*',
+    '*.pb.go',
+    '*_pb2.py',
+  ],
+}
+
+export const catalogue: Description[] = [
+  { label: 'behaviour change', priority: 'review' },
+  { label: 'config value change', priority: 'review' },
+  { label: 'pass-through wrapper', priority: 'skim' },
+  { label: 'wiring', priority: 'skim' },
+  { label: 'type declarations', priority: 'skim' },
+  { label: 'moved code', priority: 'skim' },
+  { label: 'rename or signature', priority: 'skim' },
+  { label: 'dead code removal', priority: 'skim' },
+  { label: 'comments only', priority: 'skim' },
+  { label: 'tests for new behaviour', priority: 'skim' },
+  { label: 'mechanical test update', priority: 'skim' },
+]
+
+const escapeRegExp = (text: string) => text.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+
+const globSource = (glob: string) =>
+  glob
+    .split('**/')
+    .map((part) =>
+      part
+        .split('**')
+        .map((piece) => escapeRegExp(piece).replaceAll('*', '[^/]*').replaceAll('?', '[^/]'))
+        .join('.*'),
+    )
+    .join('(?:.*/)?')
+
+export const matchesGlob = (path: string, glob: string) => new RegExp(`^(?:.*/)?${globSource(glob)}$`).test(path)
+
+const matchesAny = (path: string, globs: string[]) => globs.some((glob) => matchesGlob(path, glob))
+
+export const groupFor = (path: string, rules: PathRules): Group => {
+  const isTest = matchesAny(path, rules['e2e/integration tests']) || matchesAny(path, rules['unit tests'])
+  if (isTest && matchesAny(path, rules.infra)) return 'infra tests'
+  const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'generated'] as const
+  return ruleGroups.find((group) => matchesAny(path, rules[group])) ?? 'production'
+}
+
+const groupPriority = (group: Group): Priority => (group === 'production' || group === 'infra' ? 'review' : 'skim')
+
+export const resolvePriority = (
+  group: Group,
+  description: Description | undefined,
+  storedPriority: Priority | undefined,
+): Priority => storedPriority ?? description?.priority ?? groupPriority(group)
+
+export const labelsFor = <F extends { path: string }>(files: F[]): (F & FileLabels)[] =>
+  files.map((file) => {
+    const group = groupFor(file.path, defaultPathRules)
+    return { ...file, group, description: undefined, priority: resolvePriority(group, undefined, undefined) }
+  })

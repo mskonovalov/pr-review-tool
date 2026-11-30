@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { catalogue, defaultPathRules, groupFor, matchesGlob, resolvePriority } from '../src/labels.ts'
+
+const group = (path: string) => groupFor(path, defaultPathRules)
+
+test('globs match at any depth on segment boundaries', () => {
+  assert.equal(matchesGlob('main.tf', '*.tf'), true)
+  assert.equal(matchesGlob('deploy/aws/main.tf', '*.tf'), true)
+  assert.equal(matchesGlob('docs/guide.txt', 'docs/**'), true)
+  assert.equal(matchesGlob('packages/app/docs/guide.txt', 'docs/**'), true)
+  assert.equal(matchesGlob('mydocs/guide.txt', 'docs/**'), false)
+  assert.equal(matchesGlob('a/infrastructure/b/c.yaml', '**/infrastructure/**'), true)
+  assert.equal(matchesGlob('src/a.test.ts', '*.test.*'), true)
+  assert.equal(matchesGlob('src/atest.ts', '*.test.*'), false)
+})
+
+test('assigns each default group from its path rules', () => {
+  assert.equal(group('infrastructure/main.tf'), 'infra')
+  assert.equal(group('Dockerfile.prod'), 'infra')
+  assert.equal(group('.github/workflows/ci.yml'), 'infra')
+  assert.equal(group('charts/api/helm/values.yaml'), 'infra')
+  assert.equal(group('infrastructure/__tests__/stack.test.ts'), 'infra tests')
+  assert.equal(group('.buildkite/pipeline.spec.ts'), 'infra tests')
+  assert.equal(group('playground/e2e/login.ts'), 'e2e/integration tests')
+  assert.equal(group('src/api.integration.ts'), 'e2e/integration tests')
+  assert.equal(group('src/api.e2e-spec.ts'), 'e2e/integration tests')
+  assert.equal(group('src/api.spec.ts'), 'unit tests')
+  assert.equal(group('src/__mocks__/fs.ts'), 'unit tests')
+  assert.equal(group('README.md'), 'docs')
+  assert.equal(group('docs/guide/index.html'), 'docs')
+  assert.equal(group('package-lock.json'), 'generated')
+  assert.equal(group('packages/a/pnpm-lock.yaml'), 'generated')
+  assert.equal(group('api/service.pb.go'), 'generated')
+  assert.equal(group('src/server.ts'), 'production')
+})
+
+test('first matching rule wins', () => {
+  assert.equal(group('e2e/README.md'), 'e2e/integration tests')
+  assert.equal(group('src/__tests__/__snapshots__/a.test.ts.snap'), 'unit tests')
+})
+
+test('priority prefers the stored choice, then the description, then the group', () => {
+  const comments = catalogue.find((entry) => entry.label === 'comments only')
+  const behaviour = catalogue.find((entry) => entry.label === 'behaviour change')
+  assert.equal(resolvePriority('production', undefined, undefined), 'review')
+  assert.equal(resolvePriority('infra', undefined, undefined), 'review')
+  assert.equal(resolvePriority('unit tests', undefined, undefined), 'skim')
+  assert.equal(resolvePriority('production', comments, undefined), 'skim')
+  assert.equal(resolvePriority('docs', behaviour, undefined), 'review')
+  assert.equal(resolvePriority('production', comments, 'review'), 'review')
+  assert.equal(resolvePriority('production', undefined, 'skim'), 'skim')
+})

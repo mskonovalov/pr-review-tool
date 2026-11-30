@@ -11,3 +11,43 @@
   color: var(--fgColor-default, #1f2328);
   font-size: 12px;
 }
+
+.prr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-muted, #f6f8fa);
+  font-size: 12px;
+}
+
+.prr-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prr-flag {
+  font-weight: 600;
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.prr-heading {
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.prr-badge {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--bgColor-neutral-muted, #818b981f);
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  white-space: nowrap;
+}

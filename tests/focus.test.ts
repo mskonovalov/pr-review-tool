@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { arrange, defaultFocus, type LabelledFile } from '../src/focus.ts'
+import { catalogue, type Group, type Priority } from '../src/labels.ts'
+
+const file = (path: string, group: Group, priority: Priority, lines = 1, label?: string): LabelledFile => ({
+  path,
+  group,
+  priority,
+  description: catalogue.find((entry) => entry.label === label),
+  additions: lines,
+  deletions: 0,
+})
+
+const files = [
+  file('README.md', 'docs', 'skim'),
+  file('src/a.spec.ts', 'unit tests', 'skim'),
+  file('src/moved.ts', 'production', 'skim', 1, 'moved code'),
+  file('main.tf', 'infra', 'review'),
+  file('e2e/a.ts', 'e2e/integration tests', 'skim'),
+  file('src/a.ts', 'production', 'review'),
+  file('package-lock.json', 'generated', 'skim'),
+  file('infrastructure/a.test.ts', 'infra tests', 'skim'),
+]
+
+const order = (focus: Parameters<typeof arrange>[1]) =>
+  arrange(files, focus).flatMap((section) => section.entries.map(({ file: entry, fold }) => `${entry.path}${fold ? ' (folded)' : ''}`))
+
+test('feature/fix puts review files first and folds every skim file', () => {
+  assert.deepEqual(order('feature/fix'), [
+    'src/a.ts',
+    'main.tf',
+    'src/moved.ts (folded)',
+    'e2e/a.ts (folded)',
+    'src/a.spec.ts (folded)',
+    'infrastructure/a.test.ts (folded)',
+    'README.md (folded)',
+    'package-lock.json (folded)',
+  ])
+})
+
+test('refactor promotes refactoring descriptions next to the review files, expanded', () => {
+  assert.deepEqual(order('refactor').slice(0, 3), ['src/a.ts', 'main.tf', 'src/moved.ts'])
+})
+
+test('docs puts docs first, expanded', () => {
+  assert.deepEqual(order('docs').slice(0, 2), ['README.md', 'src/a.ts'])
+})
+
+test('tests puts e2e, unit and infra tests first, expanded', () => {
+  assert.deepEqual(order('tests').slice(0, 4), ['e2e/a.ts', 'src/a.spec.ts', 'infrastructure/a.test.ts', 'src/a.ts'])
+})
+
+test('no focus folds a production or infra review file', () => {
+  const focuses = ['feature/fix', 'refactor', 'docs', 'tests'] as const
+  const reviewFolded = focuses.flatMap((focus) =>
+    arrange(files, focus).flatMap((section) =>
+      section.entries.filter(({ file: entry, fold }) => fold && entry.priority === 'review'),
+    ),
+  )
+  assert.deepEqual(reviewFolded, [])
+})
+
+test('default focus is feature/fix when a production or infra file needs review', () => {
+  assert.equal(defaultFocus(files), 'feature/fix')
+})
+
+test('otherwise the default focus follows the group with the most changed lines', () => {
+  assert.equal(defaultFocus([file('README.md', 'docs', 'skim', 10), file('src/a.spec.ts', 'unit tests', 'skim', 3)]), 'docs')
+  assert.equal(defaultFocus([file('README.md', 'docs', 'skim', 3), file('e2e/a.ts', 'e2e/integration tests', 'skim', 10)]), 'tests')
+  assert.equal(defaultFocus([file('src/a.ts', 'production', 'skim', 10), file('README.md', 'docs', 'skim', 3)]), 'refactor')
+  assert.equal(defaultFocus([file('yarn.lock', 'generated', 'skim', 10)]), 'feature/fix')
+})

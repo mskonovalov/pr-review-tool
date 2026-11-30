@@ -25,4 +25,9 @@ export const lineCountsPattern = /^Lines changed: ([\d,]+) additions? & ([\d,]+)
 
 export const observedAttributes = ['data-testid', 'role', 'id', 'aria-label', 'aria-expanded', 'data-telemetry-action']
 
+export const collapsedAction = 'shared.file_header.expand'
+
 export const fileBlockSelector = (pathDigest: string) => `:scope > * > [role="region"][id="diff-${pathDigest}"]`
+
+export const fileWrapperSelector = (blockId: string) =>
+  `${selectors.progressiveList} > :has(> [role="region"][id="${blockId}"])`

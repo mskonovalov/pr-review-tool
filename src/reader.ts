@@ -1,4 +1,4 @@
-import { fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
+import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
 
@@ -10,6 +10,9 @@ export type ChangedFile = {
   additions: number
   deletions: number
   block: Element
+  heading: Element
+  collapseButton: HTMLButtonElement
+  collapsed: boolean
 }
 
 export type PageRead =
@@ -54,19 +57,28 @@ const lineCountsOf = (header: Element): LineCounts | undefined => {
   return counts ?? (showsDiffstat ? undefined : { additions: 0, deletions: 0 })
 }
 
+export const collapseControl = (block: Element | null) => {
+  const button = block?.querySelector(selectors.collapseButton)
+  return button instanceof HTMLButtonElement
+    ? { collapseButton: button, collapsed: button.dataset.telemetryAction === collapsedAction }
+    : undefined
+}
+
 const readFile = async (list: Element, treeFile: Element): Promise<ChangedFile[]> => {
   const path = treeFile.id
   const block = list.querySelector(fileBlockSelector(await pathDigest(path)))
   const status = statusOf(treeFile)
   const header = block?.querySelector(selectors.fileHeader) ?? null
   const counts = header === null ? undefined : lineCountsOf(header)
-  return block === null ||
-    status === undefined ||
-    counts === undefined ||
-    block.querySelector(selectors.collapseButton) === null
+  const heading = list.ownerDocument.getElementById(block?.getAttribute('aria-labelledby') ?? '')
+  const control = collapseControl(header)
+  return block === null || status === undefined || counts === undefined || heading === null || control === undefined
     ? []
-    : [{ path, status, block, ...counts }]
+    : [{ path, status, block, heading, ...counts, ...control }]
 }
+
+const inPageOrder = (first: ChangedFile, second: ChangedFile) =>
+  first.block.compareDocumentPosition(second.block) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 
 export const readPage = async (root: Document): Promise<PageRead> => {
   if (root.querySelector(selectors.virtualizedList) !== null) return { kind: 'virtualized' }
@@ -77,6 +89,6 @@ export const readPage = async (root: Document): Promise<PageRead> => {
   const files = (await Promise.all(treeFiles.map((treeFile) => readFile(list, treeFile)))).flat()
   const blockCount = list.querySelectorAll(selectors.fileBlock).length
   return treeFiles.length > 0 && files.length === treeFiles.length && blockCount === treeFiles.length
-    ? { kind: 'ready', list, files }
+    ? { kind: 'ready', list, files: files.toSorted(inPageOrder) }
     : { kind: 'incomplete' }
 }
