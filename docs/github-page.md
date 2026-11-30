@@ -23,7 +23,7 @@ A `div` the extension inserted as a child of the progressive list survived colla
 
 - `div[role="region"][id="diff-<digest>"]`, the direct child of each wrapper (or of each virtualized row). `<digest>` is the lowercase hex SHA-256 of the file path; the virtualized row's `data-path-digest` is the same value.
 - The region's `aria-labelledby` points to an `h3` whose `a > code` holds the path, wrapped in U+200E marks. For a renamed file (#16137) the heading holds both paths, truncated with "…", plus visually hidden "<old> renamed to <new>". The extension therefore finds each block from the file tree's path (see below) rather than from the heading. For all 35 files of #16137, 14 of them renamed, `#diff-<sha256(tree path)>` found the block.
-- The header is `[data-diff-header-wrapper]` inside the region. Its text includes `+46`, `-3` and visually hidden `.sr-only` "Lines changed: 46 additions & 3 deletions" (singular "addition"/"deletion" for one). A rename without content changes has no such text. Summed over #16137 these counts equal the REST API's totals (+298 / −324).
+- The header is `[data-diff-header-wrapper]` inside the region. Its text includes `+46`, `-3` and visually hidden `.sr-only` "Lines changed: 46 additions & 3 deletions" (singular "addition"/"deletion" for one). A file without changed lines (a rename without content changes; binary and empty files in #12165) has neither this text nor the diffstat boxes (`[data-testid="addition diffstat"]`, `"deletion diffstat"`, `"neutral diffstat"`) that every other header shows; the extension counts such a file as 0/0. Summed over #16137 these counts equal the REST API's totals (+298 / −324).
 - The file's status is not shown in the header.
 
 ## Collapse control

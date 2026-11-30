@@ -10,6 +10,7 @@ export const selectors = {
   treeFile: '[role="treeitem"]:not([aria-expanded])',
   fileHeader: '[data-diff-header-wrapper]',
   hiddenText: '.sr-only',
+  diffstat: '[data-testid="addition diffstat"], [data-testid="deletion diffstat"], [data-testid="neutral diffstat"]',
   collapseButton:
     'button[data-telemetry-action="shared.file_header.collapse"], button[data-telemetry-action="shared.file_header.expand"]',
   statusIcon: {

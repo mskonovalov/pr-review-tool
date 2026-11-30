@@ -46,18 +46,19 @@ const pathDigest = async (path: string) => {
 const statusOf = (treeFile: Element) =>
   fileStatuses.find((status) => treeFile.querySelector(selectors.statusIcon[status]) !== null)
 
-const lineCountsOf = (block: Element, status: FileStatus): LineCounts | undefined => {
+const lineCountsOf = (block: Element): LineCounts | undefined => {
   const counts = [...block.querySelectorAll(`${selectors.fileHeader} ${selectors.hiddenText}`)]
     .map((element) => parseLineCounts(element.textContent))
     .find((parsed) => parsed !== undefined)
-  return counts ?? (status === 'renamed' ? { additions: 0, deletions: 0 } : undefined)
+  const showsDiffstat = block.querySelector(`${selectors.fileHeader} :is(${selectors.diffstat})`) !== null
+  return counts ?? (showsDiffstat ? undefined : { additions: 0, deletions: 0 })
 }
 
 const readFile = async (list: Element, treeFile: Element): Promise<ChangedFile[]> => {
   const path = treeFile.id
   const block = list.querySelector(fileBlockSelector(await pathDigest(path)))
   const status = statusOf(treeFile)
-  const counts = block === null || status === undefined ? undefined : lineCountsOf(block, status)
+  const counts = block === null ? undefined : lineCountsOf(block)
   return block === null ||
     status === undefined ||
     counts === undefined ||
