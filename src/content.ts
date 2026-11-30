@@ -1,6 +1,6 @@
 import { removeBanner, showBanner } from './banner.ts'
 import { readPage } from './reader.ts'
-import { changesPath } from './selectors.ts'
+import { changesPath, observedAttributes } from './selectors.ts'
 
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
@@ -23,7 +23,9 @@ const update = async () => {
     state.enteredAt = Date.now()
     setTimeout(schedule, recognitionDeadlineMs)
   }
+  const readPathname = location.pathname
   const page = await readPage(document)
+  if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') removeBanner()
   else if (page.kind === 'virtualized') showBanner(messages.virtualized)
   else if (Date.now() - state.enteredAt >= recognitionDeadlineMs) showBanner(messages.unrecognised)
@@ -38,5 +40,9 @@ const schedule = () => {
   }, settleDelayMs)
 }
 
-new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true })
+new MutationObserver(schedule).observe(document.body, {
+  childList: true,
+  subtree: true,
+  attributeFilter: observedAttributes,
+})
 schedule()

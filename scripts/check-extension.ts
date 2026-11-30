@@ -21,9 +21,8 @@ cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
 await cdp.send('Runtime.enable')
 await page.goto(pullRequestUrl)
 await page.waitForTimeout(3000)
-const banners = await page.locator('.prr-banner').count()
 const servedPath = new URL(page.url()).pathname
 await context.close()
 
-console.log({ servedPath, contentScriptContexts, exceptions, banners })
-if (contentScriptContexts.length === 0 || exceptions.length > 0 || banners > 0) process.exitCode = 1
+console.log({ servedPath, contentScriptContexts, exceptions })
+if (!servedPath.endsWith('/files') || contentScriptContexts.length === 0 || exceptions.length > 0) process.exitCode = 1

@@ -1,4 +1,4 @@
-import { fileBlockSelector, lineCountsPrefix, selectors } from './selectors.ts'
+import { fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
 
@@ -18,8 +18,6 @@ export type PageRead =
   | { kind: 'incomplete' }
 
 type LineCounts = { additions: number; deletions: number }
-
-const lineCountsPattern = /^Lines changed: ([\d,]+) additions? & ([\d,]+) deletions?$/
 
 const toCount = (digits: string) => Number(digits.replaceAll(',', ''))
 
@@ -48,18 +46,18 @@ const pathDigest = async (path: string) => {
 const statusOf = (treeFile: Element) =>
   fileStatuses.find((status) => treeFile.querySelector(selectors.statusIcon[status]) !== null)
 
-const lineCountsOf = (block: Element): LineCounts | undefined => {
-  const text = [...block.querySelectorAll(`${selectors.fileHeader} ${selectors.hiddenText}`)]
-    .map((element) => element.textContent)
-    .find((content) => content.startsWith(lineCountsPrefix))
-  return text === undefined ? { additions: 0, deletions: 0 } : parseLineCounts(text)
+const lineCountsOf = (block: Element, status: FileStatus): LineCounts | undefined => {
+  const counts = [...block.querySelectorAll(`${selectors.fileHeader} ${selectors.hiddenText}`)]
+    .map((element) => parseLineCounts(element.textContent))
+    .find((parsed) => parsed !== undefined)
+  return counts ?? (status === 'renamed' ? { additions: 0, deletions: 0 } : undefined)
 }
 
 const readFile = async (list: Element, treeFile: Element): Promise<ChangedFile[]> => {
   const path = treeFile.id
   const block = list.querySelector(fileBlockSelector(await pathDigest(path)))
   const status = statusOf(treeFile)
-  const counts = block === null ? undefined : lineCountsOf(block)
+  const counts = block === null || status === undefined ? undefined : lineCountsOf(block, status)
   return block === null ||
     status === undefined ||
     counts === undefined ||
@@ -75,7 +73,8 @@ export const readPage = async (root: Document): Promise<PageRead> => {
   if (tree === null || list === null) return { kind: 'incomplete' }
   const treeFiles = [...tree.querySelectorAll(selectors.treeFile)]
   const files = (await Promise.all(treeFiles.map((treeFile) => readFile(list, treeFile)))).flat()
-  return treeFiles.length > 0 && files.length === treeFiles.length
+  const blockCount = list.querySelectorAll(selectors.fileBlock).length
+  return treeFiles.length > 0 && files.length === treeFiles.length && blockCount === treeFiles.length
     ? { kind: 'ready', list, files }
     : { kind: 'incomplete' }
 }

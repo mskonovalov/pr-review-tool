@@ -5,6 +5,7 @@ export const changesPath = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(\/|$)/
 export const selectors = {
   progressiveList: '[data-testid="progressive-diffs-list"]',
   virtualizedList: '[data-testid="virtualized-diffs-list"]',
+  fileBlock: ':scope > * > [role="region"][id^="diff-"]',
   fileTree: '[role="tree"][aria-label="File Tree"]',
   treeFile: '[role="treeitem"]:not([aria-expanded])',
   fileHeader: '[data-diff-header-wrapper]',
@@ -19,6 +20,8 @@ export const selectors = {
   } satisfies Record<FileStatus, string>,
 }
 
-export const lineCountsPrefix = 'Lines changed:'
+export const lineCountsPattern = /^Lines changed: ([\d,]+) additions? & ([\d,]+) deletions?$/
+
+export const observedAttributes = ['data-testid', 'role', 'id', 'aria-label', 'aria-expanded', 'data-telemetry-action']
 
 export const fileBlockSelector = (pathDigest: string) => `:scope > * > [role="region"][id="diff-${pathDigest}"]`

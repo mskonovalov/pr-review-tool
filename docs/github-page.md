@@ -1,6 +1,6 @@
 # GitHub's Files changed page
 
-What the extension relies on, as observed on 30 November 2026 in a signed-in Chrome on public pull requests in `vitejs/vite` (#24206: 12 files, #8478: 93, #16129: 121, #12165: 143, #16471: 165). Every selector named here lives in `src/selectors.ts`.
+What the extension relies on, as observed on 30 November 2026 in a signed-in Chrome on public pull requests in `vitejs/vite` (#24206: 12 files, #8478: 93, #16129: 121, #12165: 143, #16471: 165). Every selector the extension uses lives in `src/selectors.ts`.
 
 ## Which page is served
 
@@ -35,7 +35,7 @@ A `div` the extension inserted as a child of the progressive list survived colla
 ## File tree
 
 - `[role="tree"][aria-label="File Tree"]`. Leaf items are `[role="treeitem"]` without `aria-expanded`; their `id` is the full file path.
-- It lists every file, also on the virtualized layout.
+- It lists every file, also on the virtualized layout, but only while every folder in it is expanded: collapsing a folder removes its files from the DOM. The extension then cannot read every file's status, treats the page as not recognised, and recovers when the folder is expanded again.
 - The leaf's icon gives the status: `octicon-file-added`, `octicon-file-diff` (modified), `octicon-file-moved` (renamed), `octicon-file-removed`. For #16471 the counts (43 added, 101 modified, 18 renamed, 3 removed) matched GitHub's REST API.
 
 ## Diff rows
