@@ -1,5 +1,6 @@
 import { readJson } from './choices.ts'
 import { parseComparison, parseHunkHeader, type Comparison, type HunkRange } from './hunks.ts'
+import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import { parseCommitRange, type CommitRange } from './semantic.ts'
 
@@ -109,6 +110,28 @@ export const readHunks = (block: Element): PageHunk[] => {
     const lines = rows.slice(index + 1, end).filter((candidate) => candidate.matches(selectors.lineRow)).length
     return range === undefined ? [] : [{ header: row, range, rows: lines }]
   })
+}
+
+export type PageDiffRow = DiffRow & { row: Element }
+
+const lineNumberOf = (row: Element, side: 'left' | 'right') => {
+  const digits = row.querySelector(selectors.lineNumberCell[side])?.getAttribute('data-line-number') ?? undefined
+  return digits === undefined ? undefined : Number(digits)
+}
+
+const readDiffRow = (row: Element): PageDiffRow => {
+  if (!row.matches(selectors.lineRow)) return { row, left: undefined, right: undefined, changed: false }
+  const left = lineNumberOf(row, 'left')
+  const right = lineNumberOf(row, 'right')
+  const sameText =
+    row.querySelector(selectors.textCell.left)?.textContent === row.querySelector(selectors.textCell.right)?.textContent
+  return { row, left, right, changed: left === undefined || right === undefined || !sameText }
+}
+
+export const readDiffRows = (block: Element): PageDiffRow[] => {
+  const table = block.querySelector(selectors.diffTable)
+  if (!(table instanceof HTMLTableElement) || table.querySelector(selectors.splitRow) === null) return []
+  return [...table.rows].map(readDiffRow)
 }
 
 export const readComparison = (root: Document): Comparison | undefined => {

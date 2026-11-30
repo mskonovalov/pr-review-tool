@@ -1,7 +1,17 @@
 import type { FileChange } from '../sem-diff/out/sem_diff.js'
 import { readJson } from './choices.ts'
+import type { LineKinds } from './linefolds.ts'
 import type { ChangedFile } from './reader.ts'
-import { describeChanges, parseSemanticChanges, rawFilePath, type ChangeItem, type CommitRange } from './semantic.ts'
+import {
+  describeChanges,
+  parseSemanticChanges,
+  rawFilePath,
+  type ChangeItem,
+  type CommitRange,
+  type WorkerResult,
+} from './semantic.ts'
+
+export type FileChanges = { changes: Map<string, ChangeItem[]>; lineKinds: Map<string, LineKinds> }
 
 const readText = async (url: string) => {
   const response = await fetch(url)
@@ -21,9 +31,9 @@ const readVersions = async (pullRequest: string, range: CommitRange, file: Chang
 }
 
 const diffInWorker = (files: FileChange[]) =>
-  new Promise<string>((resolve) => {
+  new Promise<WorkerResult>((resolve) => {
     const port = chrome.runtime.connect()
-    port.onMessage.addListener((result: string) => {
+    port.onMessage.addListener((result: WorkerResult) => {
       port.disconnect()
       resolve(result)
     })
@@ -34,8 +44,14 @@ export const readChanges = async (
   pullRequest: string,
   range: CommitRange,
   files: ChangedFile[],
-): Promise<Map<string, ChangeItem[]>> => {
+): Promise<FileChanges> => {
   const versions = (await Promise.all(files.map((file) => readVersions(pullRequest, range, file)))).flat()
-  const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diffInWorker(versions))) ?? [])
-  return new Map(files.map((file) => [file.path, describeChanges(changes.filter((change) => change.path === file.path))]))
+  const result = versions.length === 0 ? { diff: '', lineKinds: [] } : await diffInWorker(versions)
+  const changes = parseSemanticChanges(readJson(result.diff)) ?? []
+  return {
+    changes: new Map(
+      files.map((file) => [file.path, describeChanges(changes.filter((change) => change.path === file.path))]),
+    ),
+    lineKinds: new Map(result.lineKinds.map(({ path, before, after }) => [path, { before, after }])),
+  }
 }

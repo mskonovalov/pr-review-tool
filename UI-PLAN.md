@@ -14,6 +14,7 @@ In:
 - Manual recategorisation, stored locally.
 - The mechanism for folding hunks inside a file, driven by labels supplied as data.
 - A list of what changed in each unfolded file, from a semantic diff that runs inside the extension.
+- Hiding diff rows that change only imports or only comments behind a bar.
 
 Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
 
@@ -65,6 +66,14 @@ Under the header of each unfolded file whose diff GitHub has loaded, the extensi
 - `npm run build:sem` builds it in Docker into `sem-diff/out/`, which is not committed. Type-checking and both builds need that folder.
 - The content script fetches both versions of the file from GitHub and sends them to the extension's background worker, which runs the diff. Nothing leaves the browser.
 - A folded `skim` file is not read; its diff runs when the file is unfolded, and its list is hidden again while it is folded.
+
+## Import and comment changes
+
+In an unfolded file, diff rows whose changed lines are only imports are replaced by a bar reading "… changed imports …", and rows whose changed lines are only comments by "… comment changed …". Clicking a bar shows the rows again.
+
+- A row is hidden only when every changed line on it, old and new, is an import or a comment, so a comment edited inside a code change is hidden while the code around it stays. Changed blank lines that follow such rows are hidden with them.
+- The same WebAssembly module marks each line of both versions of the file as import, comment, code or blank, from the file's syntax tree. It does so for TypeScript, JavaScript, Python, Go, Bash and Terraform.
+- The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table. Split view only.
 - A renamed file gets no list. A part moved to another file shows as deleted in one file and added in the other. After an in-page navigation no list is shown until the page is reloaded.
 
 ## PR focus
@@ -115,6 +124,10 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 
 - The `sem-diff` crate and its Docker build.
 - A background worker that runs the diff; the content script reads both versions of each unfolded file and shows the list under the file header.
+
+**Phase 6 — import and comment changes**
+
+- The module classifies each line of both versions; rows that change only imports or only comments are hidden behind a bar.
 
 ## Checks
 

@@ -46,6 +46,7 @@ Observed in split view.
 
 - Rows are `tr` elements with only a generated class.
 - Cells carry `data-diff-cell` (`hunk`, `line-number`, `text`, `empty`), `data-diff-side` (`left`, `right`), `data-line-number`, and `data-diff-line-key="b:<n>-l:<left line>-r:<right line>"`.
+- An unchanged line's row has a `line-number` and a `text` cell on each side, with the same text in both `text` cells. A row that only adds a line has two `empty` cells with `data-diff-side="left"` in place of the left pair. Nothing but generated class names marks a row as changed, so the extension treats a row as changed when a side is missing or the two texts differ.
 - A hunk starts with a row holding `td[data-diff-cell="hunk"]` whose text is the hunk header, for example `@@ -26,13 +26,7 @@ export class ViteRuntime {`. The rows up to the next hunk row belong to it.
 
 ## Comparison endpoints

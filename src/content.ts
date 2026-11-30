@@ -6,6 +6,8 @@ import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import type { Comparison, HunkLabels } from './hunks.ts'
 import { groups, labelsFor, type Choice } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
+import { applyLineFolds, removeLineFolds } from './linefold.ts'
+import type { LineKinds } from './linefolds.ts'
 import { collapseControl, readCommitRange, readComparison, readPage, type ChangedFile } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import type { ChangeItem, CommitRange } from './semantic.ts'
@@ -32,6 +34,7 @@ type PageState = {
   expandedHunks: Set<string>
   changesRequested: Set<string>
   changes: Map<string, ChangeItem[]>
+  lineKinds: Map<string, LineKinds>
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -46,6 +49,7 @@ const newPageState = (pathname: string): PageState => ({
   expandedHunks: new Set(),
   changesRequested: new Set(),
   changes: new Map(),
+  lineKinds: new Map(),
 })
 
 const documentPathname = location.pathname
@@ -84,6 +88,7 @@ const clearEffects = () => {
   restoreCollapses()
   removeLayout()
   removeHunkFolds()
+  removeLineFolds()
   removeToolbar()
 }
 
@@ -142,9 +147,12 @@ const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile
   wanted.forEach((file) => {
     page.changesRequested.add(file.path)
   })
-  void readChanges(pullRequest, range, wanted).then((changes) => {
+  void readChanges(pullRequest, range, wanted).then(({ changes, lineKinds }) => {
     changes.forEach((items, path) => {
       page.changes.set(path, items)
+    })
+    lineKinds.forEach((kinds, path) => {
+      page.lineKinds.set(path, kinds)
     })
     if (page === state.page) schedule()
   })
@@ -183,6 +191,14 @@ const arrangePage = (
     )
   if (state.page.showAll || hunkLabels === undefined || comparison === undefined) removeHunkFolds()
   else applyHunkFolds(files.filter((file) => !isFolded(file)), hunkLabels, comparison, state.page.expandedHunks, expandHunk)
+  if (state.page.showAll) removeLineFolds()
+  else
+    applyLineFolds(
+      files.filter((file) => !isFolded(file)),
+      (file) => state.page.lineKinds.get(file.path),
+      state.page.expandedHunks,
+      expandHunk,
+    )
   renderToolbar(
     list,
     {

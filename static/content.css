@@ -93,6 +93,22 @@
   font-style: italic;
 }
 
+.prr-line-bar td {
+  padding: 0 8px;
+  background: var(--bgColor-muted, #f6f8fa);
+  text-align: center;
+}
+
+.prr-line-bar button {
+  border: 0;
+  background: none;
+  color: var(--fgColor-muted, #59636e);
+  font-family: var(--fontStack-monospace, ui-monospace, monospace);
+  font-size: 12px;
+  font-style: italic;
+  cursor: pointer;
+}
+
 .prr-hunk-bar td {
   padding: 4px 8px;
   background: var(--bgColor-accent-muted, #ddf4ff);

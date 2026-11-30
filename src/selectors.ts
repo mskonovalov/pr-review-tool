@@ -18,6 +18,14 @@ export const selectors = {
   diffTable: 'table[role="grid"]',
   hunkHeaderRow: 'tr:has(> td[data-diff-cell="hunk"])',
   lineRow: 'tr:has(> td[data-diff-cell="line-number"])',
+  lineNumberCell: {
+    left: ':scope > td[data-diff-cell="line-number"][data-diff-side="left"]',
+    right: ':scope > td[data-diff-cell="line-number"][data-diff-side="right"]',
+  },
+  textCell: {
+    left: ':scope > td[data-diff-cell="text"][data-diff-side="left"]',
+    right: ':scope > td[data-diff-cell="text"][data-diff-side="right"]',
+  },
   splitRow:
     'tr:has(> td[data-diff-cell="line-number"][data-diff-side="left"] + td[data-diff-cell="text"][data-diff-side="left"] + td[data-diff-cell="line-number"][data-diff-side="right"])',
   embeddedData: 'react-app[app-name="repo"] script[type="application/json"][data-target="react-app.embeddedData"]',
