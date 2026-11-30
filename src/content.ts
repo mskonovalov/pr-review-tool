@@ -153,8 +153,12 @@ const arrangePage = (
   )
 }
 
-const update = async () => {
+const noteNavigation = () => {
   if (location.pathname !== documentPathname) state.navigatedInPage = true
+}
+
+const update = async () => {
+  noteNavigation()
   if (location.pathname !== state.page.pathname) {
     clearEffects()
     state.page = newPageState(location.pathname)
@@ -184,7 +188,11 @@ const update = async () => {
   else if (Date.now() - state.page.enteredAt >= recognitionDeadlineMs) showBanner(messages.unrecognised)
 }
 
-new MutationObserver(schedule).observe(document.body, {
+window.addEventListener('popstate', noteNavigation)
+new MutationObserver(() => {
+  noteNavigation()
+  schedule()
+}).observe(document.body, {
   childList: true,
   subtree: true,
   attributeFilter: observedAttributes,

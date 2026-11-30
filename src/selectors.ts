@@ -1,3 +1,4 @@
+import type { HunkRange } from './hunks.ts'
 import type { FileStatus } from './reader.ts'
 
 export const changesPath = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(\/|$)/
@@ -45,7 +46,7 @@ const lineNumbers = (start: number, length: number) => Array.from({ length }, (_
 export const hunkRowsSelector = (
   blockId: string,
   barSelector: string,
-  range: { oldStart: number; oldLength: number; newStart: number; newLength: number },
+  range: HunkRange,
 ) => {
   const lineCells = [
     ...lineNumbers(range.oldStart, range.oldLength).map((line) => ['left', line] as const),

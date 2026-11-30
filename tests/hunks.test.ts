@@ -28,6 +28,7 @@ test('accepts a well-formed hunk label file and rejects anything else', () => {
   assert.ok(parsed !== undefined)
   assert.deepEqual(parseHunkLabels(serialiseHunkLabels(parsed)), parsed)
   assert.equal(parseHunkLabels({ ...file, base: 'e16ca5a' }), undefined)
+  assert.equal(parseHunkLabels({ ...file, head: 'd54aeb3' }), undefined)
   assert.equal(parseHunkLabels({ ...file, hunks: [{ ...file.hunks[0], hunk: 'line 3' }] }), undefined)
   assert.equal(parseHunkLabels({ ...file, hunks: [{ ...file.hunks[0], priority: 'later' }] }), undefined)
 })
@@ -45,6 +46,7 @@ test('a label applies only to its comparison, path and exact range, and only whe
   const range = { oldStart: 1, oldLength: 2, newStart: 1, newLength: 2 }
   assert.equal(skimLabelFor(labels, { base, head }, 'src/a.ts', range)?.reason, 'r')
   assert.equal(skimLabelFor(labels, { base, head: base }, 'src/a.ts', range), undefined)
+  assert.equal(skimLabelFor(labels, { base: head, head }, 'src/a.ts', range), undefined)
   assert.equal(skimLabelFor(labels, { base, head }, 'src/a.ts', { ...range, newLength: 3 }), undefined)
   assert.equal(skimLabelFor(labels, { base, head }, 'src/b.ts', range), undefined)
 })

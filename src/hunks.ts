@@ -33,7 +33,7 @@ export const serialiseHunkLabels = ({ base, head, hunks }: HunkLabels) => ({
   hunks: hunks.map(({ range, ...label }) => ({ ...label, hunk: formatHunkHeader(range) })),
 })
 
-export const sameRange = (first: HunkRange, second: HunkRange) =>
+const sameRange = (first: HunkRange, second: HunkRange) =>
   first.oldStart === second.oldStart &&
   first.oldLength === second.oldLength &&
   first.newStart === second.newStart &&
