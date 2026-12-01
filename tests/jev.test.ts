@@ -13,7 +13,7 @@ import {
   trustedFocus,
   type HunkAnswer,
 } from '../src/jev.ts'
-import { catalogue } from '../src/labels.ts'
+import { catalogue, type Description } from '../src/labels.ts'
 import type { ChangeItem } from '../src/semantic.ts'
 
 const guide: LabelledFile = {
@@ -108,6 +108,10 @@ test('Jev is asked to describe a hunk with the title, the file, its changes and 
   const { criteria } = request.questions.description
   assert.equal(criteria.imports, 'Only import statements added, removed or reordered.')
   assert.equal(criteria.logging, 'logging')
+  assert.equal(
+    criteria['imports and comments'],
+    'Only import statements and comments or documentation text changed; no other code.',
+  )
   assert.equal('moved code' in criteria, false)
   assert.equal('file deleted' in criteria, false)
   assert.equal('file renamed' in criteria, false)
@@ -157,4 +161,20 @@ test('a file is generated when Jev gives it a probability of 0.8 or more', () =>
   assert.equal(parseGenerated(answer(0.98)), true)
   assert.equal(parseGenerated(answer(0.27)), false)
   assert.equal(parseGenerated({ error: { message: 'Authentication Error' } }), false)
+})
+
+test('a hunk of imports and comments is skimmed only when both of those descriptions are', () => {
+  const answer = {
+    answers: { description: { choice: 'imports and comments', probabilities: { 'imports and comments': 0.93 } } },
+  }
+  assert.deepEqual(parseHunkAnswer(answer, catalogue), {
+    description: { label: 'imports and comments', priority: 'skim' },
+    skim: 0.93,
+  })
+  const reviewedImports = catalogue.map((entry): Description =>
+    entry.label === 'imports' ? { label: entry.label, priority: 'review' } : entry,
+  )
+  assert.equal(parseHunkAnswer(answer, reviewedImports)?.description.priority, 'review')
+  const withoutImports = catalogue.filter(({ label }) => label !== 'imports')
+  assert.equal(parseHunkAnswer(answer, withoutImports), undefined)
 })

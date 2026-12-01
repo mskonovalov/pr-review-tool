@@ -93,9 +93,22 @@ const definitions: Record<string, string> = {
   'mechanical test update': 'Tests updated mechanically for renames, moved code or changed fixtures.',
 }
 
+// A hunk can hold an import change and a comment change, which neither description fits alone.
+const combined = { label: 'imports and comments', parts: ['imports', 'comments only'] }
+
+const combinedChoice = (catalogue: Description[]): Description[] => {
+  const parts = catalogue.filter(({ label }) => combined.parts.includes(label))
+  const known = catalogue.some(({ label }) => label === combined.label)
+  return known || parts.length < combined.parts.length
+    ? []
+    : [{ label: combined.label, priority: parts.every(({ priority }) => priority === 'skim') ? 'skim' : 'review' }]
+}
+
 // Jev sees one hunk, so it can only guess that deleted lines went elsewhere; a move is found by matching lines instead.
-const hunkChoices = (catalogue: Description[]) =>
-  catalogue.filter(({ label }) => label !== movedCodeLabel && !Object.values(statusLabels).includes(label))
+const hunkChoices = (catalogue: Description[]) => [
+  ...catalogue.filter(({ label }) => label !== movedCodeLabel && !Object.values(statusLabels).includes(label)),
+  ...combinedChoice(catalogue),
+]
 
 export const hunkRequest = (
   title: string,
@@ -127,8 +140,9 @@ export const parseHunkAnswer = (value: unknown, catalogue: Description[]): HunkA
   const answer = isRecord(answers) ? answers.description : undefined
   const probabilities = isRecord(answer) ? answer.probabilities : undefined
   if (!isRecord(answer) || !isRecord(probabilities)) return undefined
-  const description = catalogue.find(({ label }) => label === answer.choice)
-  const skim = catalogue
+  const choices = hunkChoices(catalogue)
+  const description = choices.find(({ label }) => label === answer.choice)
+  const skim = choices
     .filter(({ priority }) => priority === 'skim')
     .map(({ label }) => probabilities[label])
     .reduce<number>((sum, probability) => (typeof probability === 'number' ? sum + probability : sum), 0)
