@@ -10,16 +10,20 @@ import {
   parseRefusal,
   parseTokenResponse,
   randomText,
+  signedInPort,
+  signInPort,
   type GatewayAnswer,
   type GatewayAuth,
   type GatewayRequest,
   type GatewayToken,
+  type SignInAnswer,
 } from './gateway.ts'
-import { clearGatewayToken, loadGatewayToken, saveGatewayToken } from './storage.ts'
+import { clearGatewayToken, loadGatewayToken, loadGatewayUrl, saveGatewayToken } from './storage.ts'
 
 const firstFreePort = 49152
 const freePorts = 16384
 const minRequestValidityMs = 60_000
+const workerWakeMs = 20_000
 
 const discover = async (gateway: string) => {
   const auth = parseGatewayAuth(await (await fetch(`${gateway}/.well-known/litellm-cli-auth`)).json(), gateway)
@@ -124,6 +128,54 @@ const validToken = async (minValidMs: number) => {
 // A refresh token works once, so the options page and the background worker must not renew the key at the same time.
 export const gatewayToken = (minValidMs: number) =>
   navigator.locks.request('gatewayToken', () => validToken(minValidMs))
+
+export const hasValidToken = () =>
+  gatewayToken(minRequestValidityMs).then(
+    (token) => token !== undefined,
+    () => false,
+  )
+
+export const isSignedIn = () =>
+  new Promise<boolean>((resolve) => {
+    const port = chrome.runtime.connect({ name: signedInPort })
+    port.onMessage.addListener((signedIn: boolean) => {
+      port.disconnect()
+      resolve(signedIn)
+    })
+  })
+
+export const signInWithSavedUrl = async (): Promise<SignInAnswer> => {
+  const gateway = await loadGatewayUrl()
+  if (gateway === '') {
+    await chrome.runtime.openOptionsPage()
+    return { error: 'enter the gateway URL on the settings page that opened.' }
+  }
+  // Chrome stops a worker that is idle for 30 seconds, less than a sign-in can take; an extension API call counts as activity.
+  const awake = setInterval(() => {
+    void chrome.runtime.getPlatformInfo()
+  }, workerWakeMs)
+  try {
+    await signIn(gateway)
+    return { signedIn: true }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
+  } finally {
+    clearInterval(awake)
+  }
+}
+
+export const signInThroughWorker = () =>
+  new Promise<void>((resolve, reject) => {
+    const port = chrome.runtime.connect({ name: signInPort })
+    port.onMessage.addListener((answer: SignInAnswer) => {
+      port.disconnect()
+      if ('error' in answer) reject(new Error(answer.error))
+      else resolve()
+    })
+    port.onDisconnect.addListener(() => {
+      reject(new Error('the background worker stopped.'))
+    })
+  })
 
 const sendToGateway = async ({ path, method, body }: GatewayRequest) => {
   const token = await gatewayToken(minRequestValidityMs)

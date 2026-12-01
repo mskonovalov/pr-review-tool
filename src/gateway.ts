@@ -134,7 +134,11 @@ export type GatewayRequest = { path: string; method: string; body?: string }
 
 export type GatewayAnswer = { status: number; body: string } | { error: string }
 
+export type SignInAnswer = { signedIn: true } | { error: string }
+
 export const gatewayPort = 'gateway'
+export const signedInPort = 'signedIn'
+export const signInPort = 'signIn'
 
 // A path such as '@other.example/' would otherwise turn the gateway's host into a user name and send the key elsewhere.
 export const gatewayRequestUrl = (gateway: string, path: string) => {

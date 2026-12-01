@@ -24,6 +24,16 @@
   font-size: 12px;
 }
 
+.prr-toolbar button {
+  padding: 2px 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-accent, #0969da);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .prr-counts {
   display: flex;
   flex-wrap: wrap;

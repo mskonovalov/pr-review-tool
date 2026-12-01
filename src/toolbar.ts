@@ -3,14 +3,26 @@ import { groupColor, groupName, groups, type Group } from './labels.ts'
 
 export type GroupCount = { group: Group; files: number; folded: number }
 
-export type ToolbarState = { focus: Focus; note: string; showAll: boolean; counts: GroupCount[]; order: number }
+export type ToolbarState = {
+  focus: Focus
+  note: string
+  signInOffered: boolean
+  showAll: boolean
+  counts: GroupCount[]
+  order: number
+}
 
-export type ToolbarHandlers = { onFocus: (focus: Focus) => void; onShowAll: (showAll: boolean) => void }
+export type ToolbarHandlers = {
+  onFocus: (focus: Focus) => void
+  onShowAll: (showAll: boolean) => void
+  onSignIn: () => void
+}
 
 type ToolbarParts = {
   root: HTMLElement
   select: HTMLSelectElement
   note: HTMLElement
+  signIn: HTMLButtonElement
   showAll: HTMLInputElement
   counts: HTMLElement
 }
@@ -38,10 +50,14 @@ const createToolbar = (handlers: ToolbarHandlers) => {
   const showAllLabel = document.createElement('label')
   showAllLabel.append(showAll, ' Show all')
   const note = document.createElement('span')
+  const signIn = document.createElement('button')
+  signIn.type = 'button'
+  signIn.textContent = 'Sign in'
+  signIn.addEventListener('click', handlers.onSignIn)
   const counts = document.createElement('span')
   counts.className = 'prr-counts'
-  toolbar.append(focusLabel, note, counts, showAllLabel)
-  const parts = { root: toolbar, select, note, showAll, counts }
+  toolbar.append(focusLabel, note, signIn, counts, showAllLabel)
+  const parts = { root: toolbar, select, note, signIn, showAll, counts }
   toolbars.set(toolbar, parts)
   return parts
 }
@@ -72,6 +88,7 @@ export const renderToolbar = (list: Element, state: ToolbarState, handlers: Tool
   parts.root.style.order = String(state.order)
   if (parts.select.value !== state.focus) parts.select.value = state.focus
   if (parts.note.textContent !== state.note) parts.note.textContent = state.note
+  parts.signIn.hidden = !state.signInOffered
   parts.showAll.checked = state.showAll
   renderCounts(parts.counts, state.counts)
 }

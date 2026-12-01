@@ -22,7 +22,7 @@ import {
 } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
-import { callGateway } from './signin.ts'
+import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
   loadHunkLabels,
@@ -38,6 +38,8 @@ import { applyTreeView, removeTreeView } from './treeview.ts'
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
+
+const signInPrompt = 'Sign in to the LLM provider for all features.'
 
 const messages = {
   unrecognised: "PR review: page layout not recognised. GitHub's default view is shown.",
@@ -62,6 +64,9 @@ type PageState = {
   moves: Move[]
   changes: Map<string, ChangeItem[]>
   lineKinds: Map<string, LineKinds>
+  signedInRequested: boolean
+  signedIn: boolean | undefined
+  signInNote: string
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
@@ -85,6 +90,9 @@ const newPageState = (pathname: string): PageState => ({
   moves: [],
   changes: new Map(),
   lineKinds: new Map(),
+  signedInRequested: false,
+  signedIn: undefined,
+  signInNote: signInPrompt,
   goalRequested: false,
   goal: undefined,
   goalNote: '',
@@ -105,7 +113,22 @@ const schedule = () => {
   }, settleDelayMs)
 }
 
+const signInFromToolbar = async (page: PageState) => {
+  page.signInNote = 'Finish the sign-in in the tab that opened.'
+  schedule()
+  try {
+    await signInThroughWorker()
+    page.signedIn = true
+  } catch (error) {
+    page.signInNote = `Not signed in: ${error instanceof Error ? error.message : String(error)}`
+  }
+  if (page === state.page) schedule()
+}
+
 const handlers = {
+  onSignIn: () => {
+    void signInFromToolbar(state.page)
+  },
   onFocus: (focus: Focus) => {
     state.page.focus = focus
     schedule()
@@ -230,6 +253,16 @@ const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile
   void readInTurn(page, pullRequest, range, wanted)
 }
 
+const requestSignedIn = () => {
+  const page = state.page
+  if (page.signedInRequested) return
+  page.signedInRequested = true
+  void isSignedIn().then((signedIn) => {
+    page.signedIn = signedIn
+    if (page === state.page) schedule()
+  })
+}
+
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
   try {
     const description = readDescription(await readPageCopy(pullRequest))
@@ -268,7 +301,8 @@ const arrangePage = (
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
-  if (range !== undefined) requestGoal(pullRequest, files)
+  requestSignedIn()
+  if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (state.page.showAll) removeLayout()
   else
     applyLayout(
@@ -299,7 +333,8 @@ const arrangePage = (
     list,
     {
       focus,
-      note: state.page.goalNote,
+      note: state.page.signedIn === false ? state.page.signInNote : state.page.goalNote,
+      signInOffered: state.page.signedIn === false,
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {

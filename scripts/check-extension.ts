@@ -50,7 +50,7 @@ const gateway = createServer((request, response) => {
       const grant = fields.get('grant_type') ?? ''
       grants.push(grant)
       if (grant === 'refresh_token') answer(200, { access_token: 'key-2', refresh_token: 'refresh-2', expires_in: 86_400 })
-      else if ((await codeChallenge(fields.get('code_verifier') ?? '')) === challenges[0])
+      else if ((await codeChallenge(fields.get('code_verifier') ?? '')) === challenges.at(-1))
         answer(200, { access_token: 'key-1', refresh_token: 'refresh-1', expires_in: 60 })
       else answer(400, { error: 'invalid_grant', error_description: 'the verifier does not match the challenge' })
     })
@@ -182,6 +182,19 @@ await options.getByRole('button', { name: 'Sign out' }).click()
 await options.getByText('Not signed in.').waitFor()
 assert.deepEqual(revoked, ['refresh-2'])
 assert.deepEqual(await options.evaluate(() => chrome.storage.session.get('gatewayToken')), {})
+const askWorker = (name: string) =>
+  options.evaluate(
+    (portName) =>
+      new Promise<unknown>((resolve) => {
+        chrome.runtime.connect({ name: portName }).onMessage.addListener(resolve)
+      }),
+    name,
+  )
+assert.equal(await askWorker('signedIn'), false)
+assert.deepEqual(await askWorker('signIn'), { signedIn: true })
+assert.equal(context.pages().length, openTabs, 'the sign-in tab was not closed')
+assert.match(await storedKey(), /"accessToken":"key-1"/)
+assert.equal(await askWorker('signedIn'), true)
 gateway.close()
 const semanticDiff = await options.evaluate(
   () =>
@@ -202,5 +215,5 @@ assert.deepEqual(semanticDiff.lineKinds, [{ path: 'a.ts', before: 'icx ', after:
 assert.equal(exceptions.length, 0)
 await context.close()
 console.log(
-  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal, a gateway call and sign-out work against a local gateway, the worker diffs a file: ok',
+  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in from the options page and from the worker, renewal, a gateway call and sign-out work against a local gateway, the worker diffs a file: ok',
 )
