@@ -2,19 +2,24 @@ import {
   authorizeUrl,
   clientRegistration,
   codeChallenge,
+  gatewayPort,
+  gatewayRequestUrl,
   parseCallback,
   parseClientId,
   parseGatewayAuth,
   parseRefusal,
   parseTokenResponse,
   randomText,
+  type GatewayAnswer,
   type GatewayAuth,
+  type GatewayRequest,
   type GatewayToken,
 } from './gateway.ts'
 import { clearGatewayToken, loadGatewayToken, saveGatewayToken } from './storage.ts'
 
 const firstFreePort = 49152
 const freePorts = 16384
+const minRequestValidityMs = 60_000
 
 const discover = async (gateway: string) => {
   const auth = parseGatewayAuth(await (await fetch(`${gateway}/.well-known/litellm-cli-auth`)).json(), gateway)
@@ -95,7 +100,7 @@ export const signIn = async (gateway: string) => {
   return token
 }
 
-export const gatewayToken = async (minValidMs: number) => {
+const validToken = async (minValidMs: number) => {
   const token = await loadGatewayToken()
   if (token === undefined || token.expiresAt - Date.now() >= minValidMs) return token
   const auth = await discover(token.gateway)
@@ -115,6 +120,40 @@ export const gatewayToken = async (minValidMs: number) => {
   await clearGatewayToken()
   return undefined
 }
+
+// A refresh token works once, so the options page and the background worker must not renew the key at the same time.
+export const gatewayToken = (minValidMs: number) =>
+  navigator.locks.request('gatewayToken', () => validToken(minValidMs))
+
+const sendToGateway = async ({ path, method, body }: GatewayRequest) => {
+  const token = await gatewayToken(minRequestValidityMs)
+  if (token === undefined) throw new Error('not signed in.')
+  const url = gatewayRequestUrl(token.gateway, path)
+  if (url === undefined) throw new Error(`${path} is not a path on the gateway.`)
+  const response = await fetch(url, {
+    method,
+    headers: { authorization: `Bearer ${token.accessToken}`, 'content-type': 'application/json' },
+    body: body ?? null,
+  })
+  return { status: response.status, body: await response.text() }
+}
+
+export const answerGatewayRequest = (request: GatewayRequest): Promise<GatewayAnswer> =>
+  sendToGateway(request).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }))
+
+export const callGateway = (request: GatewayRequest) =>
+  new Promise<{ status: number; body: string }>((resolve, reject) => {
+    const port = chrome.runtime.connect({ name: gatewayPort })
+    port.onMessage.addListener((answer: GatewayAnswer) => {
+      port.disconnect()
+      if ('error' in answer) reject(new Error(answer.error))
+      else resolve(answer)
+    })
+    port.onDisconnect.addListener(() => {
+      reject(new Error('the background worker stopped.'))
+    })
+    port.postMessage(request)
+  })
 
 export const signOut = async () => {
   const token = await loadGatewayToken()

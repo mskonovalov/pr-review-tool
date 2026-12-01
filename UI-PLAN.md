@@ -18,7 +18,7 @@ In:
 - Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
 - A second view of the file panel that lists files by category.
 
-Out (later work, do not build): calling a model, sign-in to any gateway, learning from corrections beyond storing them, other browsers, a standalone app.
+Out (later work, do not build): asking a model to categorise, learning from corrections beyond storing them, other browsers, a standalone app.
 
 GitHub keeps ownership of comments, suggestions, viewed marks and commit-range selection. The extension never clicks "Viewed" and never changes what GitHub stores.
 
@@ -124,7 +124,9 @@ Invariant in every focus: a production or infra file with priority `review` is n
 - The gateway only redirects such a client to a loopback address, where nothing listens. The extension registers `http://127.0.0.1:<random port>/callback`, reads the code from the tab's address when the tab is sent there, and closes the tab. That is what the `http://127.0.0.1/*` host permission is for.
 - The extension exchanges the code for a key and a refresh token and keeps both, with the client ID, in memory only (`chrome.storage.session`): nothing of the sign-in is written to disk, and it is gone when the browser closes or the extension reloads. The key is the bearer token for the gateway's routes. A key with less than five minutes left is renewed when the options page opens; each renewal replaces the refresh token. If the gateway refuses the renewal, the sign-in is forgotten.
 - "Sign out" revokes the refresh token at the gateway and forgets the stored key. Signing in again revokes the refresh token of the sign-in it replaces.
-- No host permission is needed for the gateway itself: it answers any origin with CORS headers (seen with curl on 1 December 2026 for the sign-in metadata, the registration, token and revocation endpoints and `/v1/models`).
+- Any part of the extension calls the gateway with `callGateway({ path, method, body })`. The request goes over a port named `gateway` to the background worker, which adds the key, renewing one with less than a minute left, and answers with the HTTP status and the body text. Only a path on the gateway's own origin is sent. A refresh token works once, so renewals in the options page and in the worker take turns through a Web Lock.
+- "Test" lists the gateway's models, sends a one-line chat completion to the first one the gateway marks as a chat model, and shows both HTTP statuses.
+- No host permission is needed for the gateway itself: it answers any origin with CORS headers (seen with curl on 1 December 2026 for the sign-in metadata, the registration, token and revocation endpoints, and for requests carrying an `Authorization` header to `/v1/models` and `/v1/chat/completions`).
 
 ## Phases
 

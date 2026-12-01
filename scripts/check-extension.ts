@@ -14,6 +14,7 @@ const choices = { '/vitejs/vite/pull/24206': { 'packages/vite/src/node/plugins/a
 const challenges: string[] = []
 const grants: string[] = []
 const revoked: string[] = []
+const calls: string[] = []
 const gateway = createServer((request, response) => {
   const origin = `http://${request.headers.host ?? ''}`
   const url = new URL(request.url ?? '/', origin)
@@ -21,7 +22,7 @@ const gateway = createServer((request, response) => {
     response.writeHead(status, {
       'content-type': 'application/json',
       'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': 'authorization,content-type',
     })
     response.end(JSON.stringify(body))
   }
@@ -56,6 +57,14 @@ const gateway = createServer((request, response) => {
   else if (url.pathname === '/revoke')
     void text(request).then((form) => {
       revoked.push(new URLSearchParams(form).get('token') ?? '')
+      answer(200, {})
+    })
+  else if (url.pathname === '/v1/models') {
+    calls.push(`${request.headers.authorization ?? ''} models`)
+    answer(200, { data: [{ id: 'embedder', mode: 'embedding' }, { id: 'chatter', mode: 'chat' }] })
+  } else if (url.pathname === '/v1/chat/completions')
+    void text(request).then((body) => {
+      calls.push(`${request.headers.authorization ?? ''} ${body}`)
       answer(200, {})
     })
   else answer(404, {})
@@ -166,6 +175,9 @@ await options.getByText(/^Signed in\. Key valid until /).waitFor()
 assert.deepEqual(grants, ['authorization_code', 'refresh_token'])
 assert.match(await storedKey(), /"accessToken":"key-2"/)
 assert.equal(await options.getByLabel('Gateway URL').inputValue(), gatewayUrl)
+await options.getByRole('button', { name: 'Test' }).click()
+await options.getByText('Models: HTTP 200, 2 listed. Chat completion with chatter: HTTP 200.').waitFor()
+assert.match(calls.join('\n'), /^Bearer key-2 models\nBearer key-2 \{"model":"chatter",/)
 await options.getByRole('button', { name: 'Sign out' }).click()
 await options.getByText('Not signed in.').waitFor()
 assert.deepEqual(revoked, ['refresh-2'])
@@ -190,5 +202,5 @@ assert.deepEqual(semanticDiff.lineKinds, [{ path: 'a.ts', before: 'icx ', after:
 assert.equal(exceptions.length, 0)
 await context.close()
 console.log(
-  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal and sign-out work against a local gateway, the worker diffs a file: ok',
+  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal, a gateway call and sign-out work against a local gateway, the worker diffs a file: ok',
 )

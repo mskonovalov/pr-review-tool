@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import {
   authorizeUrl,
   codeChallenge,
+  gatewayRequestUrl,
   parseCallback,
   parseClientId,
   parseGatewayAuth,
   parseGatewayToken,
+  parseModels,
   parseRefusal,
   parseTokenResponse,
   randomText,
@@ -118,4 +120,19 @@ test('a stored key is read back, and anything else is dropped', () => {
   assert.deepEqual(parseGatewayToken(token), token)
   assert.equal(parseGatewayToken({ ...token, expiresAt: 'soon' }), undefined)
   assert.equal(parseGatewayToken(undefined), undefined)
+})
+
+test('a request goes to a path on the gateway and nowhere else', () => {
+  assert.equal(gatewayRequestUrl(gateway, '/v1/models'), 'https://gateway.example/v1/models')
+  assert.equal(gatewayRequestUrl(gateway, '@other.example/v1/models'), undefined)
+  assert.equal(gatewayRequestUrl(gateway, '.other.example/v1/models'), undefined)
+})
+
+test('reads the listed models and which of them are for chat', () => {
+  const listed = { data: [{ id: 'embedder', mode: 'embedding' }, { id: 'chatter', mode: 'chat' }, { mode: 'chat' }] }
+  assert.deepEqual(parseModels(listed), [
+    { id: 'embedder', chat: false },
+    { id: 'chatter', chat: true },
+  ])
+  assert.equal(parseModels({ error: 'unauthorized' }), undefined)
 })

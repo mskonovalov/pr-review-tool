@@ -129,3 +129,22 @@ export const parseGatewayToken = (value: unknown): GatewayToken | undefined =>
         expiresAt: value.expiresAt,
       }
     : undefined
+
+export type GatewayRequest = { path: string; method: string; body?: string }
+
+export type GatewayAnswer = { status: number; body: string } | { error: string }
+
+export const gatewayPort = 'gateway'
+
+// A path such as '@other.example/' would otherwise turn the gateway's host into a user name and send the key elsewhere.
+export const gatewayRequestUrl = (gateway: string, path: string) => {
+  const url = `${gateway}${path}`
+  return URL.canParse(url) && new URL(url).origin === new URL(gateway).origin ? url : undefined
+}
+
+export const parseModels = (value: unknown) =>
+  isRecord(value) && Array.isArray(value.data)
+    ? value.data.flatMap((model: unknown) =>
+        isRecord(model) && typeof model.id === 'string' ? [{ id: model.id, chat: model.mode === 'chat' }] : [],
+      )
+    : undefined

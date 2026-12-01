@@ -7,10 +7,10 @@ import {
   readJson,
   type Settings,
 } from './choices.ts'
-import type { GatewayToken } from './gateway.ts'
+import { parseModels, type GatewayToken } from './gateway.ts'
 import { parseHunkLabels } from './hunks.ts'
 import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
-import { gatewayToken, signIn, signOut } from './signin.ts'
+import { callGateway, gatewayToken, signIn, signOut } from './signin.ts'
 import {
   clearHunkLabels,
   loadAllChoices,
@@ -242,6 +242,24 @@ const signInToGateway = async () => {
   showGatewayToken(await signIn(gateway))
 }
 
+const testGateway = async () => {
+  gatewayStatus.textContent = 'Testing…'
+  const listed = await callGateway({ path: '/v1/models', method: 'GET' })
+  const models = parseModels(readJson(listed.body)) ?? []
+  const chatModel = models.find((model) => model.chat)
+  const listing = `Models: HTTP ${String(listed.status)}, ${String(models.length)} listed.`
+  if (chatModel === undefined) {
+    gatewayStatus.textContent = `${listing} None of them is a chat model.`
+    return
+  }
+  const completion = await callGateway({
+    path: '/v1/chat/completions',
+    method: 'POST',
+    body: JSON.stringify({ model: chatModel.id, messages: [{ role: 'user', content: 'Reply with OK.' }], max_tokens: 16 }),
+  })
+  gatewayStatus.textContent = `${listing} Chat completion with ${chatModel.id}: HTTP ${String(completion.status)}.`
+}
+
 const showGateway = async () => {
   gatewayUrl.value = await loadGatewayUrl()
   showGatewayToken(await gatewayToken(minTokenValidityMs))
@@ -299,6 +317,11 @@ document.body.append(
           showGatewayToken(undefined)
         })
         .catch(showGatewayFailure)
+    }),
+    button('Test', () => {
+      testGateway().catch((error: unknown) => {
+        gatewayStatus.textContent = `Test failed: ${error instanceof Error ? error.message : String(error)}`
+      })
     }),
     gatewayStatus,
   ),
