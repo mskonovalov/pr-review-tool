@@ -1,14 +1,19 @@
 import { isRecord } from './choices.ts'
 import { focuses, type Focus, type LabelledFile } from './focus.ts'
-import { groupName } from './labels.ts'
+import type { HunkLabel, HunkRange } from './hunks.ts'
+import { groupName, statusLabels, type Description } from './labels.ts'
 import type { ChangeItem } from './semantic.ts'
 
 export type Goal = { focus: Focus; confidence: number }
+
+export type HunkAnswer = { description: Description; skim: number }
 
 export const jevPath = '/lab/typesafe/v1/systemone'
 
 const jevModel = 'jev-1.14.0'
 const minGoalConfidence = 0.5
+const minSkimProbability = 0.8
+const maxHunkLength = 20_000
 const maxDescriptionLength = 4_000
 // Jev reads at most 32,000 tokens of state and question together.
 const maxStateLength = 40_000
@@ -64,3 +69,73 @@ export const goalNote = (goal: Goal) => {
   const answer = `${goal.focus} ${goal.confidence.toFixed(2)}`
   return trustedFocus(goal) === undefined ? `Jev: unsure (${answer})` : `Jev: ${answer}`
 }
+
+const definitions: Record<string, string> = {
+  'behaviour change': 'Code that adds or changes conditions, computations, data written or sent, or error handling.',
+  'config value change':
+    'Infrastructure or runtime configuration whose values change: environment variables, sizes, topics, permissions, alerts.',
+  'pass-through wrapper':
+    'A thin class or function that only forwards a call or picks and reshapes fields from another result, with at most a trivial failure check.',
+  wiring: 'Dependency injection, module or plugin registration, constructor parameters or exports only.',
+  'type declarations': 'Types, interfaces, fields or enums only.',
+  'moved code': 'Code moved from or to another place with little or no change.',
+  'rename or signature':
+    'Identifiers renamed or a signature changed with its call sites updated; behaviour unchanged.',
+  'dead code removal': 'Code deleted and not replaced.',
+  'comments only': 'Only comments or documentation text changed.',
+  imports: 'Only import statements added, removed or reordered.',
+  'new dependency': 'A package added to a dependency manifest or lock file.',
+  'dependency update': 'The version of an existing dependency changed in a manifest or lock file.',
+  'tests for new behaviour': 'Tests added or changed to cover new or changed behaviour.',
+  'mechanical test update': 'Tests updated mechanically for renames, moved code or changed fixtures.',
+}
+
+const hunkChoices = (catalogue: Description[]) =>
+  catalogue.filter(({ label }) => !Object.values(statusLabels).includes(label))
+
+export const hunkRequest = (
+  title: string,
+  file: LabelledFile,
+  changes: ChangeItem[],
+  header: string,
+  diff: string,
+  catalogue: Description[],
+) => ({
+  model: jevModel,
+  state: [
+    `Pull request title: ${title}`,
+    `File: ${fileLines(file, changes).join('\n')}`,
+    `Portion of the diff:\n${header}\n${diff.slice(0, maxHunkLength)}`,
+  ]
+    .join('\n\n')
+    .slice(0, maxStateLength),
+  questions: {
+    description: {
+      type: 'choice',
+      instructions: 'Which one description best fits this portion of the diff?',
+      criteria: Object.fromEntries(hunkChoices(catalogue).map(({ label }) => [label, definitions[label] ?? label])),
+    },
+  },
+})
+
+export const parseHunkAnswer = (value: unknown, catalogue: Description[]): HunkAnswer | undefined => {
+  const answers = isRecord(value) ? value.answers : undefined
+  const answer = isRecord(answers) ? answers.description : undefined
+  const probabilities = isRecord(answer) ? answer.probabilities : undefined
+  if (!isRecord(answer) || !isRecord(probabilities)) return undefined
+  const description = catalogue.find(({ label }) => label === answer.choice)
+  const skim = catalogue
+    .filter(({ priority }) => priority === 'skim')
+    .map(({ label }) => probabilities[label])
+    .reduce<number>((sum, probability) => (typeof probability === 'number' ? sum + probability : sum), 0)
+  return description === undefined ? undefined : { description, skim }
+}
+
+// Jev is often split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
+export const jevHunkLabel = (path: string, range: HunkRange, { description, skim }: HunkAnswer): HunkLabel => ({
+  path,
+  range,
+  description: description.label,
+  priority: description.priority === 'skim' && skim >= minSkimProbability ? 'skim' : 'review',
+  reason: `Jev, skim ${skim.toFixed(2)}`,
+})

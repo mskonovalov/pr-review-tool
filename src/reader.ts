@@ -1,5 +1,5 @@
 import { readJson } from './choices.ts'
-import { parseComparison, parseHunkHeader, type Comparison, type HunkRange } from './hunks.ts'
+import { parseComparison, parseHunkHeader, type Comparison, type HunkRange, type HunkRow } from './hunks.ts'
 import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import { parseCommitRange, type CommitRange } from './semantic.ts'
@@ -97,7 +97,7 @@ export const readPage = async (root: Document): Promise<PageRead> => {
     : { kind: 'incomplete' }
 }
 
-export type PageHunk = { header: Element; range: HunkRange; rows: number }
+export type PageHunk = { header: Element; range: HunkRange; rows: number; lineRows: Element[] }
 
 export const readHunks = (block: Element): PageHunk[] => {
   const table = block.querySelector(selectors.diffTable)
@@ -107,10 +107,16 @@ export const readHunks = (block: Element): PageHunk[] => {
   return headers.flatMap(({ row, index }, position) => {
     const range = parseHunkHeader(row.textContent)
     const end = headers[position + 1]?.index ?? rows.length
-    const lines = rows.slice(index + 1, end).filter((candidate) => candidate.matches(selectors.lineRow)).length
-    return range === undefined ? [] : [{ header: row, range, rows: lines }]
+    const lineRows = rows.slice(index + 1, end).filter((candidate) => candidate.matches(selectors.lineRow))
+    return range === undefined ? [] : [{ header: row, range, rows: lineRows.length, lineRows }]
   })
 }
+
+export const readHunkRows = (hunk: PageHunk): HunkRow[] =>
+  hunk.lineRows.map((row) => ({
+    left: row.querySelector(selectors.textCell.left)?.textContent,
+    right: row.querySelector(selectors.textCell.right)?.textContent,
+  }))
 
 export type PageDiffRow = DiffRow & { row: Element }
 

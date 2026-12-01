@@ -3,9 +3,34 @@ import { readChanges, type FileChanges } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
-import type { Comparison, HunkLabels } from './hunks.ts'
-import { goalNote, goalRequest, jevPath, parseGoal, trustedFocus } from './jev.ts'
-import { colorRules, groups, labelsFor, type Choice, type ChosenColors, type Group } from './labels.ts'
+import {
+  formatHunkHeader,
+  formatHunkRows,
+  skimLabelFor,
+  type Comparison,
+  type HunkLabel,
+  type HunkLabels,
+  type HunkRange,
+} from './hunks.ts'
+import {
+  goalNote,
+  goalRequest,
+  hunkRequest,
+  jevHunkLabel,
+  jevPath,
+  parseGoal,
+  parseHunkAnswer,
+  trustedFocus,
+} from './jev.ts'
+import {
+  colorRules,
+  groups,
+  labelsFor,
+  type Choice,
+  type ChosenColors,
+  type Description,
+  type Group,
+} from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
@@ -16,6 +41,8 @@ import {
   readComparison,
   readDescription,
   readPage,
+  readHunkRows,
+  readHunks,
   readPageCopy,
   readTitle,
   type ChangedFile,
@@ -38,6 +65,7 @@ import { applyTreeView, removeTreeView } from './treeview.ts'
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
+const hunksAskedTogether = 8
 
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
@@ -47,6 +75,8 @@ const messages = {
 }
 
 type Commits = { comparison: Comparison | undefined; range: CommitRange | undefined }
+
+type HunkQuestion = { key: string; path: string; range: HunkRange; body: string }
 
 type PageState = {
   pathname: string
@@ -71,6 +101,10 @@ type PageState = {
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
+  hunksRequested: Set<string>
+  hunkQuestions: HunkQuestion[]
+  hunksAsked: number
+  jevHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
 }
@@ -98,6 +132,10 @@ const newPageState = (pathname: string): PageState => ({
   goalRequested: false,
   goal: undefined,
   goalNote: '',
+  hunksRequested: new Set(),
+  hunkQuestions: [],
+  hunksAsked: 0,
+  jevHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
 })
@@ -296,6 +334,54 @@ const requestGoal = (pullRequest: string, files: PageFile[]) => {
   void askJevForGoal(page, pullRequest, files)
 }
 
+const hunkKey = (path: string, range: HunkRange) => `${path} ${formatHunkHeader(range)}`
+
+const askJevForHunk = async (page: PageState, { key, path, range, body }: HunkQuestion, catalogue: Description[]) => {
+  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  const described = parseHunkAnswer(readJson(answer.body), catalogue)
+  if (described !== undefined) page.jevHunkLabels.set(key, jevHunkLabel(path, range, described))
+}
+
+const askHunksInTurn = (page: PageState, catalogue: Description[]) => {
+  while (page.hunksAsked < hunksAskedTogether) {
+    const question = page.hunkQuestions.shift()
+    if (question === undefined) return
+    page.hunksAsked += 1
+    void askJevForHunk(page, question, catalogue)
+      // A hunk Jev could not describe stays shown.
+      .catch(() => undefined)
+      .then(() => {
+        page.hunksAsked -= 1
+        askHunksInTurn(page, catalogue)
+        if (page === state.page) schedule()
+      })
+  }
+}
+
+const requestHunkLabels = (files: PageFile[], catalogue: Description[]) => {
+  const page = state.page
+  const title = readTitle(document)
+  files
+    .filter((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
+    .forEach((file) => {
+      readHunks(file.block).forEach((hunk) => {
+        const key = hunkKey(file.path, hunk.range)
+        if (page.hunksRequested.has(key)) return
+        page.hunksRequested.add(key)
+        const request = hunkRequest(
+          title,
+          file,
+          page.changes.get(file.path) ?? [],
+          formatHunkHeader(hunk.range),
+          formatHunkRows(readHunkRows(hunk)),
+          catalogue,
+        )
+        page.hunkQuestions.push({ key, path: file.path, range: hunk.range, body: JSON.stringify(request) })
+      })
+    })
+  askHunksInTurn(page, catalogue)
+}
+
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
@@ -326,8 +412,18 @@ const arrangePage = (
         void saveChoice(pullRequest, path, change)
       },
     )
-  if (state.page.showAll || hunkLabels === undefined || comparison === undefined) removeHunkFolds()
-  else applyHunkFolds(files.filter((file) => !isFolded(file)), hunkLabels, comparison, state.page.expandedHunks, expandHunk)
+  const unfolded = files.filter((file) => !isFolded(file))
+  if (state.page.signedIn === true && !state.page.showAll) requestHunkLabels(unfolded, settings.catalogue)
+  const skimLabel = (path: string, range: HunkRange) => {
+    const loaded =
+      hunkLabels === undefined || comparison === undefined
+        ? undefined
+        : skimLabelFor(hunkLabels, comparison, path, range)
+    const described = state.page.jevHunkLabels.get(hunkKey(path, range))
+    return loaded ?? (described?.priority === 'skim' ? described : undefined)
+  }
+  if (state.page.showAll) removeHunkFolds()
+  else applyHunkFolds(unfolded, skimLabel, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeLineFolds()
   else
     applyLineFolds(

@@ -10,6 +10,23 @@ export type HunkLabels = { base: string; head: string; hunks: HunkLabel[] }
 
 export type Comparison = { base: string; head: string }
 
+export type HunkRow = { left: string | undefined; right: string | undefined }
+
+const isChangedRow = ({ left, right }: HunkRow) => left === undefined || right === undefined || left !== right
+
+// The page pairs a removed line with an added one in the same row; a diff lists a run's removed lines before its added ones.
+export const formatHunkRows = (rows: HunkRow[]) =>
+  rows
+    .flatMap((row, index) => {
+      if (!isChangedRow(row)) return [` ${row.left ?? ''}`]
+      const removed = row.left === undefined ? [] : [row.left]
+      const next = rows[index + 1]
+      if (next !== undefined && isChangedRow(next)) return removed
+      const runStart = rows.slice(0, index).findLastIndex((earlier) => !isChangedRow(earlier)) + 1
+      return [...removed, ...rows.slice(runStart, index + 1).flatMap(({ right }) => (right === undefined ? [] : [right]))]
+    })
+    .join('\n')
+
 const rangeLength = (digits: string | undefined) => (digits === undefined ? 1 : Number(digits))
 
 export const parseHunkHeader = (text: string): HunkRange | undefined => {

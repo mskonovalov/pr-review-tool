@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LabelledFile } from '../src/focus.ts'
-import { goalNote, goalRequest, parseGoal, trustedFocus } from '../src/jev.ts'
+import {
+  goalNote,
+  goalRequest,
+  hunkRequest,
+  jevHunkLabel,
+  parseGoal,
+  parseHunkAnswer,
+  trustedFocus,
+  type HunkAnswer,
+} from '../src/jev.ts'
+import { catalogue } from '../src/labels.ts'
 import type { ChangeItem } from '../src/semantic.ts'
 
 const guide: LabelledFile = {
@@ -66,4 +76,68 @@ test('a goal Jev is unsure of is shown and not used', () => {
   assert.equal(goalNote({ focus: 'docs', confidence: 0.93 }), 'Jev: docs 0.93')
   assert.equal(trustedFocus({ focus: 'docs', confidence: 0.41 }), undefined)
   assert.equal(goalNote({ focus: 'docs', confidence: 0.41 }), 'Jev: unsure (docs 0.41)')
+})
+
+const range = { oldStart: 1, oldLength: 4, newStart: 1, newLength: 3 }
+
+test('Jev is asked to describe a hunk with the title, the file, its changes and the diff', () => {
+  const request = hunkRequest(
+    'Retry failed uploads',
+    upload,
+    changes.get('src/upload.ts') ?? [],
+    '@@ -1,4 +1,3 @@',
+    "-import fs from 'node:fs'\n import path from 'node:path'",
+    [...catalogue, { label: 'logging', priority: 'skim' }],
+  )
+  assert.equal(
+    request.state,
+    [
+      'Pull request title: Retry failed uploads',
+      '',
+      'File: src/upload.ts (production, +35 -6)',
+      '  added function backoffDelay, lines 3–9',
+      '',
+      'Portion of the diff:',
+      '@@ -1,4 +1,3 @@',
+      "-import fs from 'node:fs'",
+      " import path from 'node:path'",
+    ].join('\n'),
+  )
+  const { criteria } = request.questions.description
+  assert.equal(criteria.imports, 'Only import statements added, removed or reordered.')
+  assert.equal(criteria.logging, 'logging')
+  assert.equal('file deleted' in criteria, false)
+  assert.equal('file renamed' in criteria, false)
+})
+
+test("a hunk is skimmed when Jev's descriptions that are skimmed reach 0.8 together", () => {
+  const split = {
+    answers: {
+      description: {
+        choice: 'moved code',
+        confidence: 0.48,
+        probabilities: { 'moved code': 0.52, 'dead code removal': 0.47, 'behaviour change': 0.01 },
+      },
+    },
+  }
+  const answer = parseHunkAnswer(split, catalogue)
+  assert.deepEqual(answer, { description: { label: 'moved code', priority: 'skim' }, skim: 0.99 })
+  assert.deepEqual(jevHunkLabel('src/upload.ts', range, answer), {
+    path: 'src/upload.ts',
+    range,
+    description: 'moved code',
+    priority: 'skim',
+    reason: 'Jev, skim 0.99',
+  })
+  const unsure: HunkAnswer = { description: { label: 'wiring', priority: 'skim' }, skim: 0.6 }
+  assert.equal(jevHunkLabel('src/upload.ts', range, unsure).priority, 'review')
+  const behaviour: HunkAnswer = { description: { label: 'behaviour change', priority: 'review' }, skim: 0.81 }
+  assert.equal(jevHunkLabel('src/upload.ts', range, behaviour).priority, 'review')
+})
+
+test('an answer without a known description or probabilities is not used', () => {
+  const answer = (choice: string) => ({ answers: { description: { choice, probabilities: { wiring: 1 } } } })
+  assert.equal(parseHunkAnswer(answer('chore'), catalogue), undefined)
+  assert.equal(parseHunkAnswer({ answers: { description: { choice: 'wiring' } } }, catalogue), undefined)
+  assert.equal(parseHunkAnswer({ error: { message: 'Authentication Error' } }, catalogue), undefined)
 })

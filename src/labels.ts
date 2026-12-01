@@ -207,7 +207,7 @@ export type StoredLabels = {
   catalogue: Description[]
 }
 
-const statusLabels: Record<FileStatus, string | undefined> = {
+export const statusLabels: Record<FileStatus, string | undefined> = {
   added: undefined,
   modified: undefined,
   renamed: renamedFileLabel,

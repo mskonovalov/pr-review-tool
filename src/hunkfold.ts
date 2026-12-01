@@ -1,4 +1,4 @@
-import { formatHunkHeader, skimLabelFor, type Comparison, type HunkLabel, type HunkLabels } from './hunks.ts'
+import { formatHunkHeader, type HunkLabel, type HunkRange } from './hunks.ts'
 import type { PageFile } from './layout.ts'
 import { readHunks, type PageHunk } from './reader.ts'
 import { hunkRowsSelector, selectors } from './selectors.ts'
@@ -40,14 +40,13 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
 
 export const applyHunkFolds = (
   files: PageFile[],
-  labels: HunkLabels,
-  comparison: Comparison,
+  skimLabel: (path: string, range: HunkRange) => HunkLabel | undefined,
   expandedHunks: Set<string>,
   onExpand: (key: string) => void,
 ) => {
   const folds = files.flatMap((file) =>
     readHunks(file.block).flatMap((hunk): Fold[] => {
-      const label = skimLabelFor(labels, comparison, file.path, hunk.range)
+      const label = skimLabel(file.path, hunk.range)
       const key = `${file.block.id} ${formatHunkHeader(hunk.range)}`
       return label === undefined || expandedHunks.has(key) ? [] : [{ file, hunk, label, key }]
     }),

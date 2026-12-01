@@ -18,7 +18,7 @@ In:
 - Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
 - A second view of the file panel that lists files by category.
 
-Out (later work, do not build): asking a model about each hunk, learning from corrections beyond storing them, other browsers, a standalone app.
+Out (later work, do not build): correcting a hunk's description, checking Jev's answers against labelled hunks, learning from corrections beyond storing them, other browsers, a standalone app.
 
 GitHub keeps ownership of comments, suggestions, viewed marks and commit-range selection. The extension never clicks "Viewed" and never changes what GitHub stores.
 
@@ -162,7 +162,14 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 
 - Labels may also be given per hunk (file path + hunk position → description, priority, reason).
 - A `skim` hunk inside an expanded file is hidden behind a bar showing its reason and size; click to expand.
-- Until a model exists, hunk labels come from a developer-only source (a JSON file loaded from the options page) so the mechanism can be exercised.
+- Hunk labels come from Jev, or from a developer-only source (a JSON file loaded from the options page), which wins where both label a hunk.
+
+## Hunk descriptions from Jev
+
+- With a valid key, the extension asks Jev about each hunk of every file that is not folded, once per page and hunk, eight requests at a time. A parsed file's hunks are asked once its semantic changes are read. An added file is shown as one hunk without a header pair the extension can fold, so it is not asked about.
+- Jev is given the title, the file with its group, line counts and semantic changes, and the hunk as a diff read from the page's rows (cut to 20,000 characters). It chooses one description from the catalogue; the two file-status descriptions are not offered. A description added by the reviewer is offered with its label as its definition; the built-in ones have a definition in `src/jev.ts`.
+- A hunk is folded when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev is often split between two `skim` descriptions, for example moved code and dead code removal. The bar reads, for example, "wiring: Jev, skim 0.99 · 6 lines hidden · Show".
+- A hunk Jev could not describe, or one below 0.8, stays shown. Answers are kept for the page only; a reload asks again.
 
 **Phase 5 — semantic change list**
 

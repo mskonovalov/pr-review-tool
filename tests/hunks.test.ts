@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseComparison, parseHunkHeader, parseHunkLabels, serialiseHunkLabels, skimLabelFor } from '../src/hunks.ts'
+import {
+  formatHunkRows,
+  parseComparison,
+  parseHunkHeader,
+  parseHunkLabels,
+  serialiseHunkLabels,
+  skimLabelFor,
+} from '../src/hunks.ts'
 import { hunkRowsSelector } from '../src/selectors.ts'
 
 const base = 'e16ca5a'.padEnd(40, '0')
@@ -65,5 +72,20 @@ test('hides only the rows of the hunk, inside the table holding its bar', () => 
       ':has(> td[data-diff-cell="line-number"][data-diff-side="left"][data-line-number="5"]), ' +
       ':has(> td[data-diff-cell="line-number"][data-diff-side="left"][data-line-number="6"]), ' +
       ':has(> td[data-diff-cell="line-number"][data-diff-side="right"][data-line-number="7"]))',
+  )
+})
+
+test('the rows of a hunk read as a diff, each run of changes listing removed lines before added ones', () => {
+  const rows = [
+    { left: 'const a = 1', right: 'const a = 1' },
+    { left: '-const b = 2', right: '+const b = 3' },
+    { left: '-const c = 4', right: '+const c = 5' },
+    { left: undefined, right: '+const d = 6' },
+    { left: '', right: '' },
+    { left: '-const e = 7', right: undefined },
+  ]
+  assert.equal(
+    formatHunkRows(rows),
+    [' const a = 1', '-const b = 2', '-const c = 4', '+const b = 3', '+const c = 5', '+const d = 6', ' ', '-const e = 7'].join('\n'),
   )
 })
