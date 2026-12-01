@@ -3,17 +3,20 @@ import {
   defaultPathRules,
   groups,
   priorities,
+  ruleGroups,
   type Choice,
+  type ChosenColors,
   type Description,
   type PathRules,
+  type RuleGroup,
 } from './labels.ts'
 import { changesPath } from './selectors.ts'
 
 export type Choices = Record<string, Record<string, Choice>>
 
-export type Settings = { pathRules: PathRules; catalogue: Description[] }
+export type Settings = { pathRules: PathRules; ruleOrder: RuleGroup[]; colors: ChosenColors; catalogue: Description[] }
 
-export const defaultSettings: Settings = { pathRules: defaultPathRules, catalogue }
+export const defaultSettings: Settings = { pathRules: defaultPathRules, ruleOrder: [...ruleGroups], colors: {}, catalogue }
 
 export const choicesKeyPrefix = 'choices '
 
@@ -89,14 +92,39 @@ const parsePathRules = (value: unknown): PathRules | undefined => {
     : undefined
 }
 
+const parseRuleOrder = (value: unknown): RuleGroup[] | undefined => {
+  if (value === undefined) return defaultSettings.ruleOrder
+  if (!Array.isArray(value)) return undefined
+  const order = value.flatMap((item: unknown) => ruleGroups.find((group) => group === item) ?? [])
+  return value.length === ruleGroups.length && new Set(order).size === ruleGroups.length ? order : undefined
+}
+
+const hexColor = /^#[0-9a-f]{6}$/
+
+const parseColors = (value: unknown): ChosenColors | undefined => {
+  if (value === undefined) return defaultSettings.colors
+  if (!isRecord(value)) return undefined
+  const chosen = groups.flatMap((group) => {
+    const color = value[group]
+    return typeof color === 'string' && hexColor.test(color) ? [{ group, color }] : []
+  })
+  return chosen.length === Object.keys(value).length
+    ? chosen.reduce<ChosenColors>((colors, { group, color }) => ({ ...colors, [group]: color }), {})
+    : undefined
+}
+
 export const parseSettings = (value: unknown): Settings | undefined => {
   if (!isRecord(value) || !Array.isArray(value.catalogue)) return undefined
   const pathRules = parsePathRules(value.pathRules)
+  const ruleOrder = parseRuleOrder(value.ruleOrder)
+  const colors = parseColors(value.colors)
   const descriptions = value.catalogue.map(parseDescription)
   return pathRules !== undefined &&
+    ruleOrder !== undefined &&
+    colors !== undefined &&
     descriptions.every((description) => description !== undefined) &&
     distinctLabels(descriptions)
-    ? { pathRules, catalogue: descriptions }
+    ? { pathRules, ruleOrder, colors, catalogue: descriptions }
     : undefined
 }
 

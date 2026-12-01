@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalogue, defaultPathRules, groupFor, matchesGlob, resolvePriority } from '../src/labels.ts'
+import {
+  catalogue,
+  colorRules,
+  defaultPathRules,
+  groupFor,
+  matchesGlob,
+  resolvePriority,
+  ruleGroups,
+  type RuleGroup,
+} from '../src/labels.ts'
 
-const group = (path: string) => groupFor(path, defaultPathRules)
+const group = (path: string) => groupFor(path, defaultPathRules, ruleGroups)
 
 test('globs match at any depth on segment boundaries', () => {
   assert.equal(matchesGlob('main.tf', '*.tf'), true)
@@ -54,6 +63,18 @@ test('first matching rule wins', () => {
   assert.equal(group('infrastructure/yarn.lock'), 'generated')
   assert.equal(group('infrastructure/lib/ecs.ts'), 'infra')
   assert.equal(group('e2e/playwright.config.ts'), 'tooling')
+})
+
+test('groups are tried in the order given', () => {
+  const infraFirst: RuleGroup[] = ['infra', 'generated', 'tooling', 'e2e/integration tests', 'unit tests', 'docs']
+  assert.equal(groupFor('infrastructure/package.json', defaultPathRules, infraFirst), 'infra')
+  assert.equal(groupFor('services/api/package.json', defaultPathRules, infraFirst), 'tooling')
+})
+
+test('a group takes its chosen colour, and the theme colour when none was chosen', () => {
+  const rules = colorRules({ production: '#112233' })
+  assert.match(rules, /--prr-group-2: #112233;/)
+  assert.match(rules, /--prr-group-0: var\(--fgColor-done, #8250df\);/)
 })
 
 test('priority prefers the stored choice, then the description, then the group', () => {

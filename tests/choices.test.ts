@@ -42,6 +42,21 @@ test('accepts the default settings and rejects malformed ones', () => {
   assert.equal(parseSettings({ ...defaultSettings, pathRules: { infra: ['*.tf'] } }), undefined)
 })
 
+test('settings stored without a rule order or colours get the defaults', () => {
+  const { pathRules, catalogue } = defaultSettings
+  assert.deepEqual(parseSettings({ pathRules, catalogue }), defaultSettings)
+})
+
+test('accepts a stored rule order and colours, and rejects malformed ones', () => {
+  const ruleOrder = ['infra', 'generated', 'tooling', 'docs', 'unit tests', 'e2e/integration tests']
+  const colors = { infra: '#112233', 'unit tests': '#abcdef' }
+  assert.deepEqual(parseSettings({ ...defaultSettings, ruleOrder, colors }), { ...defaultSettings, ruleOrder, colors })
+  assert.equal(parseSettings({ ...defaultSettings, ruleOrder: ['infra', 'docs'] }), undefined)
+  assert.equal(parseSettings({ ...defaultSettings, ruleOrder: ruleOrder.map(() => 'infra') }), undefined)
+  assert.equal(parseSettings({ ...defaultSettings, colors: { infra: 'red; } body { display: none' } }), undefined)
+  assert.equal(parseSettings({ ...defaultSettings, colors: { nonsense: '#112233' } }), undefined)
+})
+
 test('parses the description list text', () => {
   assert.deepEqual(parseCatalogue('behaviour change | review\n\n wiring|skim '), [
     { label: 'behaviour change', priority: 'review' },
@@ -86,6 +101,7 @@ test('labels use the stored path rules and catalogue, not the defaults', () => {
   const files = ['src/a.ts', 'src/b.ts'].map((path) => ({ path, status: 'modified' as const }))
   const labels = labelsFor(files, {
     pathRules: { ...defaultSettings.pathRules, docs: ['src/a.ts'] },
+    ruleOrder: defaultSettings.ruleOrder,
     catalogue: [{ label: 'logging', priority: 'skim' }],
     choices: { 'src/b.ts': { description: 'logging' } },
   })

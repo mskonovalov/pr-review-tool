@@ -1,5 +1,5 @@
 import type { Section } from './focus.ts'
-import { groupColors, groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
+import { groupColor, groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
 import type { ChangedFile } from './reader.ts'
 import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from './selectors.ts'
 import type { ChangeItem } from './semantic.ts'
@@ -23,7 +23,7 @@ const place = (sections: Section<PageFile>[], firstOrder: number): Placed[] =>
 const orderStyle = document.createElement('style')
 
 const fileRules = (file: PageFile, order: number, folded: boolean) => {
-  const color = groupColors[file.group]
+  const color = groupColor(file.group)
   const treeFile = treeFileSelector(file.path)
   return [
     `${fileWrapperSelector(file.block.id)} { order: ${String(order)}; }`,

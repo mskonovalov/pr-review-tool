@@ -1,5 +1,5 @@
 import { categories, type Category } from './categories.ts'
-import { groupColors, groupName, type Group } from './labels.ts'
+import { groupColor, groupName, type Group } from './labels.ts'
 import type { PageFile } from './layout.ts'
 import type { FileStatus } from './reader.ts'
 import { selectors } from './selectors.ts'
@@ -56,7 +56,7 @@ const fileLink = (file: PageFile) => {
   mark.textContent = statusMarks[file.status]
   const cut = file.path.lastIndexOf('/') + 1
   const name = document.createElement('span')
-  name.style.color = groupColors[file.group]
+  name.style.color = groupColor(file.group)
   name.style.fontWeight = file.priority === 'review' ? '600' : '400'
   name.textContent = file.path.slice(cut)
   const folder = document.createElement('span')
@@ -70,7 +70,7 @@ const categoryNodes = ({ group, files, open }: Category<PageFile>, handlers: Tre
   const heading = document.createElement('button')
   heading.type = 'button'
   heading.className = 'prr-tree-heading'
-  heading.style.color = groupColors[group]
+  heading.style.color = groupColor(group)
   heading.textContent = `${open ? '▾' : '▸'} ${groupName(group)} (${String(files.length)})`
   heading.addEventListener('click', () => {
     handlers.onToggle(group)

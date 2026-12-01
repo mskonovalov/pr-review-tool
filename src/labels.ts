@@ -26,16 +26,39 @@ const groupNames: Record<Group, string> = {
 
 export const groupName = (group: Group) => groupNames[group]
 
-export const groupColors: Record<Group, string> = {
-  infra: 'var(--fgColor-done, #8250df)',
-  'infra tests': 'var(--fgColor-attention, #9a6700)',
-  production: 'var(--fgColor-accent, #0969da)',
-  'e2e/integration tests': 'var(--fgColor-severe, #bc4c00)',
-  'unit tests': 'var(--fgColor-attention, #9a6700)',
-  docs: 'var(--fgColor-success, #1a7f37)',
-  tooling: 'var(--fgColor-sponsors, #bf3989)',
-  generated: 'var(--fgColor-muted, #59636e)',
+export const defaultColors: Record<Group, string> = {
+  infra: '#8250df',
+  'infra tests': '#9a6700',
+  production: '#0969da',
+  'e2e/integration tests': '#bc4c00',
+  'unit tests': '#9a6700',
+  docs: '#1a7f37',
+  tooling: '#bf3989',
+  generated: '#59636e',
 }
+
+const themeColors: Record<Group, string> = {
+  infra: '--fgColor-done',
+  'infra tests': '--fgColor-attention',
+  production: '--fgColor-accent',
+  'e2e/integration tests': '--fgColor-severe',
+  'unit tests': '--fgColor-attention',
+  docs: '--fgColor-success',
+  tooling: '--fgColor-sponsors',
+  generated: '--fgColor-muted',
+}
+
+export type ChosenColors = Partial<Record<Group, string>>
+
+const colorVariable = (group: Group) => `--prr-group-${String(groups.indexOf(group))}`
+
+export const groupColor = (group: Group) => `var(${colorVariable(group)})`
+
+const colorValue = (group: Group, chosen: ChosenColors) =>
+  chosen[group] ?? `var(${themeColors[group]}, ${defaultColors[group]})`
+
+export const colorRules = (chosen: ChosenColors) =>
+  `:root { ${groups.map((group) => `${colorVariable(group)}: ${colorValue(group, chosen)};`).join(' ')} }`
 
 export const priorities = ['review', 'skim'] as const
 
@@ -47,7 +70,9 @@ export type FileLabels = { group: Group; description: Description | undefined; p
 
 export const ruleGroups = ['generated', 'tooling', 'infra', 'e2e/integration tests', 'unit tests', 'docs'] as const
 
-export type PathRules = Record<(typeof ruleGroups)[number], string[]>
+export type RuleGroup = (typeof ruleGroups)[number]
+
+export type PathRules = Record<RuleGroup, string[]>
 
 export const defaultPathRules: PathRules = {
   infra: [
@@ -154,10 +179,10 @@ export const matchesGlob = (path: string, glob: string) => new RegExp(`^(?:.*/)?
 
 const matchesAny = (path: string, globs: string[]) => globs.some((glob) => matchesGlob(path, glob))
 
-export const groupFor = (path: string, rules: PathRules): Group => {
+export const groupFor = (path: string, rules: PathRules, order: readonly RuleGroup[]): Group => {
   const isTest = matchesAny(path, rules['e2e/integration tests']) || matchesAny(path, rules['unit tests'])
   if (isTest && matchesAny(path, rules.infra)) return 'infra tests'
-  return ruleGroups.find((group) => matchesAny(path, rules[group])) ?? 'production'
+  return order.find((group) => matchesAny(path, rules[group])) ?? 'production'
 }
 
 const groupPriority = (group: Group): Priority => (group === 'production' || group === 'infra' ? 'review' : 'skim')
@@ -173,6 +198,7 @@ export type Choice = { group?: Group; description?: string; priority?: Priority 
 export type StoredLabels = {
   choices: Record<string, Choice>
   pathRules: PathRules
+  ruleOrder: RuleGroup[]
   catalogue: Description[]
 }
 
@@ -189,7 +215,7 @@ export const labelsFor = <F extends { path: string; status: FileStatus }>(
 ): (F & FileLabels)[] =>
   files.map((file) => {
     const choice = stored.choices[file.path]
-    const group = choice?.group ?? groupFor(file.path, stored.pathRules)
+    const group = choice?.group ?? groupFor(file.path, stored.pathRules, stored.ruleOrder)
     const label = choice?.description ?? statusLabels[file.status]
     const description = stored.catalogue.find((entry) => entry.label === label)
     return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority) }

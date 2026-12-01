@@ -41,6 +41,8 @@ await options.goto(`${extensionOrigin}/options.html`)
 const catalogue = options.locator('textarea').last()
 assert.match(await catalogue.inputValue(), /^behaviour change \| review$/m)
 await catalogue.fill(`${await catalogue.inputValue()}\nlogging | skim`)
+await options.getByRole('heading', { name: /^Infra/ }).getByRole('button', { name: '↑' }).click()
+await options.getByLabel('Production', { exact: true }).fill('#112233')
 await options.getByRole('button', { name: 'Save' }).click()
 await options.getByText('Saved.').waitFor()
 const storedLabels = await options.evaluate(async () => {
@@ -48,6 +50,12 @@ const storedLabels = await options.evaluate(async () => {
   return JSON.stringify(settings)
 })
 assert.match(storedLabels, /"label":"logging","priority":"skim"/)
+assert.match(storedLabels, /"ruleOrder":\["generated","infra","tooling",/)
+assert.match(storedLabels, /"colors":\{"production":"#112233"\}/)
+await options.reload()
+await options.locator('h3').first().waitFor()
+assert.deepEqual((await options.locator('h3').allTextContents()).slice(0, 3), ['Generated↑↓', 'Infra↑↓', 'Tooling↑↓'])
+assert.equal(await options.getByLabel('Production', { exact: true }).inputValue(), '#112233')
 
 await options.getByLabel('Import (replaces stored choices)').setInputFiles({
   name: 'choices.json',

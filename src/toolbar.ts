@@ -1,5 +1,5 @@
 import { focuses, type Focus } from './focus.ts'
-import { groupColors, groupName, groups, type Group } from './labels.ts'
+import { groupColor, groupName, groups, type Group } from './labels.ts'
 
 export type GroupCount = { group: Group; files: number; folded: number }
 
@@ -54,7 +54,7 @@ const renderCounts = (container: HTMLElement, counts: GroupCount[]) => {
     ...wanted.map((count) => {
       const item = document.createElement('span')
       item.className = count.group === 'infra tests' && count.files > 0 ? 'prr-count prr-flag' : 'prr-count'
-      item.style.color = groupColors[count.group]
+      item.style.color = groupColor(count.group)
       item.textContent = countText(count)
       return item
     }),

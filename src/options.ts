@@ -8,7 +8,7 @@ import {
   type Settings,
 } from './choices.ts'
 import { parseHunkLabels } from './hunks.ts'
-import { groupName, ruleGroups } from './labels.ts'
+import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
 import {
   clearHunkLabels,
   loadAllChoices,
@@ -61,20 +61,49 @@ const ruleAreas: Record<(typeof ruleGroups)[number], HTMLTextAreaElement> = {
 }
 const catalogueArea = textArea(12)
 
+const ruleFields = ruleGroups.map((group) => {
+  const field = document.createElement('div')
+  const name = document.createElement('h3')
+  name.append(
+    groupName(group),
+    button('↑', () => {
+      field.previousElementSibling?.before(field)
+    }),
+    button('↓', () => {
+      field.nextElementSibling?.after(field)
+    }),
+  )
+  ruleAreas[group].setAttribute('aria-label', groupName(group))
+  field.append(name, ruleAreas[group])
+  return { group, field }
+})
+
+const rules = document.createElement('div')
+
+const colorFields = groups.map((group) => {
+  const input = document.createElement('input')
+  input.type = 'color'
+  const label = document.createElement('label')
+  label.append(input, ` ${groupName(group)}`)
+  return { group, input, label }
+})
+
+const colors = document.createElement('div')
+colors.className = 'colors'
+colors.append(...colorFields.map(({ label }) => label))
+
 const fill = (settings: Settings) => {
   ruleGroups.forEach((group) => {
     ruleAreas[group].value = settings.pathRules[group].join('\n')
   })
+  rules.replaceChildren(
+    ...settings.ruleOrder.flatMap((group) => ruleFields.find((candidate) => candidate.group === group)?.field ?? []),
+  )
+  colorFields.forEach(({ group, input }) => {
+    input.value = settings.colors[group] ?? defaultColors[group]
+  })
   catalogueArea.value = formatCatalogue(settings.catalogue)
 }
-
-const ruleFields = ruleGroups.map((group) => {
-  const label = document.createElement('label')
-  const name = document.createElement('h3')
-  name.textContent = groupName(group)
-  label.append(name, ruleAreas[group])
-  return label
-})
 
 const globsOf = (group: (typeof ruleGroups)[number]) => parseGlobLines(ruleAreas[group].value)
 
@@ -93,6 +122,11 @@ const save = async () => {
       tooling: globsOf('tooling'),
       generated: globsOf('generated'),
     },
+    ruleOrder: [...rules.children].flatMap((child) => ruleFields.find(({ field }) => field === child)?.group ?? []),
+    colors: colorFields.reduce<ChosenColors>(
+      (chosen, { group, input }) => (input.value === defaultColors[group] ? chosen : { ...chosen, [group]: input.value }),
+      {},
+    ),
     catalogue,
   })
   showStatus('Saved.')
@@ -178,10 +212,15 @@ document.body.append(
   title,
   section(
     'Path rules',
-    'One glob per line. Groups are tried in this order and the first match wins; a test file under an infra path is an infra test; anything unmatched is production.',
-    ...ruleFields,
+    'One glob per line. Groups are tried in this order and the first match wins; ↑ and ↓ move a group; a test file under an infra path is an infra test; anything unmatched is production.',
+    rules,
   ),
   section('Descriptions', 'One per line: label | review, or label | skim.', catalogueArea),
+  section(
+    'Colours',
+    "The colour of each group's file names and counts. A group left at its default follows GitHub's theme, light or dark.",
+    colors,
+  ),
   button('Save', () => {
     void save()
   }),

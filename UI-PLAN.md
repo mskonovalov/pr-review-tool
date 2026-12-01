@@ -27,7 +27,7 @@ GitHub keeps ownership of comments, suggestions, viewed marks and commit-range s
 - **Reordering** uses CSS ordering on the container of file blocks. Elements are not moved, so GitHub's renderer keeps its own order.
 - **Hiding hunks** uses an injected stylesheet keyed on stable attributes of the rows. GitHub's elements are not edited.
 - **Folding a file** presses GitHub's own collapse control.
-- **Colour and dimming** use the same injected stylesheet. Each group has a colour. It colours the file's name in GitHub's file tree and in the file header, and the group's count in the toolbar; a bar of the same colour marks the file's row in the tree and the extension's row under the file header. The name of a `review` file is bold and that of a `skim` file is not. A `skim` file is dimmed in the file tree, and its header is dimmed while the file is folded.
+- **Colour and dimming** use the same injected stylesheet. Each group has a colour: one of GitHub's theme colours, which follows the light or dark theme, unless the reviewer picked a fixed colour for the group on the options page. It colours the file's name in GitHub's file tree and in the file header, and the group's count in the toolbar; a bar of the same colour marks the file's row in the tree and the extension's row under the file header. The name of a `review` file is bold and that of a `skim` file is not. A `skim` file is dimmed in the file tree, and its header is dimmed while the file is folded.
 - **Selectors** for everything on GitHub's page live in one module. When a required selector matches nothing, the extension shows "page layout not recognised", changes nothing, and leaves GitHub's default view.
 - Elements the extension adds (toolbar, group headings, per-file dropdowns, fold bars) are its own nodes with its own class prefix, so they can be removed cleanly and never confused with GitHub's.
 
@@ -45,7 +45,7 @@ Priority is resolved in this order: the user's stored choice for this file in th
 
 Labels come from one function, `labelsFor(files, stored) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
 
-Default path rules (first match wins):
+Default path rules, in the default order (first match wins):
 
 | Group | Rules |
 |---|---|
@@ -60,7 +60,7 @@ Default path rules (first match wins):
 
 Generated and tooling come before infra so that a lockfile or a `package.json` under an infra folder is not listed as infra. A YAML file is tooling only when a tool's own pattern names it; any other YAML file follows the remaining rules.
 
-The full default lists are `defaultPathRules` in `src/labels.ts`. The options page shows them, one pattern per line for each group, and stores what the reviewer changes; stored rules then replace the defaults until "Restore defaults" is pressed.
+The full default lists are `defaultPathRules` in `src/labels.ts`. The options page shows them, one pattern per line for each group, and stores what the reviewer changes; stored rules then replace the defaults until "Restore defaults" is pressed. The groups are listed in the order they are tried, and ↑ and ↓ on a group move it; the infra tests rule always comes first. The same page has a colour picker for each group.
 
 Starting catalogue of descriptions: behaviour change (`review`), config value change (`review`), pass-through wrapper, wiring, type declarations, moved code, rename or signature, dead code removal, file deleted, file renamed, comments only, imports, new dependency, dependency update, tests for new behaviour, mechanical test update (all `skim`).
 

@@ -4,7 +4,7 @@ import { pullRequestKey, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import type { Comparison, HunkLabels } from './hunks.ts'
-import { groups, labelsFor, type Choice, type Group } from './labels.ts'
+import { colorRules, groups, labelsFor, type Choice, type ChosenColors, type Group } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
@@ -112,6 +112,14 @@ const restoreCollapses = () => {
   state.page.collapsedByExtension.clear()
 }
 
+const colorStyle = document.createElement('style')
+
+const setColors = (chosen: ChosenColors) => {
+  const css = colorRules(chosen)
+  if (!colorStyle.isConnected) document.head.append(colorStyle)
+  if (colorStyle.textContent !== css) colorStyle.textContent = css
+}
+
 const clearEffects = () => {
   restoreCollapses()
   removeLayout()
@@ -119,6 +127,7 @@ const clearEffects = () => {
   removeLineFolds()
   removeTreeView()
   removeToolbar()
+  colorStyle.remove()
 }
 
 const reconcileFolds = (files: PageFile[], foldWanted: (file: PageFile) => boolean) => {
@@ -204,6 +213,7 @@ const arrangePage = (
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
   const files = labelsFor(changedFiles, { ...settings, choices })
+  setColors(settings.colors)
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
