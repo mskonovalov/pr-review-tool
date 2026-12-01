@@ -89,7 +89,7 @@ export const defaultPathRules: PathRules = {
     'Chart.yaml',
   ],
   'e2e/integration tests': ['**/e2e/**', '**/integration/**', '*.e2e-spec.*', '*.integration.*'],
-  'unit tests': ['*.spec.*', '*.test.*', '__tests__/**', '__mocks__/**'],
+  'unit tests': ['*.spec.*', '*.test.*', '__tests__/**', '__mocks__/**', '*Test.php'],
   docs: ['*.md', 'docs/**'],
   tooling: [
     'package.json', 'pnpm-workspace.yaml', 'lerna.json', 'nx.json', 'turbo.json', 'workspace.json', 'bower.json',
@@ -158,6 +158,7 @@ export const catalogue: Description[] = [
   { label: renamedFileLabel, priority: 'skim' },
   { label: 'comments only', priority: 'skim' },
   { label: 'imports', priority: 'skim' },
+  { label: 'imports and comments', priority: 'skim' },
   { label: 'new dependency', priority: 'skim' },
   { label: 'dependency update', priority: 'skim' },
   { label: 'tests for new behaviour', priority: 'skim' },

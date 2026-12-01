@@ -163,18 +163,19 @@ test('a file is generated when Jev gives it a probability of 0.8 or more', () =>
   assert.equal(parseGenerated({ error: { message: 'Authentication Error' } }), false)
 })
 
-test('a hunk of imports and comments is skimmed only when both of those descriptions are', () => {
+test('a catalogue saved without imports and comments skims such a hunk only when both of those descriptions are skimmed', () => {
   const answer = {
     answers: { description: { choice: 'imports and comments', probabilities: { 'imports and comments': 0.93 } } },
   }
-  assert.deepEqual(parseHunkAnswer(answer, catalogue), {
+  const saved = catalogue.filter(({ label }) => label !== 'imports and comments')
+  assert.deepEqual(parseHunkAnswer(answer, saved), {
     description: { label: 'imports and comments', priority: 'skim' },
     skim: 0.93,
   })
-  const reviewedImports = catalogue.map((entry): Description =>
+  const reviewedImports = saved.map((entry): Description =>
     entry.label === 'imports' ? { label: entry.label, priority: 'review' } : entry,
   )
   assert.equal(parseHunkAnswer(answer, reviewedImports)?.description.priority, 'review')
-  const withoutImports = catalogue.filter(({ label }) => label !== 'imports')
+  const withoutImports = saved.filter(({ label }) => label !== 'imports')
   assert.equal(parseHunkAnswer(answer, withoutImports), undefined)
 })
