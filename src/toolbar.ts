@@ -43,17 +43,14 @@ const countText = ({ group, files, folded }: GroupCount) =>
   `${groupName(group)} ${String(files)}${folded > 0 ? ` (${String(folded)} folded)` : ''}`
 
 const renderCounts = (container: HTMLElement, counts: GroupCount[]) => {
-  const wanted = groups.flatMap((group) => {
-    const count = counts.find((candidate) => candidate.group === group) ?? { group, files: 0, folded: 0 }
-    return count.files > 0 || group === 'infra tests' ? [count] : []
-  })
+  const wanted = groups.flatMap((group) => counts.filter((count) => count.group === group && count.files > 0))
   const text = wanted.map(countText).join('|')
   if (container.dataset.counts === text) return
   container.dataset.counts = text
   container.replaceChildren(
     ...wanted.map((count) => {
       const item = document.createElement('span')
-      item.className = count.group === 'infra tests' && count.files > 0 ? 'prr-count prr-flag' : 'prr-count'
+      item.className = count.group === 'infra tests' ? 'prr-count prr-flag' : 'prr-count'
       item.style.color = groupColor(count.group)
       item.textContent = countText(count)
       return item

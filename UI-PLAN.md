@@ -135,7 +135,7 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 - Reordering by focus and priority.
 - Folding `skim` files through GitHub's collapse control; a one-line summary in the folded header (group, description if set, `+/−`).
 - Toolbar: focus selector, per-group counts with how much is folded, "show all" switch that restores GitHub's default view.
-- The "infra tests" group is always listed; it is flagged when it contains files.
+- A group without files has no count. The "infra tests" count is flagged.
 
 **Phase 3 — recategorise**
 
