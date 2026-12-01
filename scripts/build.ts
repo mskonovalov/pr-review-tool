@@ -1,11 +1,9 @@
 import { build } from 'esbuild'
-import { existsSync } from 'node:fs'
 import { cp, readdir, rm, writeFile } from 'node:fs/promises'
 import manifest from '../static/manifest.json' with { type: 'json' }
 
 const dev = process.argv.includes('--dev')
 const semDiff = 'sem-diff/out'
-const gatewaySettings = 'gateway.local.json'
 
 await rm('dist', { recursive: true, force: true })
 await build({
@@ -23,7 +21,6 @@ await build({
   define: { 'import.meta.url': 'location.href' },
 })
 await cp('static', 'dist', { recursive: true })
-if (existsSync(gatewaySettings)) await cp(gatewaySettings, 'dist/gateway.json')
 const coreModules = (await readdir(semDiff)).filter((name) => name.includes('.core'))
 await Promise.all(coreModules.map((name) => cp(`${semDiff}/${name}`, `dist/${name}`)))
 

@@ -6,6 +6,7 @@ import type { Choice } from './labels.ts'
 const settingsKey = 'settings'
 const hunkLabelsKey = 'hunkLabels'
 const treeByCategoryKey = 'treeByCategory'
+const gatewayUrlKey = 'gatewayUrl'
 const gatewayTokenKey = 'gatewayToken'
 
 const choicesKey = (pullRequest: string) => `${choicesKeyPrefix}${pullRequest}`
@@ -61,6 +62,13 @@ export const loadTreeByCategory = async () =>
   (await chrome.storage.local.get(treeByCategoryKey))[treeByCategoryKey] === true
 
 export const saveTreeByCategory = (byCategory: boolean) => chrome.storage.local.set({ [treeByCategoryKey]: byCategory })
+
+export const loadGatewayUrl = async () => {
+  const url: unknown = (await chrome.storage.local.get(gatewayUrlKey))[gatewayUrlKey]
+  return typeof url === 'string' ? url : ''
+}
+
+export const saveGatewayUrl = (url: string) => chrome.storage.local.set({ [gatewayUrlKey]: url })
 
 export const loadGatewayToken = async (): Promise<GatewayToken | undefined> =>
   parseGatewayToken((await chrome.storage.local.get(gatewayTokenKey))[gatewayTokenKey])

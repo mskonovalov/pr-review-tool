@@ -1,86 +1,124 @@
 import {
-  deviceGrant,
-  errorOf,
-  parseDeviceSignIn,
-  parseEndpoints,
-  parseGatewayConfig,
+  authorizeUrl,
+  clientRegistration,
+  codeChallenge,
+  parseCallback,
+  parseClientId,
+  parseGatewayAuth,
+  parseRefusal,
   parseTokenResponse,
-  scope,
-  type DeviceSignIn,
-  type GatewayConfig,
+  randomText,
+  type GatewayAuth,
   type GatewayToken,
 } from './gateway.ts'
 import { clearGatewayToken, loadGatewayToken, saveGatewayToken } from './storage.ts'
 
-const slowDownSeconds = 5
+const firstFreePort = 49152
+const freePorts = 16384
 
-export const loadGateway = async () =>
-  parseGatewayConfig(await (await fetch(chrome.runtime.getURL('gateway.json'))).json())
+const discover = async (gateway: string) => {
+  const auth = parseGatewayAuth(await (await fetch(`${gateway}/.well-known/litellm-cli-auth`)).json(), gateway)
+  if (auth === undefined) throw new Error(`${gateway} does not offer a browser sign-in.`)
+  return auth
+}
 
+// A redirect would send the code and verifier, or the refresh token, to wherever it points.
 const postForm = async (url: string, fields: Record<string, string>): Promise<unknown> =>
-  (await fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(fields) })).json()
+  (await fetch(url, { method: 'POST', redirect: 'error', body: new URLSearchParams(fields) })).json()
 
-const endpointsOf = async (issuer: string) => {
-  const endpoints = parseEndpoints(await (await fetch(`${issuer}/.well-known/openid-configuration`)).json())
-  if (endpoints === undefined) throw new Error(`${issuer} does not offer a device sign-in.`)
-  return endpoints
-}
-
-const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))
-
-const awaitApproval = async (
-  tokenEndpoint: string,
-  clientId: string,
-  started: DeviceSignIn,
-  interval: number,
-  deadline: number,
-): Promise<GatewayToken> => {
-  if (Date.now() >= deadline) throw new Error('the sign-in was not approved in time.')
-  await wait(interval)
-  const answer = await postForm(tokenEndpoint, {
-    client_id: clientId,
-    grant_type: deviceGrant,
-    device_code: started.deviceCode,
+const register = async (auth: GatewayAuth, redirectUri: string) => {
+  const registered = await fetch(auth.register, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(clientRegistration(redirectUri)),
   })
-  const token = parseTokenResponse(answer, undefined)
-  if (token !== undefined) return token
-  const error = errorOf(answer)
-  if (error === 'authorization_pending') return awaitApproval(tokenEndpoint, clientId, started, interval, deadline)
-  if (error === 'slow_down') return awaitApproval(tokenEndpoint, clientId, started, interval + slowDownSeconds, deadline)
-  throw new Error(`Okta answered ${error ?? 'without a token'}.`)
+  const clientId = parseClientId(await registered.json())
+  if (clientId === undefined) throw new Error('the gateway did not register this browser.')
+  return clientId
 }
 
-export const signIn = async ({ issuer, clientId }: GatewayConfig, onCode: (userCode: string) => void) => {
-  const endpoints = await endpointsOf(issuer)
-  const started = parseDeviceSignIn(await postForm(endpoints.device, { client_id: clientId, scope }))
-  if (started === undefined) throw new Error('Okta did not start a sign-in for this client ID.')
-  onCode(started.userCode)
-  await chrome.tabs.create({ url: started.approvalUrl })
-  const token = await awaitApproval(
-    endpoints.token,
-    clientId,
-    started,
-    started.interval,
-    Date.now() + started.expiresIn * 1000,
-  )
+const awaitCode = (tabId: number, redirectUri: string, state: string) =>
+  new Promise<string>((resolve, reject) => {
+    const stop = () => {
+      chrome.tabs.onUpdated.removeListener(onUpdated)
+      chrome.tabs.onRemoved.removeListener(onRemoved)
+    }
+    const onUpdated = (updatedId: number, change: { url?: string }) => {
+      const callback =
+        updatedId === tabId && change.url !== undefined ? parseCallback(change.url, redirectUri, state) : undefined
+      if (callback === undefined) return
+      stop()
+      void chrome.tabs.remove(tabId)
+      if ('code' in callback) resolve(callback.code)
+      else reject(new Error(callback.error))
+    }
+    const onRemoved = (removedId: number) => {
+      if (removedId !== tabId) return
+      stop()
+      reject(new Error('the sign-in tab was closed.'))
+    }
+    chrome.tabs.onUpdated.addListener(onUpdated)
+    chrome.tabs.onRemoved.addListener(onRemoved)
+  })
+
+const revoke = async ({ gateway, clientId, refreshToken }: GatewayToken) => {
+  const auth = await discover(gateway)
+  await postForm(auth.revoke, { token: refreshToken, client_id: clientId })
+}
+
+export const signIn = async (gateway: string) => {
+  const auth = await discover(gateway)
+  // Nothing listens on this address: the gateway only redirects to a loopback address, and the tab's address is read instead.
+  const redirectUri = `http://127.0.0.1:${String(firstFreePort + Math.floor(Math.random() * freePorts))}/callback`
+  const clientId = await register(auth, redirectUri)
+  const verifier = randomText(32)
+  const state = randomText(16)
+  const tab = await chrome.tabs.create({
+    url: authorizeUrl(auth, clientId, redirectUri, state, await codeChallenge(verifier)),
+  })
+  if (tab.id === undefined) throw new Error('the sign-in tab did not open.')
+  const answer = await postForm(auth.token, {
+    grant_type: 'authorization_code',
+    code: await awaitCode(tab.id, redirectUri, state),
+    redirect_uri: redirectUri,
+    client_id: clientId,
+    code_verifier: verifier,
+    resource: auth.resource,
+  })
+  const token = parseTokenResponse(answer, gateway, clientId, Date.now())
+  if (token === undefined) throw new Error(parseRefusal(answer)?.description ?? 'the gateway did not issue a key.')
+  const replaced = await loadGatewayToken()
   await saveGatewayToken(token)
+  // The new sign-in stands even when the gateway of the replaced one cannot be reached.
+  if (replaced !== undefined) await revoke(replaced).catch(() => undefined)
   return token
 }
 
-export const gatewayToken = async ({ issuer, clientId }: GatewayConfig, minValidMs: number) => {
+export const gatewayToken = async (minValidMs: number) => {
   const token = await loadGatewayToken()
   if (token === undefined || token.expiresAt - Date.now() >= minValidMs) return token
-  const { token: tokenEndpoint } = await endpointsOf(issuer)
-  const refreshed = parseTokenResponse(
-    await postForm(tokenEndpoint, {
-      client_id: clientId,
-      grant_type: 'refresh_token',
-      refresh_token: token.refreshToken,
-      scope,
-    }),
-    token.refreshToken,
-  )
-  if (refreshed === undefined) await clearGatewayToken()
-  else await saveGatewayToken(refreshed)
-  return refreshed
+  const auth = await discover(token.gateway)
+  const answer = await postForm(auth.token, {
+    grant_type: 'refresh_token',
+    refresh_token: token.refreshToken,
+    client_id: token.clientId,
+    resource: auth.resource,
+  })
+  const renewed = parseTokenResponse(answer, token.gateway, token.clientId, Date.now())
+  if (renewed !== undefined) {
+    await saveGatewayToken(renewed)
+    return renewed
+  }
+  const refusal = parseRefusal(answer)
+  if (refusal?.error !== 'invalid_grant') throw new Error(refusal?.description ?? 'the gateway did not renew the key.')
+  await clearGatewayToken()
+  return undefined
+}
+
+export const signOut = async () => {
+  const token = await loadGatewayToken()
+  if (token === undefined) return
+  await revoke(token)
+  await clearGatewayToken()
 }

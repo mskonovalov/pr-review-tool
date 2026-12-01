@@ -1,67 +1,131 @@
-import { isRecord, readJson } from './choices.ts'
+import { isRecord } from './choices.ts'
 
-export type GatewayConfig = { issuer: string; clientId: string }
+export type GatewayAuth = { authorize: string; token: string; register: string; revoke: string; resource: string }
 
-export type GatewayToken = { idToken: string; refreshToken: string; expiresAt: number }
+export type GatewayToken = {
+  gateway: string
+  clientId: string
+  accessToken: string
+  refreshToken: string
+  expiresAt: number
+}
 
-export type Endpoints = { device: string; token: string }
+export type Callback = { code: string } | { error: string }
 
-export type DeviceSignIn = { deviceCode: string; userCode: string; approvalUrl: string; expiresIn: number; interval: number }
+const withoutTrailingSlash = (address: string) => address.replace(/\/+$/, '')
 
-export const scope = 'openid email profile groups offline_access'
+const sameAddress = (first: string, second: string) =>
+  withoutTrailingSlash(first).toLowerCase() === withoutTrailingSlash(second).toLowerCase()
 
-export const deviceGrant = 'urn:ietf:params:oauth:grant-type:device_code'
+export const parseGatewayAuth = (value: unknown, gateway: string): GatewayAuth | undefined => {
+  if (!isRecord(value) || !URL.canParse(gateway)) return undefined
+  const {
+    issuer,
+    authorization_endpoint: authorize,
+    token_endpoint: token,
+    registration_endpoint: register,
+    revocation_endpoint: revoke,
+    resource,
+    code_challenge_methods_supported: challengeMethods,
+  } = value
+  const origin = new URL(gateway).origin
+  const onGateway = (address: unknown): address is string =>
+    typeof address === 'string' && URL.canParse(address) && new URL(address).origin === origin
+  return value.contract_version === 1 &&
+    typeof issuer === 'string' &&
+    sameAddress(issuer, gateway) &&
+    Array.isArray(challengeMethods) &&
+    challengeMethods.includes('S256') &&
+    onGateway(authorize) &&
+    onGateway(token) &&
+    onGateway(register) &&
+    onGateway(revoke) &&
+    onGateway(resource)
+    ? { authorize, token, register, revoke, resource }
+    : undefined
+}
 
-const defaultIntervalSeconds = 5
+export const clientRegistration = (redirectUri: string) => ({
+  client_name: 'PR review',
+  redirect_uris: [redirectUri],
+  token_endpoint_auth_method: 'none',
+  grant_types: ['authorization_code', 'refresh_token'],
+  response_types: ['code'],
+})
 
-export const parseGatewayConfig = (value: unknown): GatewayConfig | undefined =>
-  isRecord(value) && typeof value.issuer === 'string' && typeof value.clientId === 'string'
-    ? { issuer: value.issuer, clientId: value.clientId }
+export const parseClientId = (value: unknown) =>
+  isRecord(value) && typeof value.client_id === 'string' ? value.client_id : undefined
+
+const base64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '')
+
+export const randomText = (bytes: number) => base64Url(crypto.getRandomValues(new Uint8Array(bytes)))
+
+export const codeChallenge = async (verifier: string) =>
+  base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+
+export const authorizeUrl = (auth: GatewayAuth, clientId: string, redirectUri: string, state: string, challenge: string) =>
+  `${auth.authorize}?${new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    resource: auth.resource,
+  }).toString()}`
+
+export const parseCallback = (url: string, redirectUri: string, state: string): Callback | undefined => {
+  if (!url.startsWith(`${redirectUri}?`)) return undefined
+  const answer = new URL(url).searchParams
+  const error = answer.get('error_description') ?? answer.get('error')
+  const code = answer.get('code')
+  if (error !== null) return { error }
+  return code !== null && answer.get('state') === state ? { code } : { error: 'the answer did not match this sign-in.' }
+}
+
+export const parseTokenResponse = (
+  value: unknown,
+  gateway: string,
+  clientId: string,
+  now: number,
+): GatewayToken | undefined =>
+  isRecord(value) &&
+  typeof value.access_token === 'string' &&
+  typeof value.refresh_token === 'string' &&
+  typeof value.expires_in === 'number'
+    ? {
+        gateway,
+        clientId,
+        accessToken: value.access_token,
+        refreshToken: value.refresh_token,
+        expiresAt: now + value.expires_in * 1000,
+      }
+    : undefined
+
+export const parseRefusal = (value: unknown) =>
+  isRecord(value) && typeof value.error === 'string'
+    ? {
+        error: value.error,
+        description: typeof value.error_description === 'string' ? value.error_description : value.error,
+      }
     : undefined
 
 export const parseGatewayToken = (value: unknown): GatewayToken | undefined =>
   isRecord(value) &&
-  typeof value.idToken === 'string' &&
+  typeof value.gateway === 'string' &&
+  typeof value.clientId === 'string' &&
+  typeof value.accessToken === 'string' &&
   typeof value.refreshToken === 'string' &&
   typeof value.expiresAt === 'number'
-    ? { idToken: value.idToken, refreshToken: value.refreshToken, expiresAt: value.expiresAt }
-    : undefined
-
-export const parseEndpoints = (value: unknown): Endpoints | undefined =>
-  isRecord(value) && typeof value.device_authorization_endpoint === 'string' && typeof value.token_endpoint === 'string'
-    ? { device: value.device_authorization_endpoint, token: value.token_endpoint }
-    : undefined
-
-export const parseDeviceSignIn = (value: unknown): DeviceSignIn | undefined => {
-  if (!isRecord(value)) return undefined
-  const { device_code: deviceCode, user_code: userCode, verification_uri_complete: approvalUrl, expires_in: expiresIn } = value
-  return typeof deviceCode === 'string' &&
-    typeof userCode === 'string' &&
-    typeof approvalUrl === 'string' &&
-    typeof expiresIn === 'number'
     ? {
-        deviceCode,
-        userCode,
-        approvalUrl,
-        expiresIn,
-        interval: typeof value.interval === 'number' ? value.interval : defaultIntervalSeconds,
+        gateway: value.gateway,
+        clientId: value.clientId,
+        accessToken: value.accessToken,
+        refreshToken: value.refreshToken,
+        expiresAt: value.expiresAt,
       }
     : undefined
-}
-
-const expiryOf = (idToken: string) => {
-  const payload = idToken.split('.')[1]
-  const claims = payload === undefined ? undefined : readJson(atob(payload.replaceAll('-', '+').replaceAll('_', '/')))
-  return isRecord(claims) && typeof claims.exp === 'number' ? claims.exp * 1000 : undefined
-}
-
-export const parseTokenResponse = (value: unknown, previousRefreshToken: string | undefined): GatewayToken | undefined => {
-  if (!isRecord(value) || typeof value.id_token !== 'string') return undefined
-  const refreshToken = typeof value.refresh_token === 'string' ? value.refresh_token : previousRefreshToken
-  const expiresAt = expiryOf(value.id_token)
-  return refreshToken === undefined || expiresAt === undefined
-    ? undefined
-    : { idToken: value.id_token, refreshToken, expiresAt }
-}
-
-export const errorOf = (value: unknown) => (isRecord(value) && typeof value.error === 'string' ? value.error : undefined)

@@ -119,12 +119,12 @@ Invariant in every focus: a production or infra file with priority `review` is n
 
 ## AI Gateway sign-in
 
-- The options page has an "AI Gateway" section with "Sign in", "Sign out" and the sign-in's state.
-- The Okta issuer and client ID of the gateway's sign-in are not part of the repository. The build copies them from `gateway.local.json` (`{"issuer": "https://…", "clientId": "…"}`, git-ignored, in the repository's folder) into the extension as `gateway.json`. A build without that file has no gateway settings and the section says so.
-- "Sign in" runs OAuth's device sign-in (RFC 8628) against that issuer: the extension reads the issuer's metadata, starts a sign-in, opens the issuer's approval page in a new tab with the code filled in, shows the same code on the options page, and asks for the token every few seconds until the reviewer approves or the code expires.
-- The extension keeps the ID token and the refresh token in its local storage. The gateway takes the ID token as its bearer token. A token with less than five minutes left is renewed with the refresh token when the options page opens; if the issuer refuses the renewal, the sign-in is forgotten.
-- "Sign out" forgets the stored tokens. It does not revoke them at the issuer.
-- The extension asks for no host permission: Okta answers requests from an extension's origin with CORS headers (seen with curl on 1 December 2026 for the metadata, the device sign-in start and the token endpoint).
+- The options page has an "AI Gateway" section with the gateway's URL, "Sign in", "Sign out" and the sign-in's state. The URL is typed in and stored in the browser; it is not part of the repository.
+- "Sign in" runs the gateway's own browser sign-in, LiteLLM's native client contract (OAuth authorization code with PKCE): the extension reads `<gateway>/.well-known/litellm-cli-auth`, registers itself as a public client, and opens the gateway's sign-in page in a new tab. There the reviewer signs in through the gateway's identity provider, picks a team and approves.
+- The gateway only redirects such a client to a loopback address, where nothing listens. The extension registers `http://127.0.0.1:<random port>/callback`, reads the code from the tab's address when the tab is sent there, and closes the tab. That is what the `http://127.0.0.1/*` host permission is for.
+- The extension exchanges the code for a key and a refresh token and keeps both in its local storage, with the gateway's URL and the client ID. The key is the bearer token for the gateway's routes. A key with less than five minutes left is renewed when the options page opens; each renewal replaces the refresh token. If the gateway refuses the renewal, the sign-in is forgotten.
+- "Sign out" revokes the refresh token at the gateway and forgets the stored key. Signing in again revokes the refresh token of the sign-in it replaces.
+- No host permission is needed for the gateway itself: it answers any origin with CORS headers (seen with curl on 1 December 2026 for the sign-in metadata, the registration, token and revocation endpoints and `/v1/models`).
 
 ## Phases
 

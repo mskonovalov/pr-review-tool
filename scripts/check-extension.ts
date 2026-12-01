@@ -1,53 +1,69 @@
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { resolve } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { chromium } from 'playwright-core'
-import { deviceGrant } from '../src/gateway.ts'
+import { codeChallenge } from '../src/gateway.ts'
 import type { WorkerResult } from '../src/semantic.ts'
 
+const extensionPath = resolve('dist')
 const pullRequestUrl = 'https://github.com/vitejs/vite/pull/24206/changes'
 const choices = { '/vitejs/vite/pull/24206': { 'packages/vite/src/node/plugins/asset.ts': { priority: 'skim' } } }
 
-const idTokenValidFor = (seconds: number) =>
-  `header.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds })).toString('base64url')}.signature`
-
+const challenges: string[] = []
 const grants: string[] = []
-const identityProvider = createServer((request, response) => {
-  const issuer = `http://${request.headers.host ?? ''}`
+const revoked: string[] = []
+const gateway = createServer((request, response) => {
+  const origin = `http://${request.headers.host ?? ''}`
+  const url = new URL(request.url ?? '/', origin)
   const answer = (status: number, body: object) => {
-    response.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+    response.writeHead(status, {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'content-type',
+    })
     response.end(JSON.stringify(body))
   }
-  if (request.url === '/.well-known/openid-configuration')
-    answer(200, { device_authorization_endpoint: `${issuer}/device`, token_endpoint: `${issuer}/token` })
-  else if (request.url === '/device')
+  if (request.method === 'OPTIONS') answer(200, {})
+  else if (url.pathname === '/.well-known/litellm-cli-auth')
     answer(200, {
-      device_code: 'device',
-      user_code: 'ABCD-EFGH',
-      verification_uri_complete: `${issuer}/activate`,
-      expires_in: 60,
-      interval: 1,
+      contract_version: 1,
+      issuer: origin,
+      authorization_endpoint: `${origin}/authorize`,
+      token_endpoint: `${origin}/token`,
+      registration_endpoint: `${origin}/register`,
+      revocation_endpoint: `${origin}/revoke`,
+      resource: origin,
+      code_challenge_methods_supported: ['S256'],
     })
-  else if (request.url === '/token')
-    void text(request).then((form) => {
-      const grant = new URLSearchParams(form).get('grant_type') ?? ''
+  else if (url.pathname === '/register') answer(200, { client_id: 'client' })
+  else if (url.pathname === '/authorize') {
+    challenges.push(url.searchParams.get('code_challenge') ?? '')
+    const approved = `${url.searchParams.get('redirect_uri') ?? ''}?code=code&state=${url.searchParams.get('state') ?? ''}`
+    response.writeHead(302, { location: approved })
+    response.end()
+  } else if (url.pathname === '/token')
+    void text(request).then(async (form) => {
+      const fields = new URLSearchParams(form)
+      const grant = fields.get('grant_type') ?? ''
       grants.push(grant)
-      if (grant === 'refresh_token') answer(200, { id_token: idTokenValidFor(3600) })
-      else if (grants.length === 1) answer(400, { error: 'authorization_pending' })
-      else answer(200, { id_token: idTokenValidFor(60), refresh_token: 'first' })
+      if (grant === 'refresh_token') answer(200, { access_token: 'key-2', refresh_token: 'refresh-2', expires_in: 86_400 })
+      else if ((await codeChallenge(fields.get('code_verifier') ?? '')) === challenges[0])
+        answer(200, { access_token: 'key-1', refresh_token: 'refresh-1', expires_in: 60 })
+      else answer(400, { error: 'invalid_grant', error_description: 'the verifier does not match the challenge' })
     })
-  else answer(200, {})
+  else if (url.pathname === '/revoke')
+    void text(request).then((form) => {
+      revoked.push(new URLSearchParams(form).get('token') ?? '')
+      answer(200, {})
+    })
+  else answer(404, {})
 })
-await new Promise<void>((listening) => identityProvider.listen(0, listening))
-const identityAddress = identityProvider.address()
-assert.ok(identityAddress !== null && typeof identityAddress === 'object')
-const issuer = `http://localhost:${String(identityAddress.port)}`
-const extensionPath = await mkdtemp(join(tmpdir(), 'pr-review-'))
-await cp('dist', extensionPath, { recursive: true })
-await writeFile(join(extensionPath, 'gateway.json'), JSON.stringify({ issuer, clientId: 'check' }))
+await new Promise<void>((listening) => gateway.listen(0, listening))
+const gatewayAddress = gateway.address()
+assert.ok(gatewayAddress !== null && typeof gatewayAddress === 'object')
+const gatewayUrl = `http://localhost:${String(gatewayAddress.port)}`
 
 const context = await chromium.launchPersistentContext('', {
   channel: 'chromium',
@@ -131,24 +147,28 @@ await options.getByText('1 hunk labels for e16ca5a..d54aeb3.').waitFor()
 await options.getByRole('button', { name: 'Clear hunk labels' }).click()
 await options.getByText('No hunk labels loaded.').waitFor()
 await options.getByText('Not signed in.').waitFor()
-const approval = context.waitForEvent('page')
+const storedKey = () =>
+  options.evaluate(async () => {
+    const { gatewayToken } = await chrome.storage.local.get('gatewayToken')
+    return JSON.stringify(gatewayToken)
+  })
+const openTabs = context.pages().length
+await options.getByLabel('Gateway URL').fill(`${gatewayUrl}/`)
 await options.getByRole('button', { name: 'Sign in' }).click()
-await options.getByText('Approve the sign-in in the Okta tab. Its code is ABCD-EFGH.').waitFor()
-assert.equal((await approval).url(), `${issuer}/activate`)
-await options.getByText(/^Signed in\. Token valid until /).waitFor()
-assert.deepEqual(grants, [deviceGrant, deviceGrant])
+await options.getByText(/^Signed in\. Key valid until /).waitFor()
+assert.deepEqual(grants, ['authorization_code'])
+assert.equal(context.pages().length, openTabs, 'the sign-in tab was not closed')
+assert.match(await storedKey(), /"accessToken":"key-1"/)
 await options.reload()
-await options.getByText(/^Signed in\. Token valid until /).waitFor()
-assert.deepEqual(grants, [deviceGrant, deviceGrant, 'refresh_token'])
-const storedToken = await options.evaluate(async () => {
-  const { gatewayToken } = await chrome.storage.local.get('gatewayToken')
-  return JSON.stringify(gatewayToken)
-})
-assert.match(storedToken, /"refreshToken":"first"/)
+await options.getByText(/^Signed in\. Key valid until /).waitFor()
+assert.deepEqual(grants, ['authorization_code', 'refresh_token'])
+assert.match(await storedKey(), /"accessToken":"key-2"/)
+assert.equal(await options.getByLabel('Gateway URL').inputValue(), gatewayUrl)
 await options.getByRole('button', { name: 'Sign out' }).click()
 await options.getByText('Not signed in.').waitFor()
+assert.deepEqual(revoked, ['refresh-2'])
 assert.deepEqual(await options.evaluate(() => chrome.storage.local.get('gatewayToken')), {})
-identityProvider.close()
+gateway.close()
 const semanticDiff = await options.evaluate(
   () =>
     new Promise<WorkerResult>((resolve) => {
@@ -167,7 +187,6 @@ assert.match(semanticDiff.diff, /"changeType":"renamed"/)
 assert.deepEqual(semanticDiff.lineKinds, [{ path: 'a.ts', before: 'icx ', after: 'icx ' }])
 assert.equal(exceptions.length, 0)
 await context.close()
-await rm(extensionPath, { recursive: true })
 console.log(
-  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal and sign-out work against a local identity provider, the worker diffs a file: ok',
+  'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal and sign-out work against a local gateway, the worker diffs a file: ok',
 )

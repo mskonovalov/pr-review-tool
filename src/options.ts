@@ -10,14 +10,15 @@ import {
 import type { GatewayToken } from './gateway.ts'
 import { parseHunkLabels } from './hunks.ts'
 import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
-import { gatewayToken, loadGateway, signIn } from './signin.ts'
+import { gatewayToken, signIn, signOut } from './signin.ts'
 import {
-  clearGatewayToken,
   clearHunkLabels,
   loadAllChoices,
+  loadGatewayUrl,
   loadHunkLabels,
   loadSettings,
   replaceAllChoices,
+  saveGatewayUrl,
   saveHunkLabels,
   saveSettings,
 } from './storage.ts'
@@ -212,36 +213,38 @@ const minTokenValidityMs = 5 * 60_000
 
 const gatewayStatus = document.createElement('p')
 
+const gatewayUrl = document.createElement('input')
+gatewayUrl.type = 'url'
+gatewayUrl.size = 50
+
+const gatewayLabel = document.createElement('label')
+gatewayLabel.append('Gateway URL ', gatewayUrl)
+
 const showGatewayToken = (token: GatewayToken | undefined) => {
   gatewayStatus.textContent =
     token === undefined
       ? 'Not signed in.'
-      : `Signed in. Token valid until ${new Date(token.expiresAt).toLocaleTimeString()}.`
+      : `Signed in. Key valid until ${new Date(token.expiresAt).toLocaleString()}.`
 }
 
 const showGatewayFailure = (error: unknown) => {
   gatewayStatus.textContent = `Not signed in: ${error instanceof Error ? error.message : String(error)}`
 }
 
-const showNoGateway = () => {
-  gatewayStatus.textContent = 'This build has no gateway settings. Add gateway.local.json and build again.'
-}
-
 const signInToGateway = async () => {
-  const config = await loadGateway()
-  if (config === undefined) showNoGateway()
-  else
-    showGatewayToken(
-      await signIn(config, (userCode) => {
-        gatewayStatus.textContent = `Approve the sign-in in the Okta tab. Its code is ${userCode}.`
-      }),
-    )
+  const gateway = gatewayUrl.value.trim().replace(/\/+$/, '')
+  if (gateway === '') {
+    gatewayStatus.textContent = 'Not signed in: enter the gateway URL.'
+    return
+  }
+  await saveGatewayUrl(gateway)
+  gatewayStatus.textContent = 'Finish the sign-in in the tab that opened.'
+  showGatewayToken(await signIn(gateway))
 }
 
 const showGateway = async () => {
-  const config = await loadGateway()
-  if (config === undefined) showNoGateway()
-  else showGatewayToken(await gatewayToken(config, minTokenValidityMs))
+  gatewayUrl.value = await loadGatewayUrl()
+  showGatewayToken(await gatewayToken(minTokenValidityMs))
 }
 
 const title = document.createElement('h1')
@@ -285,14 +288,17 @@ document.body.append(
   ),
   section(
     'AI Gateway',
-    'Sign in through Okta to call the AI Gateway. Sign in opens Okta in a new tab; the sign-in is kept in this browser and renewed without asking again.',
+    "Sign in opens the gateway's sign-in page in a new tab. The sign-in is kept in this browser and renewed without asking again.",
+    gatewayLabel,
     button('Sign in', () => {
       signInToGateway().catch(showGatewayFailure)
     }),
     button('Sign out', () => {
-      void clearGatewayToken().then(() => {
-        showGatewayToken(undefined)
-      })
+      signOut()
+        .then(() => {
+          showGatewayToken(undefined)
+        })
+        .catch(showGatewayFailure)
     }),
     gatewayStatus,
   ),

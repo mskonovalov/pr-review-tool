@@ -1,80 +1,120 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  errorOf,
-  parseDeviceSignIn,
-  parseEndpoints,
-  parseGatewayConfig,
+  authorizeUrl,
+  codeChallenge,
+  parseCallback,
+  parseClientId,
+  parseGatewayAuth,
   parseGatewayToken,
+  parseRefusal,
   parseTokenResponse,
+  randomText,
 } from '../src/gateway.ts'
 
-const idTokenWith = (claims: Record<string, number | string>) =>
-  `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
+const gateway = 'https://gateway.example'
 
-test('reads the device and token endpoints from the issuer metadata', () => {
-  const metadata = {
-    issuer: 'https://id.example',
-    device_authorization_endpoint: 'https://id.example/device/authorize',
-    token_endpoint: 'https://id.example/token',
-  }
-  assert.deepEqual(parseEndpoints(metadata), {
-    device: 'https://id.example/device/authorize',
-    token: 'https://id.example/token',
+const metadata = {
+  contract_version: 1,
+  issuer: 'https://gateway.example',
+  authorization_endpoint: 'https://gateway.example/authorize',
+  token_endpoint: 'https://gateway.example/token',
+  registration_endpoint: 'https://gateway.example/register',
+  revocation_endpoint: 'https://gateway.example/revoke',
+  resource: 'https://gateway.example',
+  code_challenge_methods_supported: ['S256'],
+}
+
+const auth = {
+  authorize: 'https://gateway.example/authorize',
+  token: 'https://gateway.example/token',
+  register: 'https://gateway.example/register',
+  revoke: 'https://gateway.example/revoke',
+  resource: 'https://gateway.example',
+}
+
+const redirectUri = 'http://127.0.0.1:50000/callback'
+
+test('reads the sign-in endpoints of the gateway it asked', () => {
+  assert.deepEqual(parseGatewayAuth(metadata, gateway), auth)
+  assert.deepEqual(parseGatewayAuth({ ...metadata, issuer: 'https://Gateway.example/' }, gateway), auth)
+})
+
+test('refuses sign-in metadata of another version, issuer or origin, or without S256', () => {
+  assert.equal(parseGatewayAuth({ ...metadata, contract_version: 2 }, gateway), undefined)
+  assert.equal(parseGatewayAuth({ ...metadata, issuer: 'https://other.example' }, gateway), undefined)
+  assert.equal(parseGatewayAuth({ ...metadata, token_endpoint: 'https://other.example/token' }, gateway), undefined)
+  assert.equal(parseGatewayAuth({ ...metadata, code_challenge_methods_supported: ['plain'] }, gateway), undefined)
+  assert.equal(parseGatewayAuth(metadata, 'gateway.example'), undefined)
+})
+
+test('reads the client ID of a registration', () => {
+  assert.equal(parseClientId({ client_id: 'client', redirect_uris: [redirectUri] }), 'client')
+  assert.equal(parseClientId({ detail: 'Not Found' }), undefined)
+})
+
+test('the code challenge is the S256 hash of the verifier, and random text is URL-safe', async () => {
+  assert.equal(
+    await codeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
+    'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+  )
+  assert.match(randomText(32), /^[A-Za-z0-9_-]{43}$/)
+  assert.notEqual(randomText(32), randomText(32))
+})
+
+test('the sign-in page is asked for a code for this client, redirect address and gateway', () => {
+  const url = new URL(authorizeUrl(auth, 'client', redirectUri, 'state', 'challenge'))
+  assert.equal(`${url.origin}${url.pathname}`, 'https://gateway.example/authorize')
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    response_type: 'code',
+    client_id: 'client',
+    redirect_uri: redirectUri,
+    state: 'state',
+    code_challenge: 'challenge',
+    code_challenge_method: 'S256',
+    resource: 'https://gateway.example',
   })
-  assert.equal(parseEndpoints({ token_endpoint: 'https://id.example/token' }), undefined)
 })
 
-test('reads a started device sign-in, polling every five seconds unless told otherwise', () => {
-  const started = {
-    device_code: 'device',
-    user_code: 'ABCD-EFGH',
-    verification_uri: 'https://id.example/activate',
-    verification_uri_complete: 'https://id.example/activate?user_code=ABCD-EFGH',
-    expires_in: 600,
-  }
-  const read = {
-    deviceCode: 'device',
-    userCode: 'ABCD-EFGH',
-    approvalUrl: 'https://id.example/activate?user_code=ABCD-EFGH',
-    expiresIn: 600,
-  }
-  assert.deepEqual(parseDeviceSignIn(started), { ...read, interval: 5 })
-  assert.deepEqual(parseDeviceSignIn({ ...started, interval: 2 }), { ...read, interval: 2 })
-  assert.equal(parseDeviceSignIn({ error: 'invalid_client' }), undefined)
-})
-
-test('a token answer expires when its ID token does, and keeps the refresh token when none is sent', () => {
-  const idToken = idTokenWith({ exp: 1_796_108_680, name: 'Zoë' })
-  assert.deepEqual(parseTokenResponse({ id_token: idToken, refresh_token: 'first', expires_in: 60 }, undefined), {
-    idToken,
-    refreshToken: 'first',
-    expiresAt: 1_796_108_680_000,
+test('reads the code from the redirect of this sign-in only', () => {
+  assert.deepEqual(parseCallback(`${redirectUri}?code=abc&state=state`, redirectUri, 'state'), { code: 'abc' })
+  assert.equal(parseCallback('https://gateway.example/authorize?state=state', redirectUri, 'state'), undefined)
+  assert.deepEqual(parseCallback(`${redirectUri}?code=abc&state=other`, redirectUri, 'state'), {
+    error: 'the answer did not match this sign-in.',
   })
-  assert.deepEqual(parseTokenResponse({ id_token: idToken }, 'first'), {
-    idToken,
-    refreshToken: 'first',
-    expiresAt: 1_796_108_680_000,
+  assert.deepEqual(
+    parseCallback(`${redirectUri}?error=access_denied&error_description=The+user+denied+it&state=state`, redirectUri, 'state'),
+    { error: 'The user denied it' },
+  )
+})
+
+test('a token answer becomes a key that expires after its lifetime', () => {
+  const answer = { access_token: 'key', token_type: 'Bearer', expires_in: 86_400, refresh_token: 'refresh' }
+  assert.deepEqual(parseTokenResponse(answer, gateway, 'client', 1_000), {
+    gateway,
+    clientId: 'client',
+    accessToken: 'key',
+    refreshToken: 'refresh',
+    expiresAt: 86_401_000,
   })
-  assert.equal(parseTokenResponse({ id_token: idToken, refresh_token: 'second' }, 'first')?.refreshToken, 'second')
+  assert.equal(parseTokenResponse({ access_token: 'key', expires_in: 86_400 }, gateway, 'client', 1_000), undefined)
+  assert.equal(parseTokenResponse({ error: 'invalid_grant' }, gateway, 'client', 1_000), undefined)
 })
 
-test('an answer without an ID token, an expiry or a refresh token is not a token', () => {
-  assert.equal(parseTokenResponse({ error: 'authorization_pending' }, undefined), undefined)
-  assert.equal(parseTokenResponse({ id_token: idTokenWith({ sub: 'user' }), refresh_token: 'first' }, undefined), undefined)
-  assert.equal(parseTokenResponse({ id_token: idTokenWith({ exp: 1_796_108_680 }) }, undefined), undefined)
+test('names why a request was refused', () => {
+  assert.deepEqual(parseRefusal({ error: 'invalid_grant', error_description: 'the code was already used' }), {
+    error: 'invalid_grant',
+    description: 'the code was already used',
+  })
+  assert.deepEqual(parseRefusal({ error: 'temporarily_unavailable' }), {
+    error: 'temporarily_unavailable',
+    description: 'temporarily_unavailable',
+  })
+  assert.equal(parseRefusal({ access_token: 'key' }), undefined)
 })
 
-test('names the error of a refused request', () => {
-  assert.equal(errorOf({ error: 'slow_down', error_description: 'Too fast.' }), 'slow_down')
-  assert.equal(errorOf({ id_token: 'token' }), undefined)
-})
-
-test('stored gateway settings and tokens are read back, and anything else is dropped', () => {
-  const config = { issuer: 'https://id.example', clientId: 'client' }
-  const token = { idToken: 'id', refreshToken: 'refresh', expiresAt: 1_796_108_680_000 }
-  assert.deepEqual(parseGatewayConfig(config), config)
-  assert.equal(parseGatewayConfig({ issuer: 'https://id.example' }), undefined)
+test('a stored key is read back, and anything else is dropped', () => {
+  const token = { gateway, clientId: 'client', accessToken: 'key', refreshToken: 'refresh', expiresAt: 86_401_000 }
   assert.deepEqual(parseGatewayToken(token), token)
   assert.equal(parseGatewayToken({ ...token, expiresAt: 'soon' }), undefined)
   assert.equal(parseGatewayToken(undefined), undefined)
