@@ -9,7 +9,14 @@ import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
 import { movedLines, pairMoves, type Move } from './moves.ts'
-import { collapseControl, readCommitRange, readComparison, readPage, type ChangedFile } from './reader.ts'
+import {
+  collapseControl,
+  readCommitRange,
+  readComparison,
+  readPage,
+  readPageCopy,
+  type ChangedFile,
+} from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
 import {
@@ -33,6 +40,8 @@ const messages = {
   virtualized: "PR review: this pull request is too large to group. GitHub's default view is shown.",
 }
 
+type Commits = { comparison: Comparison | undefined; range: CommitRange | undefined }
+
 type PageState = {
   pathname: string
   enteredAt: number
@@ -49,6 +58,8 @@ type PageState = {
   moves: Move[]
   changes: Map<string, ChangeItem[]>
   lineKinds: Map<string, LineKinds>
+  commitsRequested: boolean
+  commits: Commits
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -67,6 +78,8 @@ const newPageState = (pathname: string): PageState => ({
   moves: [],
   changes: new Map(),
   lineKinds: new Map(),
+  commitsRequested: false,
+  commits: { comparison: undefined, range: undefined },
 })
 
 const documentPathname = location.pathname
@@ -263,6 +276,17 @@ const arrangePage = (
   )
 }
 
+const readCommits = (root: Document): Commits => ({ comparison: readComparison(root), range: readCommitRange(root) })
+
+const requestCommits = (page: PageState) => {
+  if (page.commitsRequested) return
+  page.commitsRequested = true
+  void readPageCopy(location.href).then((copy) => {
+    page.commits = readCommits(copy)
+    if (page === state.page) schedule()
+  })
+}
+
 const noteNavigation = () => {
   if (location.pathname !== documentPathname) state.navigatedInPage = true
 }
@@ -279,6 +303,7 @@ const update = async () => {
     removeBanner()
     return
   }
+  if (state.navigatedInPage) requestCommits(state.page)
   const readPathname = location.pathname
   const [page, choices, settings, hunkLabels, treeByCategory] = await Promise.all([
     readPage(document),
@@ -290,8 +315,7 @@ const update = async () => {
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
-    const comparison = state.navigatedInPage ? undefined : readComparison(document)
-    const range = state.navigatedInPage ? undefined : readCommitRange(document)
+    const { comparison, range } = state.navigatedInPage ? state.page.commits : readCommits(document)
     arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range })
     return
   }

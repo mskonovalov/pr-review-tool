@@ -136,6 +136,9 @@ export const readDiffRows = (block: Element): PageDiffRow[] => {
   return readable ? [...table.rows].map(readDiffRow) : []
 }
 
+export const readPageCopy = async (url: string) =>
+  new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html')
+
 export const readComparison = (root: Document): Comparison | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseComparison(readJson(data))

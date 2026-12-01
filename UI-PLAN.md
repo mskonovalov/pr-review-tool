@@ -82,7 +82,8 @@ In an unfolded file, diff rows whose changed lines are only imports are replaced
 - The same WebAssembly module marks each line of both versions of the file as import, comment, code or blank, from the file's syntax tree. It does so for TypeScript, JavaScript, Python, Go, Bash and Terraform.
 - The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table.
 - A row with a line number on one side only is a changed line. A row with a number on both sides is read in split view only, where the two texts can be compared; in another layout a file with such rows gets no bars.
-- A renamed file gets no list. After an in-page navigation no list is shown until the page is reloaded.
+- A renamed file gets no list.
+- After an in-page navigation, such as a click on the Files changed tab, the page's own data still describes the earlier page. The extension then fetches a copy of the current page once and reads the commits of the diff from that copy, so the lists and bars appear without a reload.
 
 ## Moved parts
 
