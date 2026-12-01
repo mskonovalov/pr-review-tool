@@ -41,9 +41,9 @@ Every changed file has:
 - **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted` and a renamed file as `file renamed`, both `skim`.
 - **priority** — `review` or `skim`. This alone decides folding.
 
-Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`).
+Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`). In a pull request about docs, `docs` defaults to `review` too: one whose title contains the word doc, docs, documentation or readme, or whose changed files are all docs.
 
-Labels come from one function, `labelsFor(files, stored) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
+Labels come from one function, `labelsFor(files, stored, title) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue, and `title` is the pull request's title. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
 
 Default path rules, in the default order (first match wins):
 

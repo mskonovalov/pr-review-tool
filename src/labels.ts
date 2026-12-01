@@ -185,13 +185,17 @@ export const groupFor = (path: string, rules: PathRules, order: readonly RuleGro
   return order.find((group) => matchesAny(path, rules[group])) ?? 'production'
 }
 
-const groupPriority = (group: Group): Priority => (group === 'production' || group === 'infra' ? 'review' : 'skim')
+const docsTitle = /\b(?:docs?|documentation|readme)\b/i
+
+const groupPriority = (group: Group, aboutDocs: boolean): Priority =>
+  group === 'production' || group === 'infra' || (group === 'docs' && aboutDocs) ? 'review' : 'skim'
 
 export const resolvePriority = (
   group: Group,
   description: Description | undefined,
   storedPriority: Priority | undefined,
-): Priority => storedPriority ?? description?.priority ?? groupPriority(group)
+  aboutDocs: boolean,
+): Priority => storedPriority ?? description?.priority ?? groupPriority(group, aboutDocs)
 
 export type Choice = { group?: Group; description?: string; priority?: Priority }
 
@@ -212,11 +216,16 @@ const statusLabels: Record<FileStatus, string | undefined> = {
 export const labelsFor = <F extends { path: string; status: FileStatus }>(
   files: F[],
   stored: StoredLabels,
-): (F & FileLabels)[] =>
-  files.map((file) => {
+  title: string,
+): (F & FileLabels)[] => {
+  const grouped = files.map((file) => {
     const choice = stored.choices[file.path]
-    const group = choice?.group ?? groupFor(file.path, stored.pathRules, stored.ruleOrder)
+    return { file, choice, group: choice?.group ?? groupFor(file.path, stored.pathRules, stored.ruleOrder) }
+  })
+  const aboutDocs = docsTitle.test(title) || grouped.every(({ group }) => group === 'docs')
+  return grouped.map(({ file, choice, group }) => {
     const label = choice?.description ?? statusLabels[file.status]
     const description = stored.catalogue.find((entry) => entry.label === label)
-    return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority) }
+    return { ...file, group, description, priority: resolvePriority(group, description, choice?.priority, aboutDocs) }
   })
+}

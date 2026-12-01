@@ -15,6 +15,7 @@ import {
   readComparison,
   readPage,
   readPageCopy,
+  readTitle,
   type ChangedFile,
 } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
@@ -225,7 +226,7 @@ const arrangePage = (
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
-  const files = labelsFor(changedFiles, { ...settings, choices })
+  const files = labelsFor(changedFiles, { ...settings, choices }, readTitle(document))
   setColors(settings.colors)
   const focus = state.page.focus ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)

@@ -85,7 +85,7 @@ test('stored choices override path rules, and a description sets the default pri
       'src/c.ts': { description: 'comments only', priority: 'review' },
       'README.md': { description: '' },
     },
-  })
+  }, '')
   assert.deepEqual(
     labels.map(({ path, group, description, priority }) => [path, group, description?.label, priority]),
     [
@@ -104,7 +104,7 @@ test('labels use the stored path rules and catalogue, not the defaults', () => {
     ruleOrder: defaultSettings.ruleOrder,
     catalogue: [{ label: 'logging', priority: 'skim' }],
     choices: { 'src/b.ts': { description: 'logging' } },
-  })
+  }, '')
   assert.deepEqual(
     labels.map(({ group, description, priority }) => [group, description?.label, priority]),
     [
@@ -116,7 +116,7 @@ test('labels use the stored path rules and catalogue, not the defaults', () => {
 
 test('a renamed file is described as renamed and skimmed, unless the reviewer chose otherwise', () => {
   const files = ['src/a.ts', 'src/b.ts'].map((path) => ({ path, status: 'renamed' as const }))
-  const labels = labelsFor(files, { ...defaultSettings, choices: { 'src/b.ts': { priority: 'review' } } })
+  const labels = labelsFor(files, { ...defaultSettings, choices: { 'src/b.ts': { priority: 'review' } } }, '')
   assert.deepEqual(
     labels.map(({ description, priority }) => [description?.label, priority]),
     [
@@ -131,7 +131,7 @@ test('a deleted file is described as deleted and skimmed, unless the reviewer ch
   const labels = labelsFor(files, {
     ...defaultSettings,
     choices: { 'src/b.ts': { description: 'behaviour change' }, 'src/c.ts': { priority: 'review' } },
-  })
+  }, '')
   assert.deepEqual(
     labels.map(({ description, priority }) => [description?.label, priority]),
     [
@@ -140,4 +140,16 @@ test('a deleted file is described as deleted and skimmed, unless the reviewer ch
       ['file deleted', 'review'],
     ],
   )
+})
+
+test('docs files are reviewed when the title mentions docs or every changed file is docs', () => {
+  const priorities = (paths: string[], title: string) => {
+    const files = paths.map((path): { path: string; status: 'modified' } => ({ path, status: 'modified' }))
+    return labelsFor(files, { ...defaultSettings, choices: {} }, title).map(({ priority }) => priority)
+  }
+  assert.deepEqual(priorities(['README.md', 'docs/guide.md'], 'Ask for a decision'), ['review', 'review'])
+  assert.deepEqual(priorities(['README.md', 'package.json'], 'Ask for a decision'), ['skim', 'skim'])
+  assert.deepEqual(priorities(['README.md', 'package.json'], 'docs: explain the decision'), ['review', 'skim'])
+  assert.deepEqual(priorities(['README.md', 'package.json'], 'Update the README'), ['review', 'skim'])
+  assert.deepEqual(priorities(['README.md', 'package.json'], 'Fix the Docker image'), ['skim', 'skim'])
 })

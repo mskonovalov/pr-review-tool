@@ -8,6 +8,10 @@ What the extension relies on, as observed on 30 November 2026 in a signed-in Chr
 - Signed out, `/changes` redirects to `/files`, which serves the older server-rendered page (`copilot-diff-entry`, `.js-file`). None of the selectors below match it, so the extension does nothing there. Automated checks therefore need a signed-in browser.
 - Moving from the Conversation tab to Files changed is an in-page navigation: the document and its globals survive, and the diff list is rendered afterwards.
 
+## Pull request title
+
+- The page's only `h1` sits inside `[data-component="PageHeader"]`. It holds the title in a `span` and, in a `.sr-only` `span`, " - #<number>" (seen on a private pull request on 1 December 2026).
+
 ## File container
 
 There are two layouts, picked by GitHub per pull request.
