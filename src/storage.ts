@@ -1,10 +1,13 @@
 import { choicesKeyPrefix, defaultSettings, parsePullRequestChoices, parseSettings, type Choices, type Settings } from './choices.ts'
+import { parseGatewayConfig, parseGatewayToken, type GatewayConfig, type GatewayToken } from './gateway.ts'
 import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from './hunks.ts'
 import type { Choice } from './labels.ts'
 
 const settingsKey = 'settings'
 const hunkLabelsKey = 'hunkLabels'
 const treeByCategoryKey = 'treeByCategory'
+const gatewayKey = 'gateway'
+const gatewayTokenKey = 'gatewayToken'
 
 const choicesKey = (pullRequest: string) => `${choicesKeyPrefix}${pullRequest}`
 
@@ -59,6 +62,18 @@ export const loadTreeByCategory = async () =>
   (await chrome.storage.local.get(treeByCategoryKey))[treeByCategoryKey] === true
 
 export const saveTreeByCategory = (byCategory: boolean) => chrome.storage.local.set({ [treeByCategoryKey]: byCategory })
+
+export const loadGateway = async (): Promise<GatewayConfig | undefined> =>
+  parseGatewayConfig((await chrome.storage.local.get(gatewayKey))[gatewayKey])
+
+export const saveGateway = (config: GatewayConfig) => chrome.storage.local.set({ [gatewayKey]: config })
+
+export const loadGatewayToken = async (): Promise<GatewayToken | undefined> =>
+  parseGatewayToken((await chrome.storage.local.get(gatewayTokenKey))[gatewayTokenKey])
+
+export const saveGatewayToken = (token: GatewayToken) => chrome.storage.local.set({ [gatewayTokenKey]: token })
+
+export const clearGatewayToken = () => chrome.storage.local.remove(gatewayTokenKey)
 
 export const onStoredChange = (listener: () => void) => {
   chrome.storage.onChanged.addListener((_changes, area) => {

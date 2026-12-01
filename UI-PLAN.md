@@ -117,6 +117,14 @@ One value per PR, chosen in the toolbar: `feature/fix`, `refactor`, `docs`, `tes
 
 Invariant in every focus: a production or infra file with priority `review` is never folded by the extension.
 
+## AI Gateway sign-in
+
+- The options page has an "AI Gateway" section with the Okta issuer and client ID of the gateway's sign-in. The reviewer types them in; they are stored in the browser and are not part of the repository.
+- "Sign in" runs OAuth's device sign-in (RFC 8628) against that issuer: the extension reads the issuer's metadata, starts a sign-in, opens the issuer's approval page in a new tab with the code filled in, shows the same code on the options page, and asks for the token every few seconds until the reviewer approves or the code expires.
+- The extension keeps the ID token and the refresh token in its local storage. The gateway takes the ID token as its bearer token. A token with less than five minutes left is renewed with the refresh token when the options page opens; if the issuer refuses the renewal, the sign-in is forgotten.
+- "Sign out" forgets the stored tokens. It does not revoke them at the issuer.
+- The extension asks for no host permission: Okta answers requests from an extension's origin with CORS headers (seen with curl on 1 December 2026 for the metadata, the device sign-in start and the token endpoint).
+
 ## Phases
 
 Each phase ends with the extension loadable in Chrome, its checks passing, and a commit on `main`.

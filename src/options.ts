@@ -7,14 +7,19 @@ import {
   readJson,
   type Settings,
 } from './choices.ts'
+import type { GatewayToken } from './gateway.ts'
 import { parseHunkLabels } from './hunks.ts'
 import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
+import { gatewayToken, signIn } from './signin.ts'
 import {
+  clearGatewayToken,
   clearHunkLabels,
   loadAllChoices,
+  loadGateway,
   loadHunkLabels,
   loadSettings,
   replaceAllChoices,
+  saveGateway,
   saveHunkLabels,
   saveSettings,
 } from './storage.ts'
@@ -205,6 +210,59 @@ hunkLabel.append('Load hunk labels (replaces them) ', hunkInput)
 const importLabel = document.createElement('label')
 importLabel.append('Import (replaces stored choices) ', importInput)
 
+const minTokenValidityMs = 5 * 60_000
+
+const gatewayStatus = document.createElement('p')
+
+const gatewayField = (name: string) => {
+  const input = document.createElement('input')
+  const label = document.createElement('label')
+  label.append(name, input)
+  return { input, label }
+}
+
+const issuerField = gatewayField('Okta issuer')
+const clientIdField = gatewayField('Okta client ID')
+
+const gatewayFields = document.createElement('div')
+gatewayFields.className = 'gateway'
+gatewayFields.append(issuerField.label, clientIdField.label)
+
+const showGatewayToken = (token: GatewayToken | undefined) => {
+  gatewayStatus.textContent =
+    token === undefined
+      ? 'Not signed in.'
+      : `Signed in. Token valid until ${new Date(token.expiresAt).toLocaleTimeString()}.`
+}
+
+const showGatewayFailure = (error: unknown) => {
+  gatewayStatus.textContent = `Not signed in: ${error instanceof Error ? error.message : String(error)}`
+}
+
+const signInToGateway = async () => {
+  const config = {
+    issuer: issuerField.input.value.trim().replace(/\/+$/, ''),
+    clientId: clientIdField.input.value.trim(),
+  }
+  if (config.issuer === '' || config.clientId === '') {
+    gatewayStatus.textContent = 'Not signed in: enter the Okta issuer and the client ID.'
+    return
+  }
+  await saveGateway(config)
+  showGatewayToken(
+    await signIn(config, (userCode) => {
+      gatewayStatus.textContent = `Approve the sign-in in the Okta tab. Its code is ${userCode}.`
+    }),
+  )
+}
+
+const fillGateway = async () => {
+  const config = await loadGateway()
+  issuerField.input.value = config?.issuer ?? ''
+  clientIdField.input.value = config?.clientId ?? ''
+  showGatewayToken(config === undefined ? undefined : await gatewayToken(config, minTokenValidityMs))
+}
+
 const title = document.createElement('h1')
 title.textContent = 'PR review'
 
@@ -244,8 +302,23 @@ document.body.append(
       void clearHunkLabels().then(showHunkLabels)
     }),
   ),
+  section(
+    'AI Gateway',
+    'Sign in through Okta to call the AI Gateway. Sign in opens Okta in a new tab; the sign-in is kept in this browser and renewed without asking again.',
+    gatewayFields,
+    button('Sign in', () => {
+      signInToGateway().catch(showGatewayFailure)
+    }),
+    button('Sign out', () => {
+      void clearGatewayToken().then(() => {
+        showGatewayToken(undefined)
+      })
+    }),
+    gatewayStatus,
+  ),
   status,
 )
 
 void loadSettings().then(fill)
+fillGateway().catch(showGatewayFailure)
 void showHunkLabels()
