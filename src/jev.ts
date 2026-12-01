@@ -13,12 +13,17 @@ const maxDescriptionLength = 4_000
 // Jev reads at most 32,000 tokens of state and question together.
 const maxStateLength = 40_000
 
+// Asked what the change does, Jev is split when a refactor's description mentions a change in behaviour; asked what the author calls it, it is not.
+const goalInstructions =
+  'What kind of change does the author say this pull request is? Go by the title first, then the description, then the changed files.'
+
 const goalCriteria: Record<Focus, string> = {
   'feature/fix':
-    'Adds or changes what the product or its infrastructure does: a new feature, a behaviour change or a bug fix.',
-  refactor: 'Restructures code without changing what it does: moving, renaming, extracting or rewiring.',
-  docs: 'Changes documentation, guides or comments; code is untouched or changed only incidentally.',
-  tests: 'Adds or changes tests; the code under test is untouched or changed only incidentally.',
+    'The author presents it as a new feature, a behaviour change or a bug fix: the product or its infrastructure is meant to do something new or different.',
+  refactor:
+    'The author presents it as a refactor: code is moved, renamed, extracted or rewired, and any change in behaviour is a side effect, not the aim.',
+  docs: 'The author presents it as a change to documentation, guides or comments; code is untouched or changed only incidentally.',
+  tests: 'The author presents it as a change to tests; the code under test is untouched or changed only incidentally.',
 }
 
 const fileLines = (file: LabelledFile, changes: ChangeItem[]) => [
@@ -41,7 +46,7 @@ export const goalRequest = (
     .join('\n\n')
     .slice(0, maxStateLength),
   questions: {
-    goal: { type: 'choice', instructions: 'What is the main goal of this pull request?', criteria: goalCriteria },
+    goal: { type: 'choice', instructions: goalInstructions, criteria: goalCriteria },
   },
 })
 

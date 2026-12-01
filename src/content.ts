@@ -1,4 +1,4 @@
-import { removeBanner, showBanner } from './banner.ts'
+import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, type FileChanges } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
@@ -67,6 +67,7 @@ type PageState = {
   signedInRequested: boolean
   signedIn: boolean | undefined
   signInNote: string
+  signInDismissed: boolean
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
@@ -93,6 +94,7 @@ const newPageState = (pathname: string): PageState => ({
   signedInRequested: false,
   signedIn: undefined,
   signInNote: signInPrompt,
+  signInDismissed: false,
   goalRequested: false,
   goal: undefined,
   goalNote: '',
@@ -113,7 +115,7 @@ const schedule = () => {
   }, settleDelayMs)
 }
 
-const signInFromToolbar = async (page: PageState) => {
+const signInFromPrompt = async (page: PageState) => {
   page.signInNote = 'Finish the sign-in in the tab that opened.'
   schedule()
   try {
@@ -125,10 +127,17 @@ const signInFromToolbar = async (page: PageState) => {
   if (page === state.page) schedule()
 }
 
-const handlers = {
+const signInHandlers = {
   onSignIn: () => {
-    void signInFromToolbar(state.page)
+    void signInFromPrompt(state.page)
   },
+  onDismiss: () => {
+    state.page.signInDismissed = true
+    schedule()
+  },
+}
+
+const handlers = {
   onFocus: (focus: Focus) => {
     state.page.focus = focus
     schedule()
@@ -173,6 +182,7 @@ const clearEffects = () => {
   removeLineFolds()
   removeTreeView()
   removeToolbar()
+  removeSignInPrompt()
   colorStyle.remove()
 }
 
@@ -333,8 +343,7 @@ const arrangePage = (
     list,
     {
       focus,
-      note: state.page.signedIn === false ? state.page.signInNote : state.page.goalNote,
-      signInOffered: state.page.signedIn === false,
+      note: state.page.goalNote,
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {
@@ -344,6 +353,9 @@ const arrangePage = (
     },
     handlers,
   )
+  if (state.page.signedIn === false && !state.page.signInDismissed)
+    showSignInPrompt(state.page.signInNote, signInHandlers.onSignIn, signInHandlers.onDismiss)
+  else removeSignInPrompt()
 }
 
 const readCommits = (root: Document): Commits => ({ comparison: readComparison(root), range: readCommitRange(root) })
