@@ -288,7 +288,7 @@ document.body.append(
   ),
   section(
     'AI Gateway',
-    "Sign in opens the gateway's sign-in page in a new tab. The sign-in is kept in this browser and renewed without asking again.",
+    "Sign in opens the gateway's sign-in page in a new tab. The key is kept in memory only, until the browser closes.",
     gatewayLabel,
     button('Sign in', () => {
       signInToGateway().catch(showGatewayFailure)

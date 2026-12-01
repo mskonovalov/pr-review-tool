@@ -71,11 +71,11 @@ export const loadGatewayUrl = async () => {
 export const saveGatewayUrl = (url: string) => chrome.storage.local.set({ [gatewayUrlKey]: url })
 
 export const loadGatewayToken = async (): Promise<GatewayToken | undefined> =>
-  parseGatewayToken((await chrome.storage.local.get(gatewayTokenKey))[gatewayTokenKey])
+  parseGatewayToken((await chrome.storage.session.get(gatewayTokenKey))[gatewayTokenKey])
 
-export const saveGatewayToken = (token: GatewayToken) => chrome.storage.local.set({ [gatewayTokenKey]: token })
+export const saveGatewayToken = (token: GatewayToken) => chrome.storage.session.set({ [gatewayTokenKey]: token })
 
-export const clearGatewayToken = () => chrome.storage.local.remove(gatewayTokenKey)
+export const clearGatewayToken = () => chrome.storage.session.remove(gatewayTokenKey)
 
 export const onStoredChange = (listener: () => void) => {
   chrome.storage.onChanged.addListener((_changes, area) => {

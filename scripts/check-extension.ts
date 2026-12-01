@@ -149,7 +149,7 @@ await options.getByText('No hunk labels loaded.').waitFor()
 await options.getByText('Not signed in.').waitFor()
 const storedKey = () =>
   options.evaluate(async () => {
-    const { gatewayToken } = await chrome.storage.local.get('gatewayToken')
+    const { gatewayToken } = await chrome.storage.session.get('gatewayToken')
     return JSON.stringify(gatewayToken)
   })
 const openTabs = context.pages().length
@@ -159,6 +159,8 @@ await options.getByText(/^Signed in\. Key valid until /).waitFor()
 assert.deepEqual(grants, ['authorization_code'])
 assert.equal(context.pages().length, openTabs, 'the sign-in tab was not closed')
 assert.match(await storedKey(), /"accessToken":"key-1"/)
+const onDisk = JSON.stringify(await options.evaluate(() => chrome.storage.local.get(null)))
+assert.doesNotMatch(onDisk, /key-1|refresh-1|"client"/)
 await options.reload()
 await options.getByText(/^Signed in\. Key valid until /).waitFor()
 assert.deepEqual(grants, ['authorization_code', 'refresh_token'])
@@ -167,7 +169,7 @@ assert.equal(await options.getByLabel('Gateway URL').inputValue(), gatewayUrl)
 await options.getByRole('button', { name: 'Sign out' }).click()
 await options.getByText('Not signed in.').waitFor()
 assert.deepEqual(revoked, ['refresh-2'])
-assert.deepEqual(await options.evaluate(() => chrome.storage.local.get('gatewayToken')), {})
+assert.deepEqual(await options.evaluate(() => chrome.storage.session.get('gatewayToken')), {})
 gateway.close()
 const semanticDiff = await options.evaluate(
   () =>
