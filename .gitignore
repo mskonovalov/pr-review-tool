@@ -2,4 +2,5 @@ node_modules/
 dist/
 sem-diff/out/
 PLAN.md
+gateway.local.json
 probe/

@@ -3,6 +3,7 @@ import {
   errorOf,
   parseDeviceSignIn,
   parseEndpoints,
+  parseGatewayConfig,
   parseTokenResponse,
   scope,
   type DeviceSignIn,
@@ -12,6 +13,9 @@ import {
 import { clearGatewayToken, loadGatewayToken, saveGatewayToken } from './storage.ts'
 
 const slowDownSeconds = 5
+
+export const loadGateway = async () =>
+  parseGatewayConfig(await (await fetch(chrome.runtime.getURL('gateway.json'))).json())
 
 const postForm = async (url: string, fields: Record<string, string>): Promise<unknown> =>
   (await fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(fields) })).json()

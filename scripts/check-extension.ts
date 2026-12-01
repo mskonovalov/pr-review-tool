@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { chromium } from 'playwright-core'
 import { deviceGrant } from '../src/gateway.ts'
 import type { WorkerResult } from '../src/semantic.ts'
 
-const extensionPath = resolve('dist')
 const pullRequestUrl = 'https://github.com/vitejs/vite/pull/24206/changes'
 const choices = { '/vitejs/vite/pull/24206': { 'packages/vite/src/node/plugins/asset.ts': { priority: 'skim' } } }
 
@@ -45,6 +45,9 @@ await new Promise<void>((listening) => identityProvider.listen(0, listening))
 const identityAddress = identityProvider.address()
 assert.ok(identityAddress !== null && typeof identityAddress === 'object')
 const issuer = `http://localhost:${String(identityAddress.port)}`
+const extensionPath = await mkdtemp(join(tmpdir(), 'pr-review-'))
+await cp('dist', extensionPath, { recursive: true })
+await writeFile(join(extensionPath, 'gateway.json'), JSON.stringify({ issuer, clientId: 'check' }))
 
 const context = await chromium.launchPersistentContext('', {
   channel: 'chromium',
@@ -128,8 +131,6 @@ await options.getByText('1 hunk labels for e16ca5a..d54aeb3.').waitFor()
 await options.getByRole('button', { name: 'Clear hunk labels' }).click()
 await options.getByText('No hunk labels loaded.').waitFor()
 await options.getByText('Not signed in.').waitFor()
-await options.getByLabel('Okta issuer').fill(`${issuer}/`)
-await options.getByLabel('Okta client ID').fill('check')
 const approval = context.waitForEvent('page')
 await options.getByRole('button', { name: 'Sign in' }).click()
 await options.getByText('Approve the sign-in in the Okta tab. Its code is ABCD-EFGH.').waitFor()
@@ -139,7 +140,6 @@ assert.deepEqual(grants, [deviceGrant, deviceGrant])
 await options.reload()
 await options.getByText(/^Signed in\. Token valid until /).waitFor()
 assert.deepEqual(grants, [deviceGrant, deviceGrant, 'refresh_token'])
-assert.equal(await options.getByLabel('Okta issuer').inputValue(), issuer)
 const storedToken = await options.evaluate(async () => {
   const { gatewayToken } = await chrome.storage.local.get('gatewayToken')
   return JSON.stringify(gatewayToken)
@@ -167,6 +167,7 @@ assert.match(semanticDiff.diff, /"changeType":"renamed"/)
 assert.deepEqual(semanticDiff.lineKinds, [{ path: 'a.ts', before: 'icx ', after: 'icx ' }])
 assert.equal(exceptions.length, 0)
 await context.close()
+await rm(extensionPath, { recursive: true })
 console.log(
   'extension loads, options save, choices import and export, hunk labels load and clear, sign-in, renewal and sign-out work against a local identity provider, the worker diffs a file: ok',
 )
