@@ -1,5 +1,5 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
-import { readChanges, type FileChanges } from './changes.ts'
+import { readChanges, readText, type FileChanges } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
@@ -15,11 +15,13 @@ import {
   type HunkRange,
 } from './hunks.ts'
 import {
+  generatedRequest,
   goalNote,
   goalRequest,
   hunkRequest,
   jevHunkLabel,
   jevPath,
+  parseGenerated,
   parseGoal,
   parseHunkAnswer,
   trustedFocus,
@@ -51,7 +53,14 @@ import {
   type ChangedFile,
 } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
-import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
+import {
+  describeChanges,
+  isParsed,
+  rawFilePath,
+  type ChangeItem,
+  type CommitRange,
+  type SemanticChange,
+} from './semantic.ts'
 import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
@@ -68,7 +77,7 @@ import { applyTreeView, removeTreeView } from './treeview.ts'
 const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
-const hunksAskedTogether = 8
+const jevAskedTogether = 8
 
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
@@ -80,6 +89,8 @@ const messages = {
 type Commits = { comparison: Comparison | undefined; range: CommitRange | undefined }
 
 type HunkQuestion = { key: string; path: string; range: HunkRange; body: string }
+
+type JevTask = () => Promise<void>
 
 type PageState = {
   pathname: string
@@ -106,8 +117,10 @@ type PageState = {
   goalNote: string
   hunksChecked: Set<string>
   hunksRequested: Set<string>
-  hunkQuestions: HunkQuestion[]
-  hunksAsked: number
+  jevTasks: JevTask[]
+  jevRunning: number
+  generatedRequested: Set<string>
+  generatedFiles: Set<string>
   foundHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
@@ -138,8 +151,10 @@ const newPageState = (pathname: string): PageState => ({
   goalNote: '',
   hunksChecked: new Set(),
   hunksRequested: new Set(),
-  hunkQuestions: [],
-  hunksAsked: 0,
+  jevTasks: [],
+  jevRunning: 0,
+  generatedRequested: new Set(),
+  generatedFiles: new Set(),
   foundHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
@@ -347,21 +362,49 @@ const askJevForHunk = async (page: PageState, { key, path, range, body }: HunkQu
   if (described !== undefined) page.foundHunkLabels.set(key, jevHunkLabel(path, range, described))
 }
 
-const askHunksInTurn = (page: PageState, catalogue: Description[]) => {
-  while (page.hunksAsked < hunksAskedTogether) {
-    const question = page.hunkQuestions.shift()
-    if (question === undefined) return
-    page.hunksAsked += 1
-    void askJevForHunk(page, question, catalogue)
-      // A hunk Jev could not describe stays shown.
+const runJevTasks = (page: PageState) => {
+  while (page.jevRunning < jevAskedTogether) {
+    const task = page.jevTasks.shift()
+    if (task === undefined) return
+    page.jevRunning += 1
+    void task()
+      // Without an answer the page stays as it is without Jev.
       .catch(() => undefined)
       .then(() => {
-        page.hunksAsked -= 1
-        askHunksInTurn(page, catalogue)
+        page.jevRunning -= 1
+        runJevTasks(page)
         if (page === state.page) schedule()
       })
   }
 }
+
+const askJevWhetherGenerated = async (page: PageState, pullRequest: string, range: CommitRange, file: PageFile) => {
+  const commit = file.status === 'removed' ? range.before : range.after
+  const content = await readText(rawFilePath(pullRequest, commit, file.path))
+  if (content === undefined) return
+  const body = JSON.stringify(generatedRequest(file.path, content))
+  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  if (parseGenerated(readJson(answer.body))) page.generatedFiles.add(file.path)
+}
+
+const requestGenerated = (
+  pullRequest: string,
+  range: CommitRange,
+  files: PageFile[],
+  choices: Record<string, Choice>,
+) => {
+  const page = state.page
+  files
+    .filter((file) => file.status !== 'renamed' && file.group !== 'generated' && choices[file.path]?.group === undefined)
+    .filter((file) => !page.generatedRequested.has(file.path))
+    .forEach((file) => {
+      page.generatedRequested.add(file.path)
+      page.jevTasks.push(() => askJevWhetherGenerated(page, pullRequest, range, file))
+    })
+  runJevTasks(page)
+}
+
+const generatedChoice = (choice: Choice | undefined): Choice => ({ group: 'generated', ...choice })
 
 const describeHunks = (files: PageFile[], catalogue: Description[]) => {
   const page = state.page
@@ -387,10 +430,13 @@ const describeHunks = (files: PageFile[], catalogue: Description[]) => {
           formatHunkRows(readHunkRows(hunk)),
           catalogue,
         )
-        page.hunkQuestions.push({ key, path: file.path, range: hunk.range, body: JSON.stringify(request) })
+        const question = { key, path: file.path, range: hunk.range, body: JSON.stringify(request) }
+        page.jevTasks.push(() =>
+          page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForHunk(page, question, catalogue),
+        )
       })
     })
-  askHunksInTurn(page, catalogue)
+  runJevTasks(page)
 }
 
 const arrangePage = (
@@ -398,7 +444,15 @@ const arrangePage = (
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
-  const files = labelsFor(changedFiles, { ...settings, choices }, readTitle(document), state.page.goal)
+  const generated = Object.fromEntries(
+    [...state.page.generatedFiles].map((path) => [path, generatedChoice(choices[path])]),
+  )
+  const files = labelsFor(
+    changedFiles,
+    { ...settings, choices: { ...choices, ...generated } },
+    readTitle(document),
+    state.page.goal,
+  )
   setColors(settings.colors)
   const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
@@ -410,6 +464,7 @@ const arrangePage = (
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   requestSignedIn()
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
+  if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
   if (state.page.showAll) removeLayout()
   else
     applyLayout(

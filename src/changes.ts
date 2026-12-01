@@ -12,7 +12,7 @@ import {
 
 export type FileChanges = { changes: Map<string, SemanticChange[]>; lineKinds: Map<string, LineKinds> }
 
-const readText = async (url: string) => {
+export const readText = async (url: string) => {
   const response = await fetch(url)
   return response.ok ? response.text() : undefined
 }
