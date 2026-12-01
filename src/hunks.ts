@@ -1,5 +1,5 @@
 import { isRecord } from './choices.ts'
-import { priorities, type Priority } from './labels.ts'
+import { movedCodeLabel, priorities, type Priority } from './labels.ts'
 import { hunkHeaderPattern } from './selectors.ts'
 
 export type HunkRange = { oldStart: number; oldLength: number; newStart: number; newLength: number }
@@ -93,6 +93,30 @@ export const parseComparison = (value: unknown): Comparison | undefined => {
   const { baseOid, headOid } = fullDiff
   return typeof baseOid === 'string' && typeof headOid === 'string' ? { base: baseOid, head: headOid } : undefined
 }
+
+const changedLines = (lines: (string | undefined)[]) =>
+  lines.flatMap((line) => (line === undefined ? [] : [line.slice(1).trim()])).filter((line) => line !== '')
+
+// Rows with a line on one side only: a line changed in place, such as one indented differently, pairs both sides in a row.
+export const isMoveWithinHunk = (rows: HunkRow[]) => {
+  const changed = rows.filter(isChangedRow)
+  const removed = changedLines(changed.map(({ left }) => left))
+  const added = changedLines(changed.map(({ right }) => right))
+  return (
+    removed.length > 0 &&
+    removed.length === added.length &&
+    removed.every((line, index) => line === added[index]) &&
+    changed.every(({ left, right }) => left === undefined || right === undefined)
+  )
+}
+
+export const movedHunkLabel = (path: string, range: HunkRange, priority: Priority): HunkLabel => ({
+  path,
+  range,
+  description: movedCodeLabel,
+  priority,
+  reason: 'the same lines, moved within this hunk',
+})
 
 export const skimLabelFor = (labels: HunkLabels, comparison: Comparison, path: string, range: HunkRange) =>
   labels.base === comparison.base && labels.head === comparison.head

@@ -1,7 +1,7 @@
 import { isRecord } from './choices.ts'
 import { focuses, type Focus, type LabelledFile } from './focus.ts'
 import type { HunkLabel, HunkRange } from './hunks.ts'
-import { groupName, statusLabels, type Description } from './labels.ts'
+import { groupName, movedCodeLabel, statusLabels, type Description } from './labels.ts'
 import type { ChangeItem } from './semantic.ts'
 
 export type Goal = { focus: Focus; confidence: number }
@@ -78,7 +78,6 @@ const definitions: Record<string, string> = {
     'A thin class or function that only forwards a call or picks and reshapes fields from another result, with at most a trivial failure check.',
   wiring: 'Dependency injection, module or plugin registration, constructor parameters or exports only.',
   'type declarations': 'Types, interfaces, fields or enums only.',
-  'moved code': 'Code moved from or to another place with little or no change.',
   'rename or signature':
     'Identifiers renamed or a signature changed with its call sites updated; behaviour unchanged.',
   'dead code removal': 'Code deleted and not replaced.',
@@ -90,8 +89,9 @@ const definitions: Record<string, string> = {
   'mechanical test update': 'Tests updated mechanically for renames, moved code or changed fixtures.',
 }
 
+// Jev sees one hunk, so it can only guess that deleted lines went elsewhere; a move is found by matching lines instead.
 const hunkChoices = (catalogue: Description[]) =>
-  catalogue.filter(({ label }) => !Object.values(statusLabels).includes(label))
+  catalogue.filter(({ label }) => label !== movedCodeLabel && !Object.values(statusLabels).includes(label))
 
 export const hunkRequest = (
   title: string,
@@ -131,7 +131,7 @@ export const parseHunkAnswer = (value: unknown, catalogue: Description[]): HunkA
   return description === undefined ? undefined : { description, skim }
 }
 
-// Jev is often split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
+// Jev can be split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
 export const jevHunkLabel = (path: string, range: HunkRange, { description, skim }: HunkAnswer): HunkLabel => ({
   path,
   range,

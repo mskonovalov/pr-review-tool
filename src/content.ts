@@ -6,6 +6,8 @@ import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
   formatHunkRows,
+  isMoveWithinHunk,
+  movedHunkLabel,
   skimLabelFor,
   type Comparison,
   type HunkLabel,
@@ -26,6 +28,7 @@ import {
   colorRules,
   groups,
   labelsFor,
+  movedCodeLabel,
   type Choice,
   type ChosenColors,
   type Description,
@@ -101,10 +104,11 @@ type PageState = {
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
+  hunksChecked: Set<string>
   hunksRequested: Set<string>
   hunkQuestions: HunkQuestion[]
   hunksAsked: number
-  jevHunkLabels: Map<string, HunkLabel>
+  foundHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
 }
@@ -132,10 +136,11 @@ const newPageState = (pathname: string): PageState => ({
   goalRequested: false,
   goal: undefined,
   goalNote: '',
+  hunksChecked: new Set(),
   hunksRequested: new Set(),
   hunkQuestions: [],
   hunksAsked: 0,
-  jevHunkLabels: new Map(),
+  foundHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
 })
@@ -339,7 +344,7 @@ const hunkKey = (path: string, range: HunkRange) => `${path} ${formatHunkHeader(
 const askJevForHunk = async (page: PageState, { key, path, range, body }: HunkQuestion, catalogue: Description[]) => {
   const answer = await callGateway({ path: jevPath, method: 'POST', body })
   const described = parseHunkAnswer(readJson(answer.body), catalogue)
-  if (described !== undefined) page.jevHunkLabels.set(key, jevHunkLabel(path, range, described))
+  if (described !== undefined) page.foundHunkLabels.set(key, jevHunkLabel(path, range, described))
 }
 
 const askHunksInTurn = (page: PageState, catalogue: Description[]) => {
@@ -358,15 +363,21 @@ const askHunksInTurn = (page: PageState, catalogue: Description[]) => {
   }
 }
 
-const requestHunkLabels = (files: PageFile[], catalogue: Description[]) => {
+const describeHunks = (files: PageFile[], catalogue: Description[]) => {
   const page = state.page
   const title = readTitle(document)
+  const movedPriority = catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim'
   files
     .filter((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
     .forEach((file) => {
       readHunks(file.block).forEach((hunk) => {
         const key = hunkKey(file.path, hunk.range)
-        if (page.hunksRequested.has(key)) return
+        if (!page.hunksChecked.has(key)) {
+          page.hunksChecked.add(key)
+          if (isMoveWithinHunk(readHunkRows(hunk)))
+            page.foundHunkLabels.set(key, movedHunkLabel(file.path, hunk.range, movedPriority))
+        }
+        if (page.signedIn !== true || page.foundHunkLabels.has(key) || page.hunksRequested.has(key)) return
         page.hunksRequested.add(key)
         const request = hunkRequest(
           title,
@@ -413,13 +424,13 @@ const arrangePage = (
       },
     )
   const unfolded = files.filter((file) => !isFolded(file))
-  if (state.page.signedIn === true && !state.page.showAll) requestHunkLabels(unfolded, settings.catalogue)
+  if (!state.page.showAll) describeHunks(unfolded, settings.catalogue)
   const skimLabel = (path: string, range: HunkRange) => {
     const loaded =
       hunkLabels === undefined || comparison === undefined
         ? undefined
         : skimLabelFor(hunkLabels, comparison, path, range)
-    const described = state.page.jevHunkLabels.get(hunkKey(path, range))
+    const described = state.page.foundHunkLabels.get(hunkKey(path, range))
     return loaded ?? (described?.priority === 'skim' ? described : undefined)
   }
   if (state.page.showAll) removeHunkFolds()

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   formatHunkRows,
+  isMoveWithinHunk,
   parseComparison,
   parseHunkHeader,
   parseHunkLabels,
@@ -88,4 +89,23 @@ test('the rows of a hunk read as a diff, each run of changes listing removed lin
     formatHunkRows(rows),
     [' const a = 1', '-const b = 2', '-const c = 4', '+const b = 3', '+const c = 5', '+const d = 6', ' ', '-const e = 7'].join('\n'),
   )
+})
+
+test('a hunk whose removed lines come back as added lines elsewhere in it, whatever their indentation, is a move', () => {
+  const kept = { left: 'if (watch) {', right: 'if (watch) {' }
+  const moved = [
+    { left: '-const dirs = resolve(', right: undefined },
+    { left: '-  root,', right: undefined },
+    { left: '-)', right: undefined },
+    { left: '-', right: undefined },
+    kept,
+    { left: undefined, right: '+  const dirs = resolve(' },
+    { left: undefined, right: '+    root,' },
+    { left: undefined, right: '+  )' },
+  ]
+  assert.equal(isMoveWithinHunk(moved), true)
+  assert.equal(isMoveWithinHunk([...moved, { left: undefined, right: '+  log(dirs)' }]), false)
+  assert.equal(isMoveWithinHunk(moved.slice(0, 5)), false)
+  assert.equal(isMoveWithinHunk([{ left: '-const a = 1', right: '+  const a = 1' }]), false)
+  assert.equal(isMoveWithinHunk([kept]), false)
 })

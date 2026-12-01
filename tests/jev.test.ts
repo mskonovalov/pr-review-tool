@@ -106,6 +106,7 @@ test('Jev is asked to describe a hunk with the title, the file, its changes and 
   const { criteria } = request.questions.description
   assert.equal(criteria.imports, 'Only import statements added, removed or reordered.')
   assert.equal(criteria.logging, 'logging')
+  assert.equal('moved code' in criteria, false)
   assert.equal('file deleted' in criteria, false)
   assert.equal('file renamed' in criteria, false)
 })
@@ -114,18 +115,18 @@ test("a hunk is skimmed when Jev's descriptions that are skimmed reach 0.8 toget
   const split = {
     answers: {
       description: {
-        choice: 'moved code',
+        choice: 'rename or signature',
         confidence: 0.48,
-        probabilities: { 'moved code': 0.52, 'dead code removal': 0.47, 'behaviour change': 0.01 },
+        probabilities: { 'rename or signature': 0.52, wiring: 0.47, 'behaviour change': 0.01 },
       },
     },
   }
   const answer = parseHunkAnswer(split, catalogue)
-  assert.deepEqual(answer, { description: { label: 'moved code', priority: 'skim' }, skim: 0.99 })
+  assert.deepEqual(answer, { description: { label: 'rename or signature', priority: 'skim' }, skim: 0.99 })
   assert.deepEqual(jevHunkLabel('src/upload.ts', range, answer), {
     path: 'src/upload.ts',
     range,
-    description: 'moved code',
+    description: 'rename or signature',
     priority: 'skim',
     reason: 'Jev, skim 0.99',
   })
