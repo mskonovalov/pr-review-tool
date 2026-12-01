@@ -5,12 +5,43 @@ import { lineFolds, type DiffRow, type MovedLines } from '../src/linefolds.ts'
 const context = (left: number, right: number): DiffRow => ({ left, right, changed: false })
 const changed = (left: number | undefined, right: number | undefined): DiffRow => ({ left, right, changed: true })
 
+const hunkHeader: DiffRow = { left: undefined, right: undefined, changed: false }
+
 test('folds a run of rows that change only imports, with the blank lines that follow', () => {
-  const kinds = { before: 'iix', after: 'iii x' }
-  const rows = [context(1, 1), changed(2, 2), changed(undefined, 3), changed(undefined, 4), context(3, 5)]
+  const kinds = { before: 'iixx', after: 'iii xx' }
+  const rows = [context(1, 1), changed(2, 2), changed(undefined, 3), changed(undefined, 4), context(3, 5), changed(4, 6)]
   assert.deepEqual(lineFolds(rows, kinds), [
     { kind: 'imports', first: 1, rows: 3, range: { oldStart: 2, oldLength: 1, newStart: 2, newLength: 3 } },
   ])
+})
+
+test('folds the unchanged rows of a hunk whose changes are all folded, and of no other hunk', () => {
+  const kinds = { before: 'iixxxx', after: 'iiixxxx' }
+  const rows = [
+    hunkHeader,
+    context(1, 1),
+    changed(2, 2),
+    changed(undefined, 3),
+    context(3, 4),
+    hunkHeader,
+    context(5, 6),
+    changed(6, 7),
+  ]
+  assert.deepEqual(lineFolds(rows, kinds), [
+    { kind: 'imports', first: 1, rows: 4, range: { oldStart: 1, oldLength: 3, newStart: 1, newLength: 4 } },
+  ])
+})
+
+test('splits the unchanged rows of a hunk between its folds', () => {
+  const kinds = { before: 'xixcx', after: 'xixcx' }
+  const rows = [context(1, 1), changed(2, 2), context(3, 3), changed(4, 4), context(5, 5)]
+  assert.deepEqual(
+    lineFolds(rows, kinds).map(({ kind, first, rows: size }) => ({ kind, first, size })),
+    [
+      { kind: 'imports', first: 0, size: 3 },
+      { kind: 'comments', first: 3, size: 2 },
+    ],
+  )
 })
 
 test('folds a comment change that sits between code changes, on both sides', () => {
@@ -27,8 +58,15 @@ test('keeps a row that pairs a comment with code, and rows that are unchanged', 
 })
 
 test('folds imports and comments apart, and never a run of blank lines alone', () => {
-  const kinds = { before: '', after: 'ic  x' }
-  const rows = [changed(undefined, 1), changed(undefined, 2), context(1, 3), changed(undefined, 4), context(2, 5)]
+  const kinds = { before: '', after: 'ic  xx' }
+  const rows = [
+    changed(undefined, 1),
+    changed(undefined, 2),
+    context(1, 3),
+    changed(undefined, 4),
+    context(2, 5),
+    changed(undefined, 6),
+  ]
   assert.deepEqual(
     lineFolds(rows, kinds).map(({ kind, first, rows: size }) => ({ kind, first, size })),
     [

@@ -43,7 +43,7 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
 }
 
 const foldsOf = (file: PageFile, kinds: LineKinds, moved: MovedLines[], expanded: Set<string>): Fold[] => {
-  const rows = readDiffRows(file.block)
+  const rows = readDiffRows(file.block).filter(({ row }) => !row.classList.contains(barClass))
   return lineFolds(rows, kinds, moved).flatMap(({ kind, first, rows: size, range }) => {
     const key = `${file.block.id} ${typeof kind === 'string' ? kind : 'moved'} ${formatHunkHeader(range)}`
     const row = rows[first]?.row

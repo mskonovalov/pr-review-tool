@@ -78,6 +78,7 @@ Under the header of each unfolded file whose diff GitHub has loaded, the extensi
 In an unfolded file, diff rows whose changed lines are only imports are replaced by a bar reading "… changed imports …", and rows whose changed lines are only comments by "… comment changed …". Clicking a bar shows the rows again.
 
 - A row is hidden only when every changed line on it, old and new, is an import or a comment, so a comment edited inside a code change is hidden while the code around it stays. Changed blank lines that follow such rows are hidden with them.
+- When every changed line of a hunk is hidden behind such bars, or behind the bars of moved parts, the hunk's unchanged lines are hidden with them, so the hunk shows only its header and the bars. A hunk with any other change keeps its unchanged lines.
 - The same WebAssembly module marks each line of both versions of the file as import, comment, code or blank, from the file's syntax tree. It does so for TypeScript, JavaScript, Python, Go, Bash and Terraform.
 - The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table.
 - A row with a line number on one side only is a changed line. A row with a number on both sides is read in split view only, where the two texts can be compared; in another layout a file with such rows gets no bars.
