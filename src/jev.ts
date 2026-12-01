@@ -86,6 +86,7 @@ const definitions: Record<string, string> = {
   'dead code removal': 'Code deleted and not replaced.',
   'comments only': 'Only comments or documentation text changed.',
   imports: 'Only import statements added, removed or reordered.',
+  'imports and comments': 'Only import statements and comments or documentation text changed; no other code.',
   'new dependency': 'A package added to a dependency manifest or lock file.',
   'dependency update': 'The version of an existing dependency changed in a manifest or lock file.',
   'tests for new behaviour': 'Tests added or changed to cover new or changed behaviour.',

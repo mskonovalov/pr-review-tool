@@ -158,6 +158,7 @@ export const catalogue: Description[] = [
   { label: renamedFileLabel, priority: 'skim' },
   { label: 'comments only', priority: 'skim' },
   { label: 'imports', priority: 'skim' },
+  { label: 'imports and comments', priority: 'skim' },
   { label: 'new dependency', priority: 'skim' },
   { label: 'dependency update', priority: 'skim' },
   { label: 'tests for new behaviour', priority: 'skim' },
