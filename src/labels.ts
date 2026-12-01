@@ -45,7 +45,7 @@ export type Description = { label: string; priority: Priority }
 
 export type FileLabels = { group: Group; description: Description | undefined; priority: Priority }
 
-export const ruleGroups = ['infra', 'e2e/integration tests', 'unit tests', 'docs', 'generated', 'tooling'] as const
+export const ruleGroups = ['generated', 'tooling', 'infra', 'e2e/integration tests', 'unit tests', 'docs'] as const
 
 export type PathRules = Record<(typeof ruleGroups)[number], string[]>
 
@@ -89,7 +89,8 @@ export const defaultPathRules: PathRules = {
     'MANIFEST.in', 'noxfile.py', 'go.mod', 'go.work', '.golangci.*', 'Cargo.toml', 'rustfmt.toml',
     '.rustfmt.toml', 'clippy.toml', 'deny.toml', 'Gemfile', '.rubocop*', 'pom.xml', 'build.gradle*',
     'settings.gradle*', 'gradle.properties', 'composer.json', 'phpcs.xml*', 'phpunit.xml*', '.tflint.hcl',
-    '*.yaml', '*.yml',
+    '.pre-commit-config.yaml', 'codecov.y*ml', '.codecov.y*ml', '.github/dependabot.y*ml', '.goreleaser.y*ml',
+    '.mergify.yml', 'buf*.yaml', 'mkdocs.yml',
   ],
   generated: [
     'package-lock.json',

@@ -50,13 +50,15 @@ Default path rules (first match wins):
 | Group | Rules |
 |---|---|
 | infra tests | test file pattern under an infra path |
+| generated | lockfiles, snapshots, generated code |
+| tooling | package manifests such as `package.json`, `pyproject.toml`, `go.mod`; config files of compilers, linters, formatters, bundlers, test runners, git hooks, editors and version managers, each by its own name, such as `tsconfig*.json`, `.eslintrc*`, `.prettierrc*`, `vite.config.*`; `Makefile` |
 | infra | `**/infrastructure/**`, `*.tf`, `Dockerfile*`, `docker-compose*`, `.buildkite/**`, `.github/workflows/**`, helm/k8s manifests |
 | e2e / integration tests | `**/e2e/**`, `**/integration/**`, `*.e2e-spec.*`, `*.integration.*` |
 | unit tests | `*.spec.*`, `*.test.*`, `__tests__/**`, `__mocks__/**` |
 | docs | `*.md`, `docs/**` |
-| generated | lockfiles, snapshots, generated code |
-| tooling | package manifests such as `package.json`, `pyproject.toml`, `go.mod`; config files of compilers, linters, formatters, bundlers, test runners, git hooks, editors and version managers, each by its own name, such as `tsconfig*.json`, `.eslintrc*`, `.prettierrc*`, `vite.config.*`; `Makefile`; `*.yaml`, `*.yml` |
 | production | everything else |
+
+Generated and tooling come before infra so that a lockfile or a `package.json` under an infra folder is not listed as infra. A YAML file is tooling only when a tool's own pattern names it; any other YAML file follows the remaining rules.
 
 The full default lists are `defaultPathRules` in `src/labels.ts`. The options page shows them, one pattern per line for each group, and stores what the reviewer changes; stored rules then replace the defaults until "Restore defaults" is pressed.
 

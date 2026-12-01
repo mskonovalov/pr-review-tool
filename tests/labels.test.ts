@@ -38,8 +38,9 @@ test('assigns each default group from its path rules', () => {
     [],
   )
   assert.equal(group('src/config/database.config.ts'), 'production')
-  assert.equal(group('config/app.yaml'), 'tooling')
+  assert.equal(group('config/app.yaml'), 'production')
   assert.equal(group('.eslintrc.yml'), 'tooling')
+  assert.equal(group('.pre-commit-config.yaml'), 'tooling')
   assert.equal(group('package-lock.json'), 'generated')
   assert.equal(group('packages/a/pnpm-lock.yaml'), 'generated')
   assert.equal(group('api/service.pb.go'), 'generated')
@@ -48,7 +49,11 @@ test('assigns each default group from its path rules', () => {
 
 test('first matching rule wins', () => {
   assert.equal(group('e2e/README.md'), 'e2e/integration tests')
-  assert.equal(group('src/__tests__/__snapshots__/a.test.ts.snap'), 'unit tests')
+  assert.equal(group('src/__tests__/__snapshots__/a.test.ts.snap'), 'generated')
+  assert.equal(group('infrastructure/package.json'), 'tooling')
+  assert.equal(group('infrastructure/yarn.lock'), 'generated')
+  assert.equal(group('infrastructure/lib/ecs.ts'), 'infra')
+  assert.equal(group('e2e/playwright.config.ts'), 'tooling')
 })
 
 test('priority prefers the stored choice, then the description, then the group', () => {
