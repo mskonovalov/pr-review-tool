@@ -1,9 +1,10 @@
 import { removeBanner, showBanner } from './banner.ts'
 import { readChanges, type FileChanges } from './changes.ts'
-import { pullRequestKey, type Settings } from './choices.ts'
+import { pullRequestKey, readJson, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import type { Comparison, HunkLabels } from './hunks.ts'
+import { goalNote, goalRequest, jevPath, parseGoal, trustedFocus } from './jev.ts'
 import { colorRules, groups, labelsFor, type Choice, type ChosenColors, type Group } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
@@ -13,6 +14,7 @@ import {
   collapseControl,
   readCommitRange,
   readComparison,
+  readDescription,
   readPage,
   readPageCopy,
   readTitle,
@@ -20,6 +22,7 @@ import {
 } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import { describeChanges, isParsed, type ChangeItem, type CommitRange, type SemanticChange } from './semantic.ts'
+import { callGateway } from './signin.ts'
 import {
   loadChoices,
   loadHunkLabels,
@@ -59,6 +62,9 @@ type PageState = {
   moves: Move[]
   changes: Map<string, ChangeItem[]>
   lineKinds: Map<string, LineKinds>
+  goalRequested: boolean
+  goal: Focus | undefined
+  goalNote: string
   commitsRequested: boolean
   commits: Commits
 }
@@ -79,6 +85,9 @@ const newPageState = (pathname: string): PageState => ({
   moves: [],
   changes: new Map(),
   lineKinds: new Map(),
+  goalRequested: false,
+  goal: undefined,
+  goalNote: '',
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
 })
@@ -221,14 +230,37 @@ const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile
   void readInTurn(page, pullRequest, range, wanted)
 }
 
+const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
+  try {
+    const description = readDescription(await readPageCopy(pullRequest))
+    const request = goalRequest(readTitle(document), description, files, page.changes)
+    const answer = await callGateway({ path: jevPath, method: 'POST', body: JSON.stringify(request) })
+    const goal = parseGoal(readJson(answer.body))
+    if (goal === undefined) throw new Error(`HTTP ${String(answer.status)}`)
+    page.goal = trustedFocus(goal)
+    page.goalNote = goalNote(goal)
+  } catch (error) {
+    page.goalNote = `Jev: ${error instanceof Error ? error.message : String(error)}`
+  }
+  if (page === state.page) schedule()
+}
+
+const requestGoal = (pullRequest: string, files: PageFile[]) => {
+  const page = state.page
+  const changesRead = files.every((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
+  if (page.goalRequested || !changesRead) return
+  page.goalRequested = true
+  void askJevForGoal(page, pullRequest, files)
+}
+
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
-  const files = labelsFor(changedFiles, { ...settings, choices }, readTitle(document))
+  const files = labelsFor(changedFiles, { ...settings, choices }, readTitle(document), state.page.goal)
   setColors(settings.colors)
-  const focus = state.page.focus ?? defaultFocus(files)
+  const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
   const collapsed = reconcileFolds(files, (file) => folds.has(file.block.id))
@@ -236,6 +268,7 @@ const arrangePage = (
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
+  if (range !== undefined) requestGoal(pullRequest, files)
   if (state.page.showAll) removeLayout()
   else
     applyLayout(
@@ -266,6 +299,7 @@ const arrangePage = (
     list,
     {
       focus,
+      note: state.page.goalNote,
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {

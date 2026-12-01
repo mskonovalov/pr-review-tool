@@ -18,7 +18,7 @@ In:
 - Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
 - A second view of the file panel that lists files by category.
 
-Out (later work, do not build): asking a model to categorise, learning from corrections beyond storing them, other browsers, a standalone app.
+Out (later work, do not build): asking a model about each hunk, learning from corrections beyond storing them, other browsers, a standalone app.
 
 GitHub keeps ownership of comments, suggestions, viewed marks and commit-range selection. The extension never clicks "Viewed" and never changes what GitHub stores.
 
@@ -41,9 +41,9 @@ Every changed file has:
 - **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted` and a renamed file as `file renamed`, both `skim`.
 - **priority** — `review` or `skim`. This alone decides folding.
 
-Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`). In a pull request about docs, `docs` defaults to `review` too: one whose title contains the word doc, docs, documentation or readme, or whose changed files are all docs.
+Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`). In a pull request about docs, `docs` defaults to `review` too: one whose goal, as Jev sees it, is docs (see "PR focus"), or whose changed files are all docs. Without an answer from Jev, the title decides in its place: it is about docs when it contains the word doc, docs, documentation or readme.
 
-Labels come from one function, `labelsFor(files, stored, title) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue, and `title` is the pull request's title. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
+Labels come from one function, `labelsFor(files, stored, title, goal) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue, `title` is the pull request's title and `goal` is Jev's answer, if any. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
 
 Default path rules, in the default order (first match wins):
 
@@ -109,7 +109,9 @@ An icon button at the end of GitHub's file filter row, above the tree, switches 
 
 One value per PR, chosen in the toolbar: `feature/fix`, `refactor`, `docs`, `tests`.
 
-- Default: `feature/fix` if any `production` or `infra` file has priority `review`; otherwise the group with the most changed lines.
+- Default: the goal Jev sees in the pull request. Once the semantic changes of every parsed file are read, the extension asks Jev once per page, through the gateway (`src/jev.ts`), to choose one of the four values. Jev is given the title, the description (read from the Conversation page, cut to 4,000 characters) and every changed file with its group, line counts and semantic changes, cut to 40,000 characters in all. The toolbar shows the answer next to the selector, for example "Jev: refactor 0.95".
+- An answer with confidence under 0.5 is shown as "Jev: unsure (docs 0.41)" and not used. A failed call is shown with its reason, for example "Jev: not signed in.", and is not repeated until the page is reloaded.
+- Without a usable answer the default is `feature/fix` if any `production` or `infra` file has priority `review`; otherwise the group with the most changed lines.
 - `feature/fix`: `review` files in production and infra first and expanded; then `skim` files in production/infra; e2e; unit tests; docs; generated.
 - `refactor`: files whose description is moved code, rename or signature, wiring or type declarations are promoted next to the `review` files and expanded.
 - `docs`: docs first and expanded.

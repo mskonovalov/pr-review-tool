@@ -153,3 +153,10 @@ test('docs files are reviewed when the title mentions docs or every changed file
   assert.deepEqual(priorities(['README.md', 'package.json'], 'Update the README'), ['review', 'skim'])
   assert.deepEqual(priorities(['README.md', 'package.json'], 'Fix the Docker image'), ['skim', 'skim'])
 })
+
+test("Jev's goal, when there is one, decides in place of the title whether docs files are reviewed", () => {
+  const files = ['README.md', 'package.json'].map((path): { path: string; status: 'modified' } => ({ path, status: 'modified' }))
+  const stored = { ...defaultSettings, choices: {} }
+  assert.deepEqual(labelsFor(files, stored, 'Fix the Docker image', 'docs').map(({ priority }) => priority), ['review', 'skim'])
+  assert.deepEqual(labelsFor(files, stored, 'Update the README', 'refactor').map(({ priority }) => priority), ['skim', 'skim'])
+})

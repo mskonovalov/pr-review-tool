@@ -138,6 +138,9 @@ export const readDiffRows = (block: Element): PageDiffRow[] => {
 
 export const readTitle = (root: Document) => root.querySelector(selectors.pullRequestTitle)?.textContent ?? ''
 
+export const readDescription = (root: Document) =>
+  root.querySelector(selectors.pullRequestDescription)?.textContent.trim() ?? ''
+
 export const readPageCopy = async (url: string) =>
   new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html')
 

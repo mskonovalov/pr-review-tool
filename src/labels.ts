@@ -1,3 +1,4 @@
+import type { Focus } from './focus.ts'
 import type { FileStatus } from './reader.ts'
 
 export const groups = [
@@ -217,12 +218,14 @@ export const labelsFor = <F extends { path: string; status: FileStatus }>(
   files: F[],
   stored: StoredLabels,
   title: string,
+  goal?: Focus,
 ): (F & FileLabels)[] => {
   const grouped = files.map((file) => {
     const choice = stored.choices[file.path]
     return { file, choice, group: choice?.group ?? groupFor(file.path, stored.pathRules, stored.ruleOrder) }
   })
-  const aboutDocs = docsTitle.test(title) || grouped.every(({ group }) => group === 'docs')
+  const docsGoal = goal === undefined ? docsTitle.test(title) : goal === 'docs'
+  const aboutDocs = docsGoal || grouped.every(({ group }) => group === 'docs')
   return grouped.map(({ file, choice, group }) => {
     const label = choice?.description ?? statusLabels[file.status]
     const description = stored.catalogue.find((entry) => entry.label === label)

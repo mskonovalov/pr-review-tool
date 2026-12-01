@@ -12,6 +12,11 @@ What the extension relies on, as observed on 30 November 2026 in a signed-in Chr
 
 - The page's only `h1` sits inside `[data-component="PageHeader"]`. It holds the title in a `span` and, in a `.sr-only` `span`, " - #<number>" (seen on a private pull request on 1 December 2026).
 
+## Pull request description
+
+- The Files changed page does not hold the description: its embedded data has the title only, and its `og:description` meta tag stops at 200 characters.
+- The Conversation page, `/<owner>/<repo>/pull/<n>`, has it as the `.markdown-body` inside `section[data-hpc]`, in the HTML the server sends (seen on vitejs/vite#20373 on 1 December 2026; that HTML held no other `.markdown-body`).
+
 ## File container
 
 There are two layouts, picked by GitHub per pull request.
