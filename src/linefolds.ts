@@ -6,7 +6,11 @@ export type DiffRow = { left: number | undefined; right: number | undefined; cha
 
 export type MovedLines = { side: keyof LineKinds; start: number; end: number; other: string }
 
-export type FoldKind = 'imports' | 'comments' | MovedLines
+export type DeletedBody = { side: 'before'; start: number; end: number; deleted: string }
+
+export type LinePart = MovedLines | DeletedBody
+
+export type FoldKind = 'imports' | 'comments' | LinePart
 
 export type LineFold = { kind: FoldKind; first: number; rows: number; range: HunkRange }
 
@@ -20,16 +24,16 @@ const linesOf = (row: DiffRow): Line[] => {
   return [...left, ...right]
 }
 
-const movedPart = (row: DiffRow, moved: MovedLines[]) => {
-  const parts = linesOf(row).map(({ side, number }) =>
-    moved.find((part) => part.side === side && number >= part.start && number <= part.end),
+const movedPart = (row: DiffRow, parts: LinePart[]) => {
+  const covering = linesOf(row).map(({ side, number }) =>
+    parts.find((part) => part.side === side && number >= part.start && number <= part.end),
   )
-  return parts.every((part) => part !== undefined) ? parts[0] : undefined
+  return covering.every((part) => part !== undefined) ? covering[0] : undefined
 }
 
-const rowKind = (row: DiffRow, kinds: LineKinds, moved: MovedLines[]): FoldKind | 'blank' | undefined => {
+const rowKind = (row: DiffRow, kinds: LineKinds, parts: LinePart[]): FoldKind | 'blank' | undefined => {
   if (!row.changed) return undefined
-  const part = movedPart(row, moved)
+  const part = movedPart(row, parts)
   if (part !== undefined) return part
   const lines = linesOf(row).map(({ side, number }) => kinds[side][number - 1])
   if (lines.some((line) => line === undefined || !Object.values(lineKinds).includes(line))) return undefined
@@ -39,10 +43,10 @@ const rowKind = (row: DiffRow, kinds: LineKinds, moved: MovedLines[]): FoldKind 
 
 type Group = { kind: FoldKind; first: number; rows: DiffRow[] }
 
-const groupRows = (rows: DiffRow[], kinds: LineKinds, moved: MovedLines[]) =>
+const groupRows = (rows: DiffRow[], kinds: LineKinds, parts: LinePart[]) =>
   rows.reduce<{ groups: Group[]; open: Group | undefined }>(
     ({ groups, open }, row, index) => {
-      const kind = rowKind(row, kinds, moved)
+      const kind = rowKind(row, kinds, parts)
       if (open !== undefined && (kind === open.kind || kind === 'blank')) {
         open.rows.push(row)
         return { groups, open }
@@ -62,10 +66,10 @@ const hunkOf = (rows: DiffRow[], index: number) => {
   return { start: before + 1, end: after === -1 ? rows.length : index + after }
 }
 
-const withUnchangedRows = (groups: Group[], rows: DiffRow[], kinds: LineKinds, moved: MovedLines[]): Group[] =>
+const withUnchangedRows = (groups: Group[], rows: DiffRow[], kinds: LineKinds, parts: LinePart[]): Group[] =>
   groups.map((group, position) => {
     const { start, end } = hunkOf(rows, group.first)
-    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowKind(row, kinds, moved) !== undefined)
+    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowKind(row, kinds, parts) !== undefined)
     if (!onlyFolded) return group
     const previous = groups[position - 1]
     const next = groups[position + 1]
@@ -76,8 +80,8 @@ const withUnchangedRows = (groups: Group[], rows: DiffRow[], kinds: LineKinds, m
 
 const numbers = (lines: (number | undefined)[]) => lines.flatMap((line) => (line === undefined ? [] : [line]))
 
-export const lineFolds = (rows: DiffRow[], kinds: LineKinds, moved: MovedLines[] = []): LineFold[] =>
-  withUnchangedRows(groupRows(rows, kinds, moved), rows, kinds, moved).map(({ kind, first, rows: group }) => {
+export const lineFolds = (rows: DiffRow[], kinds: LineKinds, parts: LinePart[] = []): LineFold[] =>
+  withUnchangedRows(groupRows(rows, kinds, parts), rows, kinds, parts).map(({ kind, first, rows: group }) => {
     const lefts = numbers(group.map(({ left }) => left))
     const rights = numbers(group.map(({ right }) => right))
     return {

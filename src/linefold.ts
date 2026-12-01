@@ -1,6 +1,6 @@
 import { formatHunkHeader, type HunkRange } from './hunks.ts'
 import type { PageFile } from './layout.ts'
-import { lineFolds, type FoldKind, type LineKinds, type MovedLines } from './linefolds.ts'
+import { lineFolds, type FoldKind, type LineKinds, type LinePart } from './linefolds.ts'
 import { readDiffRows } from './reader.ts'
 import { hunkRowsSelector } from './selectors.ts'
 
@@ -16,7 +16,13 @@ const barTexts = {
 
 const barText = (kind: FoldKind) => {
   if (typeof kind === 'string') return barTexts[kind]
+  if ('deleted' in kind) return `… deleted body of ${kind.deleted} …`
   return kind.side === 'after' ? `… moved from ${kind.other}, unchanged …` : `… moved to ${kind.other} …`
+}
+
+const keyWord = (kind: FoldKind) => {
+  if (typeof kind === 'string') return kind
+  return 'deleted' in kind ? 'deleted' : 'moved'
 }
 
 type Fold = { blockId: string; key: string; first: Element; text: string; rows: number; range: HunkRange }
@@ -42,10 +48,10 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   fold.first.before(bar)
 }
 
-const foldsOf = (file: PageFile, kinds: LineKinds, moved: MovedLines[], expanded: Set<string>): Fold[] => {
+const foldsOf = (file: PageFile, kinds: LineKinds, parts: LinePart[], expanded: Set<string>): Fold[] => {
   const rows = readDiffRows(file.block).filter(({ row }) => !row.classList.contains(barClass))
-  return lineFolds(rows, kinds, moved).flatMap(({ kind, first, rows: size, range }) => {
-    const key = `${file.block.id} ${typeof kind === 'string' ? kind : 'moved'} ${formatHunkHeader(range)}`
+  return lineFolds(rows, kinds, parts).flatMap(({ kind, first, rows: size, range }) => {
+    const key = `${file.block.id} ${keyWord(kind)} ${formatHunkHeader(range)}`
     const row = rows[first]?.row
     return row === undefined || expanded.has(key)
       ? []
@@ -56,13 +62,13 @@ const foldsOf = (file: PageFile, kinds: LineKinds, moved: MovedLines[], expanded
 export const applyLineFolds = (
   files: PageFile[],
   kindsOf: (file: PageFile) => LineKinds | undefined,
-  movedOf: (file: PageFile) => MovedLines[],
+  partsOf: (file: PageFile) => LinePart[],
   expanded: Set<string>,
   onExpand: (key: string) => void,
 ) => {
   const folds = files.flatMap((file) => {
     const kinds = kindsOf(file)
-    return kinds === undefined ? [] : foldsOf(file, kinds, movedOf(file), expanded)
+    return kinds === undefined ? [] : foldsOf(file, kinds, partsOf(file), expanded)
   })
   const firstRows = new Map(folds.map(({ key, first }) => [key, first]))
   document.querySelectorAll(`tr.${barClass}`).forEach((bar) => {

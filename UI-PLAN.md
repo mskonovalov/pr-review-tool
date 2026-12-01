@@ -95,6 +95,12 @@ The semantic diff matches parts within one file, so a part moved to another file
 - In both files' lists the pair shows as `⇄ name (to file)` and `⇄ name (from file)` in place of the `−` and `+` entries; hovering shows the full path and whether it was edited.
 - The rows of a part moved unchanged are hidden behind a bar: "… moved from path, unchanged …" in the file it went to and "… moved to path …" in the file it left. A row is hidden only when every line on it belongs to a moved part. An edited part keeps its rows.
 
+## Deleted parts
+
+- When the semantic diff reports a whole part deleted (a function, method or class), the lines between its signature and its closing line are hidden behind a bar "… deleted body of <name> …"; the signature and the closing line stay shown. The signature ends at the part's first line that ends with `{` or `:`. A part without a closing line of brackets, as in Python, is hidden to its end.
+- A body of fewer than two lines is not hidden, nor is a part that moved unchanged to another file, which is hidden whole as a moved part.
+- A hunk that holds such a body is not folded whole, whatever its hunk label says.
+
 ## File panel by category
 
 An icon button at the end of GitHub's file filter row, above the tree, switches the panel between the tree and a list of files by group. The choice is stored once for the browser and applies to every pull request.

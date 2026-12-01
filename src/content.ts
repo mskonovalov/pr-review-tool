@@ -37,7 +37,7 @@ import {
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import type { LineKinds } from './linefolds.ts'
-import { movedLines, pairMoves, type Move } from './moves.ts'
+import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
 import {
   collapseControl,
   readCommitRange,
@@ -425,7 +425,13 @@ const arrangePage = (
     )
   const unfolded = files.filter((file) => !isFolded(file))
   if (!state.page.showAll) describeHunks(unfolded, settings.catalogue)
+  const bodiesOf = (path: string) => deletedBodies(state.page.semanticChanges.get(path) ?? [], state.page.moves)
   const skimLabel = (path: string, range: HunkRange) => {
+    // Such a hunk already shows only the signature and the closing line of what was deleted.
+    const holdsBody = bodiesOf(path).some(
+      ({ start, end }) => start >= range.oldStart && end < range.oldStart + range.oldLength,
+    )
+    if (holdsBody) return undefined
     const loaded =
       hunkLabels === undefined || comparison === undefined
         ? undefined
@@ -440,7 +446,7 @@ const arrangePage = (
     applyLineFolds(
       files.filter((file) => !isFolded(file)),
       (file) => state.page.lineKinds.get(file.path),
-      (file) => movedLines(state.page.moves, file.path),
+      (file) => [...movedLines(state.page.moves, file.path), ...bodiesOf(file.path)],
       state.page.expandedHunks,
       expandHunk,
     )

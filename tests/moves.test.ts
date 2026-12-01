@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { movedLines, pairMoves } from '../src/moves.ts'
+import { deletedBodies, movedLines, pairMoves } from '../src/moves.ts'
 import type { ChangeType, SemanticChange } from '../src/semantic.ts'
 
 const part = (path: string, changeType: ChangeType, name: string, content: string): SemanticChange => ({
@@ -71,4 +71,23 @@ test('gives the lines of an unchanged move on each side, and none for an edited 
     { side: 'after', start: 40, end: 43, other: 'src/a.ts' },
   ])
   assert.deepEqual(movedLines([{ from, to, edited: true }], 'src/b.ts'), [])
+})
+
+test('the body of a deleted part is the lines between its signature and its closing line', () => {
+  const deleted = part('src/a.ts', 'deleted', 'send', body)
+  assert.deepEqual(deletedBodies([deleted], []), [{ side: 'before', start: 11, end: 12, deleted: 'send' }])
+  const manyParameters = { ...deleted, endLine: 15, content: 'function send(\n  first,\n) {\n  take()\n  post()\n}\n' }
+  assert.deepEqual(deletedBodies([manyParameters], []), [{ side: 'before', start: 13, end: 14, deleted: 'send' }])
+  const python = { ...deleted, endLine: 12, content: 'def send():\n    take()\n    post()' }
+  assert.deepEqual(deletedBodies([python], []), [{ side: 'before', start: 11, end: 12, deleted: 'send' }])
+})
+
+test('a part has no body to fold when it is short, moved unchanged, not deleted, or not the lines it claims', () => {
+  const deleted = part('src/a.ts', 'deleted', 'send', body)
+  const to = part('src/b.ts', 'added', 'send', body)
+  assert.deepEqual(deletedBodies([{ ...deleted, endLine: 12, content: 'const send = () => {\n  post()\n}' }], []), [])
+  assert.deepEqual(deletedBodies([deleted, to], [{ from: deleted, to, edited: false }]), [])
+  assert.equal(deletedBodies([deleted, to], [{ from: deleted, to, edited: true }]).length, 1)
+  assert.deepEqual(deletedBodies([to], []), [])
+  assert.deepEqual(deletedBodies([{ ...deleted, endLine: 20 }], []), [])
 })

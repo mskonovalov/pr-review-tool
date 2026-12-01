@@ -1,9 +1,10 @@
-import type { MovedLines } from './linefolds.ts'
+import type { DeletedBody, MovedLines } from './linefolds.ts'
 import { topLevel, unparsedChunk, type ChangeType, type SemanticChange } from './semantic.ts'
 
 export type Move = { from: SemanticChange; to: SemanticChange; edited: boolean }
 
 const sharedLinesNeeded = 0.5
+const minBodyLines = 2
 
 const namedParts = (changes: SemanticChange[], changeType: ChangeType) =>
   changes.filter(
@@ -63,3 +64,18 @@ export const movedLines = (moves: Move[], path: string): MovedLines[] =>
       const into: MovedLines = { side: 'after', start: to.startLine, end: to.endLine, other: from.path }
       return [...(from.path === path ? [out] : []), ...(to.path === path ? [into] : [])]
     })
+
+const bodyOf = (change: SemanticChange): DeletedBody[] => {
+  const lines = change.content.trimEnd().split('\n')
+  const opening = lines.findIndex((line) => /[{:]$/.test(line.trimEnd()))
+  const closing = /^[\s)}\];,]+$/.test(lines.at(-1) ?? '') ? lines.length - 1 : lines.length
+  const whole = lines.length === change.endLine - change.startLine + 1
+  return !whole || opening === -1 || closing - opening - 1 < minBodyLines
+    ? []
+    : [{ side: 'before', start: change.startLine + opening + 1, end: change.startLine + closing - 1, deleted: change.name }]
+}
+
+export const deletedBodies = (changes: SemanticChange[], moves: Move[]): DeletedBody[] =>
+  namedParts(changes, 'deleted')
+    .filter((change) => !moves.some(({ from, edited }) => from === change && !edited))
+    .flatMap(bodyOf)
