@@ -14,7 +14,7 @@ In:
 - Manual recategorisation, stored locally.
 - The mechanism for folding hunks inside a file, driven by labels supplied as data.
 - A list of what changed in each unfolded file, from a semantic diff that runs inside the extension.
-- Hiding diff rows that change only imports or only comments behind a bar.
+- Hiding runs of changed lines behind a bar, by the description Jev gives them.
 - Labelling parts moved between files, and hiding the ones moved unchanged behind a bar.
 - A second view of the file panel that lists files by category.
 
@@ -73,13 +73,12 @@ Under the header of each unfolded file whose diff GitHub has loaded, the extensi
 - The content script fetches both versions of the file from GitHub and sends them to the extension's background worker, which runs the diff. Nothing leaves the browser.
 - Every such file is read, the folded ones too, so that a part moved into or out of a folded file can be paired. Files are read eight at a time, the unfolded ones first. A folded `skim` file's list is hidden while it is folded.
 
-## Import and comment changes
+## Line bars
 
-In an unfolded file, diff rows whose changed lines are only imports are replaced by a bar reading "… changed imports …", and rows whose changed lines are only comments by "… comment changed …". Clicking a bar shows the rows again.
+In an unfolded file, some diff rows are replaced by a bar that says why they are hidden: a part moved to or from another file, the body of a deleted part, or a run of changed lines that Jev described (see the sections below). Clicking a bar shows the rows again. The extension itself does not tell imports or comments from code; that is left to Jev, so it happens only with a valid key.
 
-- A row is hidden only when every changed line on it, old and new, is an import or a comment, so a comment edited inside a code change is hidden while the code around it stays. Changed blank lines that follow such rows are hidden with them.
-- When every changed line of a hunk is hidden behind such bars, or behind the bars of moved parts, the hunk's unchanged lines are hidden with them, so the hunk shows only its header and the bars. A hunk with any other change keeps its unchanged lines.
-- The same WebAssembly module marks each line of both versions of the file as import, comment, code or blank, from the file's syntax tree. It does so for TypeScript, JavaScript, Python, Go, Bash and Terraform.
+- A row is hidden only when every changed line on it, old and new, belongs to what the bar names. Changed blank lines that follow such rows are hidden with them; a blank line is read from the row's text on the page.
+- When every changed line of a hunk is hidden behind such bars, the hunk's unchanged lines are hidden with them, so the hunk shows only its header and the bars. A hunk with any other change keeps its unchanged lines.
 - The rows are hidden the way a `skim` hunk is, by a stylesheet rule that applies only while the bar is in the table.
 - A row with a line number on one side only is a changed line. A row with a number on both sides is read in split view only, where the two texts can be compared; in another layout a file with such rows gets no bars.
 - A renamed file gets no list.
@@ -104,8 +103,8 @@ The semantic diff matches parts within one file, so a part moved to another file
 ## Files whose changes are all hidden
 
 - When every run of changed lines in an open file is hidden, behind line bars or a hunk bar, the file's priority becomes `skim` for the page: it moves to its group's `skim` section and is folded like any other `skim` file. A file with no run, or with any run still shown, is left alone; so is one with a deleted body, whose signature and closing line stay shown.
-- The file's row of dropdowns then reads, for example, "all changes skimmed: imports 2 · wiring 1": each run counted under what hid it (the bar's description, "imports", "comments only" or "moved code").
-- This needs no key: a file that only changes comments or imports in a parsed language is folded signed out. With a key it happens once Jev has answered for the file's last run, so the file folds some seconds after the page loads.
+- The file's row of dropdowns then reads, for example, "all changes skimmed: imports 2 · wiring 1": each run counted under what hid it (the bar's description or "moved code").
+- Without a key this happens only to a file whose runs are all moved code. With a key it happens once Jev has answered for the file's last run, so the file folds some seconds after the page loads, or at once when the answers are stored.
 - Opening the file by hand keeps it open, with its bars still in place.
 
 ## File panel by category
@@ -186,10 +185,10 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 ## Descriptions of changed lines from Jev
 
 - A diff, for Jev, is a run of consecutive changed lines. With a valid key, the extension asks Jev about each run in every file that is not folded, once per page and run, eight requests at a time. A parsed file's runs are asked about once its semantic changes are read.
-- A run that is already hidden without Jev is not asked about: changed imports and comments in a parsed language, a part moved to another file, a deleted body, and the runs of a hunk that is a move within itself.
+- A run that is already hidden without Jev is not asked about: a part moved to another file, a deleted body, and the runs of a hunk that is a move within itself.
 - Jev is given the title, the file with its group, line counts and semantic changes, the hunk's header and the run with up to three unchanged lines of its hunk on each side, read from the page's rows (cut to 20,000 characters). It chooses one description from the catalogue. The two file-status descriptions and "moved code" are not offered: Jev sees one run, so it can only guess that deleted lines went elsewhere. A description added by the reviewer is offered with its label as its definition; the built-in ones have a definition in `src/jev.ts`.
 - A run can hold an import change next to a comment change, which is neither "imports" nor "comments only". The catalogue's "imports and comments" is for that run. A catalogue saved without that entry still gets it offered to Jev while it has both "imports" and "comments only", and it is then `skim` when both of those are.
-- A run is hidden when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. It hides behind its own bar, of the kind used for imports and comments, which reads for example "… wiring · Jev 0.99 …"; a click shows that run only. When every run of a hunk is hidden, the hunk's unchanged lines are hidden with them.
+- A run is hidden when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. It hides behind its own bar, of the kind used for moved parts, which reads for example "… wiring · Jev 0.99 …"; a click shows that run only. When every run of a hunk is hidden, the hunk's unchanged lines are hidden with them.
 - A move is found without Jev, signed in or not: a hunk whose removed lines come back, in the same order and whatever their indentation, as added lines elsewhere in the same hunk is "moved code", with that description's priority. Its bar covers the whole hunk and reads "moved code: the same lines, moved within this hunk".
 - A run Jev could not describe, or one below 0.8, stays shown.
 

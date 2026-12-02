@@ -9,6 +9,4 @@ world sem-diff {
     }
 
     export diff: func(files: list<file-change>) -> string;
-
-    export line-kinds: func(path: string, content: string) -> string;
 }

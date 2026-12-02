@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { chromium } from 'playwright-core'
 import { codeChallenge } from '../src/gateway.ts'
-import type { WorkerResult } from '../src/semantic.ts'
 
 const extensionPath = resolve('dist')
 const pullRequestUrl = 'https://github.com/vitejs/vite/pull/24206/changes'
@@ -198,20 +197,13 @@ assert.equal(await askWorker('signedIn'), true)
 gateway.close()
 const semanticDiff = await options.evaluate(
   () =>
-    new Promise<WorkerResult>((resolve) => {
+    new Promise<string>((resolve) => {
       const port = chrome.runtime.connect()
       port.onMessage.addListener(resolve)
-      port.postMessage([
-        {
-          path: 'a.ts',
-          before: "import { b } from './b'\n// note\nexport const first = b\n",
-          after: "import { b } from './b'\n// note\nexport const second = b\n",
-        },
-      ])
+      port.postMessage([{ path: 'a.ts', before: 'export const first = 1\n', after: 'export const second = 1\n' }])
     }),
 )
-assert.match(semanticDiff.diff, /"changeType":"renamed"/)
-assert.deepEqual(semanticDiff.lineKinds, [{ path: 'a.ts', before: 'icx ', after: 'icx ' }])
+assert.match(semanticDiff, /"changeType":"renamed"/)
 assert.equal(exceptions.length, 0)
 await context.close()
 console.log(

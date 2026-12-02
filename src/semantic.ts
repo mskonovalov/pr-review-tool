@@ -1,8 +1,5 @@
 import { isRecord } from './choices.ts'
-import type { LineKinds } from './linefolds.ts'
 import type { Move } from './moves.ts'
-
-export type WorkerResult = { diff: string; lineKinds: ({ path: string } & LineKinds)[] }
 
 export const changeTypes = ['added', 'modified', 'deleted', 'moved', 'renamed', 'reordered'] as const
 

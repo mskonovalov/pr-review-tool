@@ -1,16 +1,7 @@
 import type { FileChange } from '../sem-diff/out/sem_diff.js'
 import { readJson } from './choices.ts'
-import type { LineKinds } from './linefolds.ts'
 import type { ChangedFile } from './reader.ts'
-import {
-  parseSemanticChanges,
-  rawFilePath,
-  type CommitRange,
-  type SemanticChange,
-  type WorkerResult,
-} from './semantic.ts'
-
-export type FileChanges = { changes: Map<string, SemanticChange[]>; lineKinds: Map<string, LineKinds> }
+import { parseSemanticChanges, rawFilePath, type CommitRange, type SemanticChange } from './semantic.ts'
 
 export const readText = async (url: string) => {
   const response = await fetch(url)
@@ -30,9 +21,9 @@ const readVersions = async (pullRequest: string, range: CommitRange, file: Chang
 }
 
 const diffInWorker = (files: FileChange[]) =>
-  new Promise<WorkerResult>((resolve) => {
+  new Promise<string>((resolve) => {
     const port = chrome.runtime.connect()
-    port.onMessage.addListener((result: WorkerResult) => {
+    port.onMessage.addListener((result: string) => {
       port.disconnect()
       resolve(result)
     })
@@ -43,12 +34,8 @@ export const readChanges = async (
   pullRequest: string,
   range: CommitRange,
   files: ChangedFile[],
-): Promise<FileChanges> => {
+): Promise<Map<string, SemanticChange[]>> => {
   const versions = (await Promise.all(files.map((file) => readVersions(pullRequest, range, file)))).flat()
-  const result = versions.length === 0 ? { diff: '', lineKinds: [] } : await diffInWorker(versions)
-  const changes = parseSemanticChanges(readJson(result.diff)) ?? []
-  return {
-    changes: new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)])),
-    lineKinds: new Map(result.lineKinds.map(({ path, before, after }) => [path, { before, after }])),
-  }
+  const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diffInWorker(versions))) ?? [])
+  return new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)]))
 }

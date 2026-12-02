@@ -1,10 +1,10 @@
 import type { HunkRange } from './hunks.ts'
 
-export type LineKinds = { before: string; after: string }
+export type DiffRow = { left: number | undefined; right: number | undefined; changed: boolean; blank: boolean }
 
-export type DiffRow = { left: number | undefined; right: number | undefined; changed: boolean }
+type Side = 'before' | 'after'
 
-export type MovedLines = { side: keyof LineKinds; start: number; end: number; other: string }
+export type MovedLines = { side: Side; start: number; end: number; other: string }
 
 export type DeletedBody = { side: 'before'; start: number; end: number; deleted: string }
 
@@ -21,13 +21,9 @@ export type LinePart = MovedLines | DeletedBody | DescribedRun
 
 export type Run = { first: number; last: number; range: HunkRange }
 
-export type FoldKind = 'imports' | 'comments' | LinePart
+export type LineFold = { kind: LinePart; first: number; rows: number; range: HunkRange }
 
-export type LineFold = { kind: FoldKind; first: number; rows: number; range: HunkRange }
-
-const lineKinds = { comment: 'c', import: 'i', blank: ' ' }
-
-type Line = { side: keyof LineKinds; number: number }
+type Line = { side: Side; number: number }
 
 const linesOf = (row: DiffRow): Line[] => {
   const left: Line[] = row.left === undefined ? [] : [{ side: 'before', number: row.left }]
@@ -48,22 +44,17 @@ const movedPart = (row: DiffRow, parts: LinePart[]) => {
   return covering.every((part) => part !== undefined) ? covering[0] : undefined
 }
 
-const rowKind = (row: DiffRow, kinds: LineKinds, parts: LinePart[]): FoldKind | 'blank' | undefined => {
+const rowKind = (row: DiffRow, parts: LinePart[]): LinePart | 'blank' | undefined => {
   if (!row.changed) return undefined
-  const part = movedPart(row, parts)
-  if (part !== undefined) return part
-  const lines = linesOf(row).map(({ side, number }) => kinds[side][number - 1])
-  if (lines.some((line) => line === undefined || !Object.values(lineKinds).includes(line))) return undefined
-  if (lines.every((line) => line === lineKinds.blank)) return 'blank'
-  return lines.includes(lineKinds.import) ? 'imports' : 'comments'
+  return movedPart(row, parts) ?? (row.blank ? 'blank' : undefined)
 }
 
-type Group = { kind: FoldKind; first: number; rows: DiffRow[] }
+type Group = { kind: LinePart; first: number; rows: DiffRow[] }
 
-const groupRows = (rows: DiffRow[], kinds: LineKinds, parts: LinePart[]) =>
+const groupRows = (rows: DiffRow[], parts: LinePart[]) =>
   rows.reduce<{ groups: Group[]; open: Group | undefined }>(
     ({ groups, open }, row, index) => {
-      const kind = rowKind(row, kinds, parts)
+      const kind = rowKind(row, parts)
       if (open !== undefined && (kind === open.kind || kind === 'blank')) {
         open.rows.push(row)
         return { groups, open }
@@ -83,10 +74,10 @@ const hunkOf = (rows: DiffRow[], index: number) => {
   return { start: before + 1, end: after === -1 ? rows.length : index + after }
 }
 
-const withUnchangedRows = (groups: Group[], rows: DiffRow[], kinds: LineKinds, parts: LinePart[]): Group[] =>
+const withUnchangedRows = (groups: Group[], rows: DiffRow[], parts: LinePart[]): Group[] =>
   groups.map((group, position) => {
     const { start, end } = hunkOf(rows, group.first)
-    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowKind(row, kinds, parts) !== undefined)
+    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowKind(row, parts) !== undefined)
     if (!onlyFolded) return group
     const previous = groups[position - 1]
     const next = groups[position + 1]
@@ -103,8 +94,8 @@ const rangeOf = (rows: DiffRow[]): HunkRange => {
   return { oldStart: lefts[0] ?? 0, oldLength: lefts.length, newStart: rights[0] ?? 0, newLength: rights.length }
 }
 
-export const lineFolds = (rows: DiffRow[], kinds: LineKinds, parts: LinePart[] = []): LineFold[] =>
-  withUnchangedRows(groupRows(rows, kinds, parts), rows, kinds, parts).map(({ kind, first, rows: group }) => {
+export const lineFolds = (rows: DiffRow[], parts: LinePart[]): LineFold[] =>
+  withUnchangedRows(groupRows(rows, parts), rows, parts).map(({ kind, first, rows: group }) => {
     return { kind, first, rows: group.length, range: rangeOf(group) }
   })
 
@@ -128,9 +119,7 @@ export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
     folds.some((fold) => fold.first <= index && index < fold.first + fold.rows),
   )
 
-const foldName = (kind: FoldKind) => {
-  if (kind === 'imports') return 'imports'
-  if (kind === 'comments') return 'comments only'
+const foldName = (kind: LinePart) => {
   if ('description' in kind) return kind.description
   return 'deleted' in kind ? 'deleted body' : 'moved code'
 }

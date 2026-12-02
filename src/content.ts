@@ -1,5 +1,5 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
-import { readChanges, readText, type FileChanges } from './changes.ts'
+import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
@@ -46,7 +46,6 @@ import {
   lineFolds,
   withContext,
   type DescribedRun,
-  type LineKinds,
   type LinePart,
 } from './linefolds.ts'
 import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
@@ -92,7 +91,6 @@ const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
 const jevAskedTogether = 8
-const noLineKinds: LineKinds = { before: '', after: '' }
 
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
@@ -120,7 +118,6 @@ type PageState = {
   semanticChanges: Map<string, SemanticChange[]>
   moves: Move[]
   changes: Map<string, ChangeItem[]>
-  lineKinds: Map<string, LineKinds>
   signedInRequested: boolean
   signedIn: boolean | undefined
   signInNote: string
@@ -156,7 +153,6 @@ const newPageState = (pathname: string): PageState => ({
   semanticChanges: new Map(),
   moves: [],
   changes: new Map(),
-  lineKinds: new Map(),
   signedInRequested: false,
   signedIn: undefined,
   signInNote: signInPrompt,
@@ -310,12 +306,9 @@ const expandHunk = (key: string) => {
   schedule()
 }
 
-const storeChanges = (page: PageState, { changes, lineKinds }: FileChanges) => {
+const storeChanges = (page: PageState, changes: Map<string, SemanticChange[]>) => {
   changes.forEach((list, path) => {
     page.semanticChanges.set(path, list)
-  })
-  lineKinds.forEach((kinds, path) => {
-    page.lineKinds.set(path, kinds)
   })
   page.moves = pairMoves([...page.semanticChanges.values()].flat())
   page.changes = new Map([...page.semanticChanges].map(([path, list]) => [path, describeChanges(list, page.moves)]))
@@ -454,7 +447,7 @@ const findSkimmedFiles = (
     .filter((file) => file.loaded && !page.skimmedFiles.has(file.path))
     .forEach((file) => {
       const rows = foldableRows(file.block)
-      const folds = lineFolds(rows, page.lineKinds.get(file.path) ?? noLineKinds, partsOf(file))
+      const folds = lineFolds(rows, partsOf(file))
       const summary = foldSummary(rows, folds, (run) => {
         const hunk = readHunkRangeAt(rows, run.first)
         return hunk === undefined ? undefined : skimLabel(file.path, hunk)?.description
@@ -488,7 +481,7 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
     .filter((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
     .forEach((file) => {
       const rows = foldableRows(file.block)
-      const folds = lineFolds(rows, page.lineKinds.get(file.path) ?? noLineKinds, partsOf(file))
+      const folds = lineFolds(rows, partsOf(file))
       changedRuns(rows).forEach((run) => {
         const key = hunkKey(file.path, run.range)
         if (page.runsRequested.has(key) || isRunFolded(run, folds)) return
@@ -582,13 +575,7 @@ const arrangePage = (
   else applyHunkFolds(unfolded, skimLabel, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeLineFolds()
   else
-    applyLineFolds(
-      unfolded,
-      (file) => state.page.lineKinds.get(file.path) ?? noLineKinds,
-      partsOf,
-      state.page.expandedHunks,
-      expandHunk,
-    )
+    applyLineFolds(unfolded, partsOf, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
   renderToolbar(

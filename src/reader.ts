@@ -133,12 +133,15 @@ const lineNumberOf = (row: Element, side: 'left' | 'right') => {
 }
 
 const readDiffRow = (row: Element): PageDiffRow => {
-  if (!row.matches(selectors.lineRow)) return { row, left: undefined, right: undefined, changed: false }
+  if (!row.matches(selectors.lineRow)) return { row, left: undefined, right: undefined, changed: false, blank: false }
   const left = lineNumberOf(row, 'left')
   const right = lineNumberOf(row, 'right')
-  const sameText =
-    row.querySelector(selectors.textCell.left)?.textContent === row.querySelector(selectors.textCell.right)?.textContent
-  return { row, left, right, changed: left === undefined || right === undefined || !sameText }
+  const leftText = row.querySelector(selectors.textCell.left)?.textContent
+  const rightText = row.querySelector(selectors.textCell.right)?.textContent
+  const changed = left === undefined || right === undefined || leftText !== rightText
+  // A changed cell's text starts with its + or - marker.
+  const blank = [leftText, rightText].every((text) => (text ?? '').slice(1).trim() === '')
+  return { row, left, right, changed, blank }
 }
 
 export const readDiffRows = (block: Element): PageDiffRow[] => {
