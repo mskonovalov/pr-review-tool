@@ -14,10 +14,12 @@ import { callGateway, gatewayToken, signIn, signOut } from './signin.ts'
 import {
   clearHunkLabels,
   loadAllChoices,
+  loadGatewayModel,
   loadGatewayUrl,
   loadHunkLabels,
   loadSettings,
   replaceAllChoices,
+  saveGatewayModel,
   saveGatewayUrl,
   saveHunkLabels,
   saveSettings,
@@ -220,6 +222,29 @@ gatewayUrl.size = 50
 const gatewayLabel = document.createElement('label')
 gatewayLabel.append('Gateway URL ', gatewayUrl)
 
+const gatewayModel = document.createElement('select')
+
+gatewayModel.addEventListener('change', () => {
+  void saveGatewayModel(gatewayModel.value)
+})
+
+const modelLabel = document.createElement('label')
+modelLabel.append('Model ', gatewayModel)
+
+const listChatModels = async () => {
+  const listed = await callGateway({ path: '/v1/models', method: 'GET' })
+  return (parseModels(readJson(listed.body)) ?? []).filter((model) => model.chat).map((model) => model.id)
+}
+
+const showModels = async () => {
+  const saved = await loadGatewayModel()
+  // Without a key the list cannot be read, and the saved model is the only one to show.
+  const listed = await listChatModels().catch(() => [])
+  const models = [...new Set([...(saved === '' ? [] : [saved]), ...listed])]
+  gatewayModel.replaceChildren(new Option('None', ''), ...models.map((model) => new Option(model, model)))
+  gatewayModel.value = saved
+}
+
 const showGatewayToken = (token: GatewayToken | undefined) => {
   gatewayStatus.textContent =
     token === undefined
@@ -240,6 +265,7 @@ const signInToGateway = async () => {
   await saveGatewayUrl(gateway)
   gatewayStatus.textContent = 'Finish the sign-in in the tab that opened.'
   showGatewayToken(await signIn(gateway))
+  await showModels()
 }
 
 const testGateway = async () => {
@@ -263,6 +289,7 @@ const testGateway = async () => {
 const showGateway = async () => {
   gatewayUrl.value = await loadGatewayUrl()
   showGatewayToken(await gatewayToken(minTokenValidityMs))
+  await showModels()
 }
 
 const title = document.createElement('h1')
@@ -306,8 +333,9 @@ document.body.append(
   ),
   section(
     'AI Gateway',
-    "Sign in opens the gateway's sign-in page in a new tab. The key is kept in memory only, until the browser closes.",
+    "Sign in opens the gateway's sign-in page in a new tab. The key is kept in memory only, until the browser closes. The model, listed once signed in, reads each pull request to find its core change; with None, that is not done.",
     gatewayLabel,
+    modelLabel,
     button('Sign in', () => {
       signInToGateway().catch(showGatewayFailure)
     }),

@@ -9,6 +9,7 @@ Puts the changes that matter in a pull request in the limelight. A Chrome extens
 - Lists the functions, classes and other named parts that changed in each open file, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
 - Hides code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class.
 - With a sign-in to an AI gateway that serves the Jev model, also: picks the focus from the title and description, finds generated files from their content, and describes each run of changed lines, hiding the ones whose description is `skim`. A file whose changes are all hidden is folded.
+- With a chat model chosen on the options page, also: says in one sentence what the pull request changes, and keeps the files that carry that change open, whatever their group.
 
 The sign-in is optional. Without it, everything in the first four points works and no request for a model is made. Nothing leaves the browser except the requests to GitHub and, when signed in, to the gateway.
 

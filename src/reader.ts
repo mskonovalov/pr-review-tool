@@ -1,4 +1,5 @@
 import { readJson } from './choices.ts'
+import { parseFileDiffs, type FileDiff } from './core.ts'
 import {
   formatHunkRows,
   parseComparison,
@@ -163,6 +164,11 @@ export const readPageCopy = async (url: string) =>
 export const readComparison = (root: Document): Comparison | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseComparison(readJson(data))
+}
+
+export const readFileDiffs = (root: Document): FileDiff[] => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? [] : parseFileDiffs(readJson(data))
 }
 
 export const readCommitRange = (root: Document): CommitRange | undefined => {

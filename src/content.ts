@@ -1,6 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
+import { chatPath, chatText, coreNote, coreRequest, coreState, parseCore, type FileDiff } from './core.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
@@ -54,6 +55,7 @@ import {
   readCommitRange,
   readComparison,
   readDescription,
+  readFileDiffs,
   readPage,
   readHunkRows,
   readHunkRangeAt,
@@ -75,6 +77,7 @@ import {
 import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
+  loadGatewayModel,
   loadHunkLabels,
   loadJevAnswer,
   loadSettings,
@@ -122,6 +125,11 @@ type PageState = {
   signedIn: boolean | undefined
   signInNote: string
   signInDismissed: boolean
+  description: Promise<string> | undefined
+  coreRequested: boolean
+  coreSettled: boolean
+  coreFiles: Set<string>
+  coreNote: string
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
@@ -136,6 +144,7 @@ type PageState = {
   foundHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
+  copyDiffs: FileDiff[]
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -157,6 +166,11 @@ const newPageState = (pathname: string): PageState => ({
   signedIn: undefined,
   signInNote: signInPrompt,
   signInDismissed: false,
+  description: undefined,
+  coreRequested: false,
+  coreSettled: false,
+  coreFiles: new Set(),
+  coreNote: '',
   goalRequested: false,
   goal: undefined,
   goalNote: '',
@@ -171,6 +185,7 @@ const newPageState = (pathname: string): PageState => ({
   foundHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
+  copyDiffs: [],
 })
 
 const documentPathname = location.pathname
@@ -299,6 +314,8 @@ type Stored = {
   treeByCategory: boolean
   comparison: Comparison | undefined
   range: CommitRange | undefined
+  model: string
+  readDiffs: () => FileDiff[]
 }
 
 const expandHunk = (key: string) => {
@@ -341,20 +358,51 @@ const requestSignedIn = () => {
   })
 }
 
-const askJev = async (body: string) => {
+const askStored = async (path: string, body: string, read: (answer: string) => string) => {
   const key = await jevAnswerKey(body)
   const stored = await loadJevAnswer(key)
   if (stored !== undefined) return { status: 200, body: stored }
-  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  const answer = await callGateway({ path, method: 'POST', body })
+  const text = read(answer.body)
   // Storage can be full; the answer is then used on this page only.
-  if (answer.status === 200) await saveJevAnswer(key, answer.body).catch(() => undefined)
-  return answer
+  if (answer.status === 200 && text !== '') await saveJevAnswer(key, text).catch(() => undefined)
+  return { status: answer.status, body: text }
+}
+
+const askJev = (body: string) => askStored(jevPath, body, (answer) => answer)
+
+const descriptionOf = (page: PageState, pullRequest: string) => {
+  page.description ??= readPageCopy(pullRequest).then(readDescription)
+  return page.description
+}
+
+const askForCore = async (page: PageState, pullRequest: string, model: string, diffs: FileDiff[]) => {
+  try {
+    const { text, cut } = coreState(readTitle(document), await descriptionOf(page, pullRequest), diffs)
+    const answer = await askStored(chatPath, JSON.stringify(coreRequest(model, text)), chatText)
+    const core = parseCore(answer.body, diffs.map(({ path }) => path))
+    if (core === undefined) throw new Error(`HTTP ${String(answer.status)}`)
+    page.coreFiles = new Set(core.files)
+    page.coreNote = coreNote(core, cut)
+  } catch (error) {
+    page.coreNote = `Core change not found: ${error instanceof Error ? error.message : String(error)}`
+  }
+  page.coreSettled = true
+  if (page === state.page) schedule()
+}
+
+const requestCore = (pullRequest: string, model: string, readDiffs: () => FileDiff[]) => {
+  const page = state.page
+  if (page.coreRequested) return
+  const diffs = readDiffs()
+  if (diffs.length === 0) return
+  page.coreRequested = true
+  void askForCore(page, pullRequest, model, diffs)
 }
 
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
   try {
-    const description = readDescription(await readPageCopy(pullRequest))
-    const request = goalRequest(readTitle(document), description, files, page.changes)
+    const request = goalRequest(readTitle(document), await descriptionOf(page, pullRequest), files, page.changes)
     const answer = await askJev(JSON.stringify(request))
     const goal = parseGoal(readJson(answer.body))
     if (goal === undefined) throw new Error(`HTTP ${String(answer.status)}`)
@@ -433,8 +481,9 @@ const requestGenerated = (
 
 const foundChoice = (page: PageState, path: string, choice: Choice | undefined): Choice => {
   const group: Choice = page.generatedFiles.has(path) ? { group: 'generated' } : {}
-  const priority: Choice = page.skimmedFiles.has(path) ? { priority: 'skim' } : {}
-  return { ...group, ...priority, ...choice }
+  const skim: Choice = page.skimmedFiles.has(path) ? { priority: 'skim' } : {}
+  const core: Choice = page.coreFiles.has(path) ? { priority: 'review' } : {}
+  return { ...group, ...skim, ...core, ...choice }
 }
 
 const findSkimmedFiles = (
@@ -444,7 +493,7 @@ const findSkimmedFiles = (
 ) => {
   const page = state.page
   files
-    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path))
+    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path) && !page.coreFiles.has(file.path))
     .forEach((file) => {
       const rows = foldableRows(file.block)
       const folds = lineFolds(rows, partsOf(file))
@@ -505,10 +554,10 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
-  { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
+  { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model, readDiffs }: Stored,
 ) => {
   const found = Object.fromEntries(
-    [...state.page.generatedFiles, ...state.page.skimmedFiles.keys()].map((path) => [
+    [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...state.page.coreFiles].map((path) => [
       path,
       foundChoice(state.page, path, choices[path]),
     ]),
@@ -529,6 +578,9 @@ const arrangePage = (
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   requestSignedIn()
+  if (state.page.signedIn === true && model !== '') requestCore(pullRequest, model, readDiffs)
+  // What Jev hides waits for the core files, so that none of them is folded and then opened again.
+  const coreKnown = !state.page.coreRequested || state.page.coreSettled
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
   if (state.page.showAll) removeLayout()
@@ -554,9 +606,14 @@ const arrangePage = (
   const partsOf = (file: PageFile): LinePart[] => [
     ...movedLines(state.page.moves, file.path),
     ...bodiesOf(file.path),
-    ...(state.page.describedRuns.get(file.path) ?? []),
+    ...(state.page.coreFiles.has(file.path) ? [] : (state.page.describedRuns.get(file.path) ?? [])),
   ]
-  if (!state.page.showAll && state.page.signedIn === true) describeRuns(unfolded, settings.catalogue, partsOf)
+  if (!state.page.showAll && state.page.signedIn === true && coreKnown)
+    describeRuns(
+      unfolded.filter((file) => !state.page.coreFiles.has(file.path)),
+      settings.catalogue,
+      partsOf,
+    )
   const skimLabel = (path: string, range: HunkRange) => {
     // Such a hunk already shows only the signature and the closing line of what was deleted.
     const holdsBody = bodiesOf(path).some(
@@ -570,7 +627,7 @@ const arrangePage = (
     const described = state.page.foundHunkLabels.get(hunkKey(path, range))
     return loaded ?? (described?.priority === 'skim' ? described : undefined)
   }
-  if (!state.page.showAll) findSkimmedFiles(unfolded, partsOf, skimLabel)
+  if (!state.page.showAll && coreKnown) findSkimmedFiles(unfolded, partsOf, skimLabel)
   // A reviewer who opens a file by hand wants to read it, so it is never left with everything behind bars.
   const barred = unfolded.filter(
     (file) => !state.page.skimmedFiles.has(file.path) || !state.page.expandedByUser.has(file.block.id),
@@ -586,6 +643,7 @@ const arrangePage = (
     {
       focus,
       note: state.page.goalNote,
+      summary: state.page.coreNote,
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {
@@ -607,6 +665,7 @@ const requestCommits = (page: PageState) => {
   page.commitsRequested = true
   void readPageCopy(location.href).then((copy) => {
     page.commits = readCommits(copy)
+    page.copyDiffs = readFileDiffs(copy)
     if (page === state.page) schedule()
   })
 }
@@ -629,18 +688,30 @@ const update = async () => {
   }
   if (state.navigatedInPage) requestCommits(state.page)
   const readPathname = location.pathname
-  const [page, choices, settings, hunkLabels, treeByCategory] = await Promise.all([
+  const [page, choices, settings, hunkLabels, treeByCategory, model] = await Promise.all([
     readPage(document),
     loadChoices(pullRequest),
     loadSettings(),
     loadHunkLabels(),
     loadTreeByCategory(),
+    loadGatewayModel(),
   ])
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
     const { comparison, range } = state.navigatedInPage ? state.page.commits : readCommits(document)
-    arrangePage(page.list, page.files, { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range })
+    const readDiffs = () => (state.navigatedInPage ? state.page.copyDiffs : readFileDiffs(document))
+    arrangePage(page.list, page.files, {
+      pullRequest,
+      choices,
+      settings,
+      hunkLabels,
+      treeByCategory,
+      comparison,
+      range,
+      model,
+      readDiffs,
+    })
     return
   }
   clearEffects()

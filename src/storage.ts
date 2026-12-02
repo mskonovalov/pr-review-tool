@@ -8,6 +8,7 @@ const settingsKey = 'settings'
 const hunkLabelsKey = 'hunkLabels'
 const treeByCategoryKey = 'treeByCategory'
 const gatewayUrlKey = 'gatewayUrl'
+const gatewayModelKey = 'gatewayModel'
 const gatewayTokenKey = 'gatewayToken'
 
 const choicesKey = (pullRequest: string) => `${choicesKeyPrefix}${pullRequest}`
@@ -70,6 +71,13 @@ export const loadGatewayUrl = async () => {
 }
 
 export const saveGatewayUrl = (url: string) => chrome.storage.local.set({ [gatewayUrlKey]: url })
+
+export const loadGatewayModel = async () => {
+  const model: unknown = (await chrome.storage.local.get(gatewayModelKey))[gatewayModelKey]
+  return typeof model === 'string' ? model : ''
+}
+
+export const saveGatewayModel = (model: string) => chrome.storage.local.set({ [gatewayModelKey]: model })
 
 export const loadGatewayToken = async (): Promise<GatewayToken | undefined> =>
   parseGatewayToken((await chrome.storage.session.get(gatewayTokenKey))[gatewayTokenKey])

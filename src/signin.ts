@@ -144,23 +144,29 @@ export const isSignedIn = () =>
     })
   })
 
+// Chrome stops a worker that is idle for 30 seconds, less than a sign-in or a model's answer can take; an extension API call counts as activity.
+const whileAwake = async <Result>(work: () => Promise<Result>) => {
+  const awake = setInterval(() => {
+    void chrome.runtime.getPlatformInfo()
+  }, workerWakeMs)
+  try {
+    return await work()
+  } finally {
+    clearInterval(awake)
+  }
+}
+
 export const signInWithSavedUrl = async (): Promise<SignInAnswer> => {
   const gateway = await loadGatewayUrl()
   if (gateway === '') {
     await chrome.runtime.openOptionsPage()
     return { error: 'enter the gateway URL on the settings page that opened.' }
   }
-  // Chrome stops a worker that is idle for 30 seconds, less than a sign-in can take; an extension API call counts as activity.
-  const awake = setInterval(() => {
-    void chrome.runtime.getPlatformInfo()
-  }, workerWakeMs)
   try {
-    await signIn(gateway)
+    await whileAwake(() => signIn(gateway))
     return { signedIn: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
-  } finally {
-    clearInterval(awake)
   }
 }
 
@@ -191,7 +197,9 @@ const sendToGateway = async ({ path, method, body }: GatewayRequest) => {
 }
 
 export const answerGatewayRequest = (request: GatewayRequest): Promise<GatewayAnswer> =>
-  sendToGateway(request).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }))
+  whileAwake(() => sendToGateway(request)).catch((error: unknown) => ({
+    error: error instanceof Error ? error.message : String(error),
+  }))
 
 export const callGateway = (request: GatewayRequest) =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {

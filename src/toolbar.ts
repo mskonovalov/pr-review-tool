@@ -3,7 +3,14 @@ import { groupColor, groupName, groups, type Group } from './labels.ts'
 
 export type GroupCount = { group: Group; files: number; folded: number }
 
-export type ToolbarState = { focus: Focus; note: string; showAll: boolean; counts: GroupCount[]; order: number }
+export type ToolbarState = {
+  focus: Focus
+  note: string
+  summary: string
+  showAll: boolean
+  counts: GroupCount[]
+  order: number
+}
 
 export type ToolbarHandlers = { onFocus: (focus: Focus) => void; onShowAll: (showAll: boolean) => void }
 
@@ -11,6 +18,7 @@ type ToolbarParts = {
   root: HTMLElement
   select: HTMLSelectElement
   note: HTMLElement
+  summary: HTMLElement
   showAll: HTMLInputElement
   counts: HTMLElement
 }
@@ -40,8 +48,10 @@ const createToolbar = (handlers: ToolbarHandlers) => {
   const note = document.createElement('span')
   const counts = document.createElement('span')
   counts.className = 'prr-counts'
-  toolbar.append(focusLabel, note, counts, showAllLabel)
-  const parts = { root: toolbar, select, note, showAll, counts }
+  const summary = document.createElement('span')
+  summary.className = 'prr-summary'
+  toolbar.append(focusLabel, note, counts, showAllLabel, summary)
+  const parts = { root: toolbar, select, note, summary, showAll, counts }
   toolbars.set(toolbar, parts)
   return parts
 }
@@ -72,6 +82,7 @@ export const renderToolbar = (list: Element, state: ToolbarState, handlers: Tool
   parts.root.style.order = String(state.order)
   if (parts.select.value !== state.focus) parts.select.value = state.focus
   if (parts.note.textContent !== state.note) parts.note.textContent = state.note
+  if (parts.summary.textContent !== state.summary) parts.summary.textContent = state.summary
   parts.showAll.checked = state.showAll
   renderCounts(parts.counts, state.counts)
 }
