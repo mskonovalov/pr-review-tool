@@ -444,7 +444,7 @@ const findSkimmedFiles = (
 ) => {
   const page = state.page
   files
-    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path))
+    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path) && !page.expandedByUser.has(file.block.id))
     .forEach((file) => {
       const rows = foldableRows(file.block)
       const folds = lineFolds(rows, partsOf(file))
@@ -571,10 +571,14 @@ const arrangePage = (
     return loaded ?? (described?.priority === 'skim' ? described : undefined)
   }
   if (!state.page.showAll) findSkimmedFiles(unfolded, partsOf, skimLabel)
+  // A reviewer who opens a file that was folded because everything in it was hidden wants to read it, not its bars.
+  const barred = unfolded.filter(
+    (file) => !state.page.skimmedFiles.has(file.path) || !state.page.expandedByUser.has(file.block.id),
+  )
   if (state.page.showAll) removeHunkFolds()
-  else applyHunkFolds(unfolded, skimLabel, state.page.expandedHunks, expandHunk)
+  else applyHunkFolds(barred, skimLabel, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeLineFolds()
-  else applyLineFolds(unfolded, partsOf, state.page.expandedHunks, expandHunk)
+  else applyLineFolds(barred, partsOf, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
   renderToolbar(

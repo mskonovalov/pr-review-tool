@@ -105,7 +105,7 @@ The semantic diff matches parts within one file, so a part moved to another file
 - When every run of changed lines in an open file is hidden, behind line bars or a hunk bar, the file's priority becomes `skim` for the page: it moves to its group's `skim` section and is folded like any other `skim` file. A file with no run, or with any run still shown, is left alone; so is one with a deleted body, whose signature and closing line stay shown.
 - The file's row of dropdowns then reads, for example, "all changes skimmed: imports 2 · wiring 1": each run counted under what hid it (the bar's description or "moved code").
 - Without a key this happens only to a file whose runs are all moved code. With a key it happens once Jev has answered for the file's last run, so the file folds some seconds after the page loads, or at once when the answers are stored.
-- Opening the file by hand keeps it open, with its bars still in place.
+- Opening the file by hand shows every change in it: its bars are removed and do not come back on that page. A file the reviewer had already opened by hand is not folded this way and keeps its bars.
 
 ## File panel by category
 
