@@ -146,7 +146,7 @@ const exportChoices = async () => {
   const blob = new Blob([JSON.stringify(await loadAllChoices(), null, 2)], { type: 'application/json' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = 'pr-review-choices.json'
+  link.download = 'limelight-choices.json'
   link.click()
   URL.revokeObjectURL(link.href)
 }
@@ -266,7 +266,7 @@ const showGateway = async () => {
 }
 
 const title = document.createElement('h1')
-title.textContent = 'PR review'
+title.textContent = 'Limelight'
 
 document.body.append(
   title,

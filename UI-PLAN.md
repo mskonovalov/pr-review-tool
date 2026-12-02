@@ -1,4 +1,4 @@
-# UI plan — PR review plugin
+# UI plan — Limelight
 
 ## What this is
 

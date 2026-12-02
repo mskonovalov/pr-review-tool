@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import manifest from '../static/manifest.json' with { type: 'json' }
 
-const archive = resolve(`pr-review-${manifest.version}.zip`)
+const archive = resolve(`limelight-${manifest.version}.zip`)
 
 await rm(archive, { force: true })
 await promisify(execFile)('zip', ['--quiet', '--recurse-paths', archive, '.'], { cwd: 'dist' })

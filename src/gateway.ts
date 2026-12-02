@@ -46,7 +46,7 @@ export const parseGatewayAuth = (value: unknown, gateway: string): GatewayAuth |
 }
 
 export const clientRegistration = (redirectUri: string) => ({
-  client_name: 'PR review',
+  client_name: 'Limelight',
   redirect_uris: [redirectUri],
   token_endpoint_auth_method: 'none',
   grant_types: ['authorization_code', 'refresh_token'],

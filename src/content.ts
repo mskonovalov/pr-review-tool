@@ -95,8 +95,8 @@ const jevAskedTogether = 8
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
 const messages = {
-  unrecognised: "PR review: page layout not recognised. GitHub's default view is shown.",
-  virtualized: "PR review: this pull request is too large to group. GitHub's default view is shown.",
+  unrecognised: "Limelight: page layout not recognised. GitHub's default view is shown.",
+  virtualized: "Limelight: this pull request is too large to group. GitHub's default view is shown.",
 }
 
 type Commits = { comparison: Comparison | undefined; range: CommitRange | undefined }

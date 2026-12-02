@@ -1,6 +1,6 @@
-# PR review
+# Limelight
 
-A Chrome extension that rearranges GitHub's pull request "Files changed" page so that review time goes to the changes that matter. Files are grouped, ordered and folded by importance, and changes that need no close reading are hidden behind bars that open with a click.
+Puts the changes that matter in a pull request in the limelight. A Chrome extension that rearranges GitHub's pull request "Files changed" page so that review time goes to the changes that matter. Files are grouped, ordered and folded by importance, and changes that need no close reading are hidden behind bars that open with a click.
 
 ## What it does
 
@@ -33,7 +33,7 @@ To use the model features, open the extension's options page, enter the gateway'
 - `npm run check` type-checks, lints, runs the unit tests and builds.
 - `npm run check:extension` loads the build in Chromium and exercises the options page, the sign-in against a local gateway and the background worker.
 - `npm run build:dev` makes a build that reloads itself, and the open pull request tabs, after each new build.
-- `npm run package` builds and zips `dist` into `pr-review-<version>.zip`, the file to upload to the Chrome Web Store.
+- `npm run package` builds and zips `dist` into `limelight-<version>.zip`, the file to upload to the Chrome Web Store.
 - `npm run build:icons` renders `scripts/icon.svg` into the icons in `static/icons`.
 - `npm run build:sem` rebuilds the semantic diff module in `sem-diff/out` from the Rust crate in `sem-diff`. It needs Docker, and only has to be run after a change to that crate: the built module is committed.
 

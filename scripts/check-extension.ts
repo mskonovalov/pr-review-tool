@@ -83,7 +83,7 @@ const cdp = await context.newCDPSession(page)
 const contentScriptOrigins: string[] = []
 const exceptions: string[] = []
 cdp.on('Runtime.executionContextCreated', ({ context: created }) => {
-  if (created.name === 'PR review') contentScriptOrigins.push(created.origin)
+  if (created.name === 'Limelight') contentScriptOrigins.push(created.origin)
 })
 cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
   exceptions.push(exceptionDetails.text)
