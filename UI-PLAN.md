@@ -2,7 +2,7 @@
 
 ## What this is
 
-A Chrome extension that changes GitHub's own pull request "Files changed" page so that files are grouped, ordered and folded by importance. This plan covers the UI only. Categorisation by a model comes later; here every label comes from path rules or from the user's own choice.
+A Chrome extension that changes GitHub's own pull request "Files changed" page so that files are grouped, ordered and folded by importance. Labels come from path rules, from the user's own choice and, with a sign-in to an AI gateway, from the Jev model.
 
 ## Scope
 
@@ -69,7 +69,7 @@ Starting catalogue of descriptions: behaviour change (`review`), config value ch
 Under the header of each unfolded file whose diff GitHub has loaded, the extension lists the functions, classes, methods and other named parts that changed: `+` added, `−` deleted, `~` modified, `→` renamed, `⇄` moved within the file, `↕` reordered, and `≈` for a change to comments or formatting only. Hovering an entry shows its kind and lines. Changed lines outside any named part are listed as "top-level code".
 
 - The diff comes from [sem](https://github.com/Ataraxy-Labs/sem)'s core, wrapped by the crate in `sem-diff/` and compiled to WebAssembly. It covers TypeScript, JavaScript, Python, Go, Bash and Terraform. A file whose extension belongs to another language is not read and gets no list; a file without an extension is read, because it may be a script.
-- `npm run build:sem` builds it in Docker into `sem-diff/out/`, which is not committed. Type-checking and both builds need that folder.
+- `npm run build:sem` builds it in Docker into `sem-diff/out/`, which is committed, so type-checking and both builds need no Docker. The component file `sem_diff.wasm`, from which the committed files are made, is not committed.
 - The content script fetches both versions of the file from GitHub and sends them to the extension's background worker, which runs the diff. Nothing leaves the browser.
 - Every such file is read, the folded ones too, so that a part moved into or out of a folded file can be paired. Files are read eight at a time, the unfolded ones first. A folded `skim` file's list is hidden while it is folded.
 

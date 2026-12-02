@@ -1,5 +1,5 @@
 node_modules/
 dist/
-sem-diff/out/
+sem-diff/out/sem_diff.wasm
 PLAN.md
 probe/
