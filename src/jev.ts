@@ -40,7 +40,7 @@ const goalCriteria: Record<Focus, string> = {
   tests: 'The author presents it as a change to tests; the code under test is untouched or changed only incidentally.',
 }
 
-const fileLines = (file: LabelledFile, changes: ChangeItem[]) => [
+export const fileLines = (file: LabelledFile, changes: ChangeItem[]) => [
   `${file.path} (${groupName(file.group).toLowerCase()}, +${String(file.additions)} -${String(file.deletions)})`,
   ...changes.map((change) => `  ${change.title}`),
 ]

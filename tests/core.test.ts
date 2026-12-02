@@ -1,62 +1,44 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatText, coreNote, coreRequest, coreState, parseCore, parseFileDiffs } from '../src/core.ts'
+import { chatText, coreNote, coreRequest, coreState, parseCore } from '../src/core.ts'
+import type { LabelledFile } from '../src/focus.ts'
+import type { ChangeItem } from '../src/semantic.ts'
 
-const line = (type: string, text: string) => ({ type, text, left: 1, right: 1 })
-
-const pageData = {
-  payload: {
-    pullRequestsChangesRoute: {
-      diffContents: [
-        {
-          path: 'package.json',
-          status: 'MODIFIED',
-          diffLines: [
-            line('HUNK', '@@ -3,3 +3,3 @@'),
-            line('CONTEXT', '   "dependencies": {'),
-            line('DELETION', '-    "left-pad": "1.0.0"'),
-            line('ADDITION', '+    "left-pad": "2.0.0"'),
-          ],
-        },
-        { path: 'package-lock.json', status: 'MODIFIED', diffLines: [] },
-        { status: 'MODIFIED', diffLines: [line('HUNK', '@@ -1 +1 @@')] },
-      ],
-    },
-  },
+const manifest: LabelledFile = {
+  path: 'package.json',
+  group: 'tooling',
+  description: undefined,
+  priority: 'skim',
+  additions: 1,
+  deletions: 1,
 }
 
-test("reads each file's diff from the page's own data, and nothing from data of another shape", () => {
-  assert.deepEqual(parseFileDiffs(pageData), [
-    {
-      path: 'package.json',
-      diff: '@@ -3,3 +3,3 @@\n   "dependencies": {\n-    "left-pad": "1.0.0"\n+    "left-pad": "2.0.0"',
-    },
-    { path: 'package-lock.json', diff: '' },
-  ])
-  assert.deepEqual(parseFileDiffs({ payload: {} }), [])
-  assert.deepEqual(parseFileDiffs(undefined), [])
-})
+const lock: LabelledFile = { ...manifest, path: 'package-lock.json', group: 'generated', additions: 14, deletions: 14 }
 
-test('the model is given the title, the description and every file with its diff', () => {
-  const { text, cut } = coreState('Update left-pad to 2.0', 'It fixes padding of empty strings.', parseFileDiffs(pageData))
+const padding: LabelledFile = { ...manifest, path: 'src/pad.ts', group: 'production', priority: 'review', additions: 9 }
+
+const files = [manifest, lock, padding]
+
+const changes = new Map<string, ChangeItem[]>([
+  ['src/pad.ts', [{ kind: 'modified', text: '~ padLeft', title: 'modified function padLeft, lines 3–9' }]],
+])
+
+test('the model is given the title, the whole description and every file with its semantic changes', () => {
+  const description = 'It fixes padding of empty strings. '.repeat(200)
+  const { text, cut } = coreState('Update left-pad to 2.0', description, files, changes)
   assert.equal(
     text,
     [
       'Pull request title: Update left-pad to 2.0',
       '',
       'Description:',
-      'It fixes padding of empty strings.',
+      description,
       '',
       'Changed files:',
-      '',
-      '### package.json',
-      '@@ -3,3 +3,3 @@',
-      '   "dependencies": {',
-      '-    "left-pad": "1.0.0"',
-      '+    "left-pad": "2.0.0"',
-      '',
-      '### package-lock.json',
-      '',
+      'package.json (tooling, +1 -1)',
+      'package-lock.json (generated, +14 -14)',
+      'src/pad.ts (production, +9 -1)',
+      '  modified function padLeft, lines 3–9',
     ].join('\n'),
   )
   assert.equal(cut, false)
@@ -66,16 +48,13 @@ test('the model is given the title, the description and every file with its diff
   assert.equal(request.messages[1]?.content, text)
 })
 
-test('a long diff is cut, marked for the model and reported', () => {
-  const long = { path: 'yarn.lock', diff: 'x'.repeat(9_000) }
-  const { text, cut } = coreState('Title', '', [long, { path: 'src/a.ts', diff: '+a' }])
+test('a file list too long to send is cut and reported', () => {
+  const many = Array.from({ length: 5_000 }, (_, index) => ({ ...padding, path: `src/generated/file-${String(index)}.ts` }))
+  const { text, cut } = coreState('Title', '', many, new Map())
+  assert.equal(text.length, 200_000)
   assert.equal(cut, true)
-  assert.ok(text.includes(`${'x'.repeat(8_000)}\n[diff cut here]\n\n### src/a.ts\n+a`))
-  assert.equal(coreNote({ change: 'Updates left-pad.', files: [] }, cut), 'Updates left-pad. (long diffs were cut)')
+  assert.equal(coreNote({ change: 'Updates left-pad.', files: [] }, cut), 'Updates left-pad. (the file list was cut)')
   assert.equal(coreNote({ change: 'Updates left-pad.', files: [] }, false), 'Updates left-pad.')
-  const many = Array.from({ length: 40 }, (_, index) => ({ path: `src/${String(index)}.ts`, diff: 'y'.repeat(7_000) }))
-  assert.equal(coreState('Title', '', many).text.length, 200_000)
-  assert.equal(coreState('Title', '', many).cut, true)
 })
 
 const chunk = (delta: object) => `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}`

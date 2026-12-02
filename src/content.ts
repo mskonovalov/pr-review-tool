@@ -1,7 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
-import { chatPath, chatText, coreNote, coreRequest, coreState, parseCore, type FileDiff } from './core.ts'
+import { chatPath, chatText, coreNote, coreRequest, coreState, parseCore } from './core.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
@@ -55,7 +55,6 @@ import {
   readCommitRange,
   readComparison,
   readDescription,
-  readFileDiffs,
   readPage,
   readHunkRows,
   readHunkRangeAt,
@@ -144,7 +143,6 @@ type PageState = {
   foundHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
-  copyDiffs: FileDiff[]
 }
 
 const newPageState = (pathname: string): PageState => ({
@@ -185,7 +183,6 @@ const newPageState = (pathname: string): PageState => ({
   foundHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
-  copyDiffs: [],
 })
 
 const documentPathname = location.pathname
@@ -315,7 +312,6 @@ type Stored = {
   comparison: Comparison | undefined
   range: CommitRange | undefined
   model: string
-  readDiffs: () => FileDiff[]
 }
 
 const expandHunk = (key: string) => {
@@ -376,11 +372,11 @@ const descriptionOf = (page: PageState, pullRequest: string) => {
   return page.description
 }
 
-const askForCore = async (page: PageState, pullRequest: string, model: string, diffs: FileDiff[]) => {
+const askForCore = async (page: PageState, pullRequest: string, model: string, files: PageFile[]) => {
   try {
-    const { text, cut } = coreState(readTitle(document), await descriptionOf(page, pullRequest), diffs)
+    const { text, cut } = coreState(readTitle(document), await descriptionOf(page, pullRequest), files, page.changes)
     const answer = await askStored(chatPath, JSON.stringify(coreRequest(model, text)), chatText)
-    const core = parseCore(answer.body, diffs.map(({ path }) => path))
+    const core = parseCore(answer.body, files.map(({ path }) => path))
     if (core === undefined) throw new Error(`HTTP ${String(answer.status)}`)
     page.coreFiles = new Set(core.files)
     page.coreNote = coreNote(core, cut)
@@ -391,13 +387,14 @@ const askForCore = async (page: PageState, pullRequest: string, model: string, d
   if (page === state.page) schedule()
 }
 
-const requestCore = (pullRequest: string, model: string, readDiffs: () => FileDiff[]) => {
+const changesRead = (page: PageState, files: PageFile[]) =>
+  files.every((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
+
+const requestCore = (pullRequest: string, model: string, files: PageFile[]) => {
   const page = state.page
-  if (page.coreRequested) return
-  const diffs = readDiffs()
-  if (diffs.length === 0) return
+  if (page.coreRequested || !changesRead(page, files)) return
   page.coreRequested = true
-  void askForCore(page, pullRequest, model, diffs)
+  void askForCore(page, pullRequest, model, files)
 }
 
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
@@ -416,8 +413,7 @@ const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFi
 
 const requestGoal = (pullRequest: string, files: PageFile[]) => {
   const page = state.page
-  const changesRead = files.every((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
-  if (page.goalRequested || !changesRead) return
+  if (page.goalRequested || !changesRead(page, files)) return
   page.goalRequested = true
   void askJevForGoal(page, pullRequest, files)
 }
@@ -554,7 +550,7 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
-  { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model, readDiffs }: Stored,
+  { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model }: Stored,
 ) => {
   const found = Object.fromEntries(
     [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...state.page.coreFiles].map((path) => [
@@ -578,9 +574,10 @@ const arrangePage = (
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   requestSignedIn()
-  if (state.page.signedIn === true && model !== '') requestCore(pullRequest, model, readDiffs)
+  const coreWanted = range !== undefined && state.page.signedIn === true && model !== ''
+  if (coreWanted) requestCore(pullRequest, model, files)
   // What Jev hides waits for the core files, so that none of them is folded and then opened again.
-  const coreKnown = !state.page.coreRequested || state.page.coreSettled
+  const coreKnown = !coreWanted || state.page.coreSettled
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
   if (state.page.showAll) removeLayout()
@@ -665,7 +662,6 @@ const requestCommits = (page: PageState) => {
   page.commitsRequested = true
   void readPageCopy(location.href).then((copy) => {
     page.commits = readCommits(copy)
-    page.copyDiffs = readFileDiffs(copy)
     if (page === state.page) schedule()
   })
 }
@@ -700,7 +696,6 @@ const update = async () => {
   if (page.kind === 'ready') {
     removeBanner()
     const { comparison, range } = state.navigatedInPage ? state.page.commits : readCommits(document)
-    const readDiffs = () => (state.navigatedInPage ? state.page.copyDiffs : readFileDiffs(document))
     arrangePage(page.list, page.files, {
       pullRequest,
       choices,
@@ -710,7 +705,6 @@ const update = async () => {
       comparison,
       range,
       model,
-      readDiffs,
     })
     return
   }
