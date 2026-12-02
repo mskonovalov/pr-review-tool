@@ -7,7 +7,7 @@ import type { ChangeItem } from './semantic.ts'
 
 export type Goal = { focus: Focus; confidence: number }
 
-export type HunkAnswer = { description: Description; skim: number }
+export type RunAnswer = { description: Description; skim: number }
 
 export type StoredAnswer = { at: number; body: string }
 
@@ -19,7 +19,7 @@ const maxAnswerAgeMs = 14 * 24 * 60 * 60 * 1000
 const jevModel = 'jev-1.14.0'
 const minGoalConfidence = 0.5
 const minSkimProbability = 0.8
-const maxHunkLength = 20_000
+const maxRunLength = 20_000
 const minGeneratedProbability = 0.8
 const headLines = 40
 const maxHeadLength = 4_000
@@ -99,7 +99,7 @@ const definitions: Record<string, string> = {
   'mechanical test update': 'Tests updated mechanically for renames, moved code or changed fixtures.',
 }
 
-// A hunk can hold an import change and a comment change, which neither description fits alone.
+// A run can hold an import change and a comment change, which neither description fits alone.
 const combined = { label: 'imports and comments', parts: ['imports', 'comments only'] }
 
 const combinedChoice = (catalogue: Description[]): Description[] => {
@@ -110,13 +110,13 @@ const combinedChoice = (catalogue: Description[]): Description[] => {
     : [{ label: combined.label, priority: parts.every(({ priority }) => priority === 'skim') ? 'skim' : 'review' }]
 }
 
-// Jev sees one hunk, so it can only guess that deleted lines went elsewhere; a move is found by matching lines instead.
-const hunkChoices = (catalogue: Description[]) => [
+// Jev sees one run, so it can only guess that deleted lines went elsewhere; a move is found by matching lines instead.
+const runChoices = (catalogue: Description[]) => [
   ...catalogue.filter(({ label }) => label !== movedCodeLabel && !Object.values(statusLabels).includes(label)),
   ...combinedChoice(catalogue),
 ]
 
-export const hunkRequest = (
+export const runRequest = (
   title: string,
   file: LabelledFile,
   changes: ChangeItem[],
@@ -128,7 +128,7 @@ export const hunkRequest = (
   state: [
     `Pull request title: ${title}`,
     `File: ${fileLines(file, changes).join('\n')}`,
-    `Portion of the diff:\n${header}\n${diff.slice(0, maxHunkLength)}`,
+    `Portion of the diff:\n${header}\n${diff.slice(0, maxRunLength)}`,
   ]
     .join('\n\n')
     .slice(0, maxStateLength),
@@ -136,17 +136,17 @@ export const hunkRequest = (
     description: {
       type: 'choice',
       instructions: 'Which one description best fits this portion of the diff?',
-      criteria: Object.fromEntries(hunkChoices(catalogue).map(({ label }) => [label, definitions[label] ?? label])),
+      criteria: Object.fromEntries(runChoices(catalogue).map(({ label }) => [label, definitions[label] ?? label])),
     },
   },
 })
 
-export const parseHunkAnswer = (value: unknown, catalogue: Description[]): HunkAnswer | undefined => {
+export const parseRunAnswer = (value: unknown, catalogue: Description[]): RunAnswer | undefined => {
   const answers = isRecord(value) ? value.answers : undefined
   const answer = isRecord(answers) ? answers.description : undefined
   const probabilities = isRecord(answer) ? answer.probabilities : undefined
   if (!isRecord(answer) || !isRecord(probabilities)) return undefined
-  const choices = hunkChoices(catalogue)
+  const choices = runChoices(catalogue)
   const description = choices.find(({ label }) => label === answer.choice)
   const skim = choices
     .filter(({ priority }) => priority === 'skim')
@@ -159,7 +159,7 @@ const lineRange = (start: number, length: number) =>
   length === 0 ? undefined : { start, end: start + length - 1 }
 
 // Jev can be split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
-export const describedRun = (range: HunkRange, { description, skim }: HunkAnswer): DescribedRun | undefined =>
+export const describedRun = (range: HunkRange, { description, skim }: RunAnswer): DescribedRun | undefined =>
   description.priority === 'skim' && skim >= minSkimProbability
     ? {
         before: lineRange(range.oldStart, range.oldLength),

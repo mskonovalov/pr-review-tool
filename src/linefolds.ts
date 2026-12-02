@@ -21,7 +21,7 @@ export type LinePart = MovedLines | DeletedBody | DescribedRun
 
 export type Run = { first: number; last: number; range: HunkRange }
 
-export type LineFold = { kind: LinePart; first: number; rows: number; range: HunkRange }
+export type LineFold = { part: LinePart; first: number; rows: number; range: HunkRange }
 
 type Line = { side: Side; number: number }
 
@@ -37,30 +37,30 @@ const covers = (part: LinePart, { side, number }: Line) => {
   return range !== undefined && number >= range.start && number <= range.end
 }
 
-const movedPart = (row: DiffRow, parts: LinePart[]) => {
+const coveringPart = (row: DiffRow, parts: LinePart[]) => {
   const covering = linesOf(row).map(({ side, number }) =>
     parts.find((part) => covers(part, { side, number })),
   )
   return covering.every((part) => part !== undefined) ? covering[0] : undefined
 }
 
-const rowKind = (row: DiffRow, parts: LinePart[]): LinePart | 'blank' | undefined => {
+const rowPart = (row: DiffRow, parts: LinePart[]): LinePart | 'blank' | undefined => {
   if (!row.changed) return undefined
-  return movedPart(row, parts) ?? (row.blank ? 'blank' : undefined)
+  return coveringPart(row, parts) ?? (row.blank ? 'blank' : undefined)
 }
 
-type Group = { kind: LinePart; first: number; rows: DiffRow[] }
+type Group = { part: LinePart; first: number; rows: DiffRow[] }
 
 const groupRows = (rows: DiffRow[], parts: LinePart[]) =>
   rows.reduce<{ groups: Group[]; open: Group | undefined }>(
     ({ groups, open }, row, index) => {
-      const kind = rowKind(row, parts)
-      if (open !== undefined && (kind === open.kind || kind === 'blank')) {
+      const part = rowPart(row, parts)
+      if (open !== undefined && (part === open.part || part === 'blank')) {
         open.rows.push(row)
         return { groups, open }
       }
-      if (kind === undefined || kind === 'blank') return { groups, open: undefined }
-      const group = { kind, first: index, rows: [row] }
+      if (part === undefined || part === 'blank') return { groups, open: undefined }
+      const group = { part, first: index, rows: [row] }
       return { groups: [...groups, group], open: group }
     },
     { groups: [], open: undefined },
@@ -77,13 +77,13 @@ const hunkOf = (rows: DiffRow[], index: number) => {
 const withUnchangedRows = (groups: Group[], rows: DiffRow[], parts: LinePart[]): Group[] =>
   groups.map((group, position) => {
     const { start, end } = hunkOf(rows, group.first)
-    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowKind(row, parts) !== undefined)
+    const onlyFolded = rows.slice(start, end).every((row) => !row.changed || rowPart(row, parts) !== undefined)
     if (!onlyFolded) return group
     const previous = groups[position - 1]
     const next = groups[position + 1]
     const first = previous !== undefined && previous.first >= start ? group.first : start
     const last = next !== undefined && next.first < end ? next.first : end
-    return { kind: group.kind, first, rows: rows.slice(first, last) }
+    return { part: group.part, first, rows: rows.slice(first, last) }
   })
 
 const numbers = (lines: (number | undefined)[]) => lines.flatMap((line) => (line === undefined ? [] : [line]))
@@ -95,8 +95,8 @@ const rangeOf = (rows: DiffRow[]): HunkRange => {
 }
 
 export const lineFolds = (rows: DiffRow[], parts: LinePart[]): LineFold[] =>
-  withUnchangedRows(groupRows(rows, parts), rows, parts).map(({ kind, first, rows: group }) => {
-    return { kind, first, rows: group.length, range: rangeOf(group) }
+  withUnchangedRows(groupRows(rows, parts), rows, parts).map(({ part, first, rows: group }) => {
+    return { part, first, rows: group.length, range: rangeOf(group) }
   })
 
 const contextRows = 3
@@ -119,16 +119,16 @@ export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
     folds.some((fold) => fold.first <= index && index < fold.first + fold.rows),
   )
 
-const foldName = (kind: LinePart) => {
-  if ('description' in kind) return kind.description
-  return 'deleted' in kind ? 'deleted body' : 'moved code'
+const foldName = (part: LinePart) => {
+  if ('description' in part) return part.description
+  return 'deleted' in part ? 'deleted body' : 'moved code'
 }
 
 export const foldSummary = (rows: DiffRow[], folds: LineFold[], hunkReason: (run: Run) => string | undefined) => {
   const nameOf = (run: Run) => {
     if (!isRunFolded(run, folds)) return hunkReason(run)
     const fold = folds.find(({ first, rows: size }) => first <= run.first && run.first < first + size)
-    return fold === undefined ? undefined : foldName(fold.kind)
+    return fold === undefined ? undefined : foldName(fold.part)
   }
   const runs = changedRuns(rows)
   if (runs.length === 0 || !runs.every((run) => nameOf(run) !== undefined)) return undefined

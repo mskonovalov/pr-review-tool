@@ -6,14 +6,14 @@ import {
   generatedRequest,
   goalNote,
   goalRequest,
-  hunkRequest,
+  runRequest,
   jevAnswerKey,
   oldAnswerKeys,
   parseGenerated,
   parseGoal,
-  parseHunkAnswer,
+  parseRunAnswer,
   trustedFocus,
-  type HunkAnswer,
+  type RunAnswer,
 } from '../src/jev.ts'
 import { catalogue, type Description } from '../src/labels.ts'
 import type { ChangeItem } from '../src/semantic.ts'
@@ -84,8 +84,8 @@ test('a goal Jev is unsure of is shown and not used', () => {
 
 const range = { oldStart: 1, oldLength: 4, newStart: 1, newLength: 3 }
 
-test('Jev is asked to describe a hunk with the title, the file, its changes and the diff', () => {
-  const request = hunkRequest(
+test('Jev is asked to describe a run with the title, the file, its changes and the diff', () => {
+  const request = runRequest(
     'Retry failed uploads',
     upload,
     changes.get('src/upload.ts') ?? [],
@@ -129,7 +129,7 @@ test("a run of changed lines is folded when Jev's descriptions that are skimmed 
       },
     },
   }
-  const answer = parseHunkAnswer(split, catalogue)
+  const answer = parseRunAnswer(split, catalogue)
   assert.deepEqual(answer, { description: { label: 'rename or signature', priority: 'skim' }, skim: 0.99 })
   assert.deepEqual(describedRun(range, answer), {
     before: { start: 1, end: 4 },
@@ -144,17 +144,17 @@ test("a run of changed lines is folded when Jev's descriptions that are skimmed 
     description: 'rename or signature',
     reason: 'Jev 0.99',
   })
-  const unsure: HunkAnswer = { description: { label: 'wiring', priority: 'skim' }, skim: 0.6 }
+  const unsure: RunAnswer = { description: { label: 'wiring', priority: 'skim' }, skim: 0.6 }
   assert.equal(describedRun(range, unsure), undefined)
-  const behaviour: HunkAnswer = { description: { label: 'behaviour change', priority: 'review' }, skim: 0.81 }
+  const behaviour: RunAnswer = { description: { label: 'behaviour change', priority: 'review' }, skim: 0.81 }
   assert.equal(describedRun(range, behaviour), undefined)
 })
 
 test('an answer without a known description or probabilities is not used', () => {
   const answer = (choice: string) => ({ answers: { description: { choice, probabilities: { wiring: 1 } } } })
-  assert.equal(parseHunkAnswer(answer('chore'), catalogue), undefined)
-  assert.equal(parseHunkAnswer({ answers: { description: { choice: 'wiring' } } }, catalogue), undefined)
-  assert.equal(parseHunkAnswer({ error: { message: 'Authentication Error' } }, catalogue), undefined)
+  assert.equal(parseRunAnswer(answer('chore'), catalogue), undefined)
+  assert.equal(parseRunAnswer({ answers: { description: { choice: 'wiring' } } }, catalogue), undefined)
+  assert.equal(parseRunAnswer({ error: { message: 'Authentication Error' } }, catalogue), undefined)
 })
 
 test('Jev is asked whether a file is generated from its path and first forty lines', () => {
@@ -171,21 +171,21 @@ test('a file is generated when Jev gives it a probability of 0.8 or more', () =>
   assert.equal(parseGenerated({ error: { message: 'Authentication Error' } }), false)
 })
 
-test('a catalogue saved without imports and comments skims such a hunk only when both of those descriptions are skimmed', () => {
+test('a catalogue saved without imports and comments skims such a run only when both of those descriptions are skimmed', () => {
   const answer = {
     answers: { description: { choice: 'imports and comments', probabilities: { 'imports and comments': 0.93 } } },
   }
   const saved = catalogue.filter(({ label }) => label !== 'imports and comments')
-  assert.deepEqual(parseHunkAnswer(answer, saved), {
+  assert.deepEqual(parseRunAnswer(answer, saved), {
     description: { label: 'imports and comments', priority: 'skim' },
     skim: 0.93,
   })
   const reviewedImports = saved.map((entry): Description =>
     entry.label === 'imports' ? { label: entry.label, priority: 'review' } : entry,
   )
-  assert.equal(parseHunkAnswer(answer, reviewedImports)?.description.priority, 'review')
+  assert.equal(parseRunAnswer(answer, reviewedImports)?.description.priority, 'review')
   const withoutImports = saved.filter(({ label }) => label !== 'imports')
-  assert.equal(parseHunkAnswer(answer, withoutImports), undefined)
+  assert.equal(parseRunAnswer(answer, withoutImports), undefined)
 })
 
 test('an answer is stored under a digest of its request, so the same request finds it and another does not', async () => {

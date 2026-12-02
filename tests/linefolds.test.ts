@@ -28,8 +28,8 @@ test('blank changed rows fold with the part before them, and never alone', () =>
     changed(undefined, 6),
   ]
   assert.deepEqual(
-    lineFolds(rows, moved).map(({ kind, first, rows: size }) => ({ kind, first, size })),
-    [{ kind: moved[0], first: 0, size: 2 }],
+    lineFolds(rows, moved).map(({ part, first, rows: size }) => ({ part, first, size })),
+    [{ part: moved[0], first: 0, size: 2 }],
   )
   assert.deepEqual(lineFolds(rows, []), [])
 })
@@ -41,10 +41,10 @@ test('folds a part moved in from another file, apart from the part next to it th
   ]
   const added = [2, 3, 4, 5, 6, 7].map((line) => (line === 5 ? blank(undefined, line) : changed(undefined, line)))
   assert.deepEqual(
-    lineFolds([context(1, 1), ...added, changed(undefined, 8)], moved).map(({ kind, first, rows }) => ({ kind, first, rows })),
+    lineFolds([context(1, 1), ...added, changed(undefined, 8)], moved).map(({ part, first, rows }) => ({ part, first, rows })),
     [
-      { kind: moved[0], first: 1, rows: 4 },
-      { kind: moved[1], first: 5, rows: 2 },
+      { part: moved[0], first: 1, rows: 4 },
+      { part: moved[1], first: 5, rows: 2 },
     ],
   )
 })
@@ -52,8 +52,8 @@ test('folds a part moved in from another file, apart from the part next to it th
 test('keeps a row that pairs a moved-out line with new code', () => {
   const moved: MovedLines[] = [{ side: 'before', start: 1, end: 2, other: 'src/b.ts' }]
   assert.deepEqual(
-    lineFolds([changed(1, 1), changed(2, undefined)], moved).map(({ kind, first, rows }) => ({ kind, first, rows })),
-    [{ kind: moved[0], first: 1, rows: 1 }],
+    lineFolds([changed(1, 1), changed(2, undefined)], moved).map(({ part, first, rows }) => ({ part, first, rows })),
+    [{ part: moved[0], first: 1, rows: 1 }],
   )
 })
 
@@ -91,15 +91,15 @@ test('a run Jev described folds behind its own bar, and a hunk of such runs hide
   const imports: DescribedRun = { before: { start: 7, end: 7 }, after: { start: 7, end: 7 }, description: 'imports', reason: 'Jev 0.97' }
   const comments: DescribedRun = { before: { start: 12, end: 13 }, after: { start: 12, end: 12 }, description: 'comments only', reason: 'Jev 0.94' }
   const one = lineFolds(mixedHunk, [imports])
-  assert.deepEqual(one.map(({ kind, first, rows }) => ({ kind, first, rows })), [{ kind: imports, first: 2, rows: 1 }])
+  assert.deepEqual(one.map(({ part, first, rows }) => ({ part, first, rows })), [{ part: imports, first: 2, rows: 1 }])
   const [first, second, third] = changedRuns(mixedHunk)
   assert.ok(first !== undefined && second !== undefined && third !== undefined)
   assert.equal(isRunFolded(first, one), true)
   assert.equal(isRunFolded(second, one), false)
   const both = lineFolds(mixedHunk, [imports, comments])
-  assert.deepEqual(both.map(({ kind, first: start, rows }) => ({ kind, start, rows })), [
-    { kind: imports, start: 1, rows: 6 },
-    { kind: comments, start: 7, rows: 3 },
+  assert.deepEqual(both.map(({ part, first: start, rows }) => ({ part, start, rows })), [
+    { part: imports, start: 1, rows: 6 },
+    { part: comments, start: 7, rows: 3 },
   ])
   assert.equal(isRunFolded(third, both), false)
 })

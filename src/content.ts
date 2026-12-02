@@ -19,12 +19,12 @@ import {
   goalNote,
   goalRequest,
   describedRun,
-  hunkRequest,
+  runRequest,
   jevAnswerKey,
   jevPath,
   parseGenerated,
   parseGoal,
-  parseHunkAnswer,
+  parseRunAnswer,
   trustedFocus,
 } from './jev.ts'
 import {
@@ -384,7 +384,7 @@ const askJevForRun = async (
   catalogue: Description[],
 ) => {
   const answer = await askJev(body)
-  const described = parseHunkAnswer(readJson(answer.body), catalogue)
+  const described = parseRunAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
   if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
 }
@@ -490,7 +490,7 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
         const { header, diff } = readRowsAsDiff(rows, context.first, context.last)
         const hunk = parseHunkHeader(header)
         if (hunk !== undefined && page.foundHunkLabels.has(hunkKey(file.path, hunk))) return
-        const request = hunkRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue)
+        const request = runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue)
         const body = JSON.stringify(request)
         page.jevTasks.push(() =>
           page.generatedFiles.has(file.path)
@@ -574,8 +574,7 @@ const arrangePage = (
   if (state.page.showAll) removeHunkFolds()
   else applyHunkFolds(unfolded, skimLabel, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeLineFolds()
-  else
-    applyLineFolds(unfolded, partsOf, state.page.expandedHunks, expandHunk)
+  else applyLineFolds(unfolded, partsOf, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
   renderToolbar(

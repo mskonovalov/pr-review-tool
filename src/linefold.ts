@@ -9,15 +9,15 @@ const keyAttribute = 'data-prr-lines'
 
 const lineStyle = document.createElement('style')
 
-const barText = (kind: LinePart) => {
-  if ('deleted' in kind) return `… deleted body of ${kind.deleted} …`
-  if ('description' in kind) return `… ${kind.description} · ${kind.reason} …`
-  return kind.side === 'after' ? `… moved from ${kind.other}, unchanged …` : `… moved to ${kind.other} …`
+const barText = (part: LinePart) => {
+  if ('deleted' in part) return `… deleted body of ${part.deleted} …`
+  if ('description' in part) return `… ${part.description} · ${part.reason} …`
+  return part.side === 'after' ? `… moved from ${part.other}, unchanged …` : `… moved to ${part.other} …`
 }
 
-const keyWord = (kind: LinePart) => {
-  if ('description' in kind) return 'run'
-  return 'deleted' in kind ? 'deleted' : 'moved'
+const keyWord = (part: LinePart) => {
+  if ('description' in part) return 'run'
+  return 'deleted' in part ? 'deleted' : 'moved'
 }
 
 type Fold = { blockId: string; key: string; first: Element; text: string; rows: number; range: HunkRange }
@@ -48,12 +48,12 @@ export const foldableRows = (block: Element): PageDiffRow[] =>
 
 const foldsOf = (file: PageFile, parts: LinePart[], expanded: Set<string>): Fold[] => {
   const rows = foldableRows(file.block)
-  return lineFolds(rows, parts).flatMap(({ kind, first, rows: size, range }) => {
-    const key = `${file.block.id} ${keyWord(kind)} ${formatHunkHeader(range)}`
+  return lineFolds(rows, parts).flatMap(({ part, first, rows: size, range }) => {
+    const key = `${file.block.id} ${keyWord(part)} ${formatHunkHeader(range)}`
     const row = rows[first]?.row
     return row === undefined || expanded.has(key)
       ? []
-      : [{ blockId: file.block.id, key, first: row, text: barText(kind), rows: size, range }]
+      : [{ blockId: file.block.id, key, first: row, text: barText(part), rows: size, range }]
   })
 }
 
