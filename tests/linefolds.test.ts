@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lineFolds, type DiffRow, type MovedLines } from '../src/linefolds.ts'
+import {
+  changedRuns,
+  isRunFolded,
+  lineFolds,
+  withContext,
+  type DescribedRun,
+  type DiffRow,
+  type MovedLines,
+} from '../src/linefolds.ts'
 
 const context = (left: number, right: number): DiffRow => ({ left, right, changed: false })
 const changed = (left: number | undefined, right: number | undefined): DiffRow => ({ left, right, changed: true })
@@ -103,4 +111,52 @@ test('keeps a row that pairs a moved-out line with new code', () => {
     lineFolds([changed(1, 1), changed(2, undefined)], kinds, moved).map(({ kind, first, rows }) => ({ kind, first, rows })),
     [{ kind: moved[0], first: 1, rows: 1 }],
   )
+})
+
+const mixedHunk = [
+  hunkHeader,
+  context(6, 6),
+  changed(7, 7),
+  context(8, 8),
+  context(9, 9),
+  context(10, 10),
+  context(11, 11),
+  changed(12, 12),
+  changed(13, undefined),
+  context(14, 13),
+  hunkHeader,
+  context(30, 29),
+  changed(undefined, 30),
+]
+
+test('each run of changed rows is one diff, with up to three unchanged rows of its hunk around it', () => {
+  const runs = changedRuns(mixedHunk)
+  assert.deepEqual(runs, [
+    { first: 2, last: 2, range: { oldStart: 7, oldLength: 1, newStart: 7, newLength: 1 } },
+    { first: 7, last: 8, range: { oldStart: 12, oldLength: 2, newStart: 12, newLength: 1 } },
+    { first: 12, last: 12, range: { oldStart: 0, oldLength: 0, newStart: 30, newLength: 1 } },
+  ])
+  assert.deepEqual(runs.map((run) => withContext(mixedHunk, run)), [
+    { first: 1, last: 5 },
+    { first: 4, last: 9 },
+    { first: 11, last: 12 },
+  ])
+})
+
+test('a run Jev described folds behind its own bar, and a hunk of such runs hides its unchanged rows too', () => {
+  const imports: DescribedRun = { before: { start: 7, end: 7 }, after: { start: 7, end: 7 }, description: 'imports', reason: 'Jev 0.97' }
+  const comments: DescribedRun = { before: { start: 12, end: 13 }, after: { start: 12, end: 12 }, description: 'comments only', reason: 'Jev 0.94' }
+  const noKinds = { before: '', after: '' }
+  const one = lineFolds(mixedHunk, noKinds, [imports])
+  assert.deepEqual(one.map(({ kind, first, rows }) => ({ kind, first, rows })), [{ kind: imports, first: 2, rows: 1 }])
+  const [first, second, third] = changedRuns(mixedHunk)
+  assert.ok(first !== undefined && second !== undefined && third !== undefined)
+  assert.equal(isRunFolded(first, one), true)
+  assert.equal(isRunFolded(second, one), false)
+  const both = lineFolds(mixedHunk, noKinds, [imports, comments])
+  assert.deepEqual(both.map(({ kind, first: start, rows }) => ({ kind, start, rows })), [
+    { kind: imports, start: 1, rows: 6 },
+    { kind: comments, start: 7, rows: 3 },
+  ])
+  assert.equal(isRunFolded(third, both), false)
 })

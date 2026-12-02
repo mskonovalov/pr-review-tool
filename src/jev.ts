@@ -1,7 +1,8 @@
 import { isRecord } from './choices.ts'
 import { focuses, type Focus, type LabelledFile } from './focus.ts'
-import type { HunkLabel, HunkRange } from './hunks.ts'
+import type { HunkRange } from './hunks.ts'
 import { groupName, movedCodeLabel, statusLabels, type Description } from './labels.ts'
+import type { DescribedRun } from './linefolds.ts'
 import type { ChangeItem } from './semantic.ts'
 
 export type Goal = { focus: Focus; confidence: number }
@@ -149,14 +150,19 @@ export const parseHunkAnswer = (value: unknown, catalogue: Description[]): HunkA
   return description === undefined ? undefined : { description, skim }
 }
 
+const lineRange = (start: number, length: number) =>
+  length === 0 ? undefined : { start, end: start + length - 1 }
+
 // Jev can be split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
-export const jevHunkLabel = (path: string, range: HunkRange, { description, skim }: HunkAnswer): HunkLabel => ({
-  path,
-  range,
-  description: description.label,
-  priority: description.priority === 'skim' && skim >= minSkimProbability ? 'skim' : 'review',
-  reason: `Jev, skim ${skim.toFixed(2)}`,
-})
+export const describedRun = (range: HunkRange, { description, skim }: HunkAnswer): DescribedRun | undefined =>
+  description.priority === 'skim' && skim >= minSkimProbability
+    ? {
+        before: lineRange(range.oldStart, range.oldLength),
+        after: lineRange(range.newStart, range.newLength),
+        description: description.label,
+        reason: `Jev ${skim.toFixed(2)}`,
+      }
+    : undefined
 
 export const generatedRequest = (path: string, content: string) => ({
   model: jevModel,

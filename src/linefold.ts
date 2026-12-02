@@ -1,7 +1,7 @@
 import { formatHunkHeader, type HunkRange } from './hunks.ts'
 import type { PageFile } from './layout.ts'
 import { lineFolds, type FoldKind, type LineKinds, type LinePart } from './linefolds.ts'
-import { readDiffRows } from './reader.ts'
+import { readDiffRows, type PageDiffRow } from './reader.ts'
 import { hunkRowsSelector } from './selectors.ts'
 
 const barClass = 'prr-line-bar'
@@ -17,11 +17,13 @@ const barTexts = {
 const barText = (kind: FoldKind) => {
   if (typeof kind === 'string') return barTexts[kind]
   if ('deleted' in kind) return `… deleted body of ${kind.deleted} …`
+  if ('description' in kind) return `… ${kind.description} · ${kind.reason} …`
   return kind.side === 'after' ? `… moved from ${kind.other}, unchanged …` : `… moved to ${kind.other} …`
 }
 
 const keyWord = (kind: FoldKind) => {
   if (typeof kind === 'string') return kind
+  if ('description' in kind) return 'run'
   return 'deleted' in kind ? 'deleted' : 'moved'
 }
 
@@ -48,8 +50,11 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   fold.first.before(bar)
 }
 
+export const foldableRows = (block: Element): PageDiffRow[] =>
+  readDiffRows(block).filter(({ row }) => !row.classList.contains(barClass))
+
 const foldsOf = (file: PageFile, kinds: LineKinds, parts: LinePart[], expanded: Set<string>): Fold[] => {
-  const rows = readDiffRows(file.block).filter(({ row }) => !row.classList.contains(barClass))
+  const rows = foldableRows(file.block)
   return lineFolds(rows, kinds, parts).flatMap(({ kind, first, rows: size, range }) => {
     const key = `${file.block.id} ${keyWord(kind)} ${formatHunkHeader(range)}`
     const row = rows[first]?.row

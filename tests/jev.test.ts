@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LabelledFile } from '../src/focus.ts'
 import {
+  describedRun,
   generatedRequest,
   goalNote,
   goalRequest,
   hunkRequest,
-  jevHunkLabel,
   parseGenerated,
   parseGoal,
   parseHunkAnswer,
@@ -117,7 +117,7 @@ test('Jev is asked to describe a hunk with the title, the file, its changes and 
   assert.equal('file renamed' in criteria, false)
 })
 
-test("a hunk is skimmed when Jev's descriptions that are skimmed reach 0.8 together", () => {
+test("a run of changed lines is folded when Jev's descriptions that are skimmed reach 0.8 together", () => {
   const split = {
     answers: {
       description: {
@@ -129,17 +129,23 @@ test("a hunk is skimmed when Jev's descriptions that are skimmed reach 0.8 toget
   }
   const answer = parseHunkAnswer(split, catalogue)
   assert.deepEqual(answer, { description: { label: 'rename or signature', priority: 'skim' }, skim: 0.99 })
-  assert.deepEqual(jevHunkLabel('src/upload.ts', range, answer), {
-    path: 'src/upload.ts',
-    range,
+  assert.deepEqual(describedRun(range, answer), {
+    before: { start: 1, end: 4 },
+    after: { start: 1, end: 3 },
     description: 'rename or signature',
-    priority: 'skim',
-    reason: 'Jev, skim 0.99',
+    reason: 'Jev 0.99',
+  })
+  const added = { oldStart: 0, oldLength: 0, newStart: 7, newLength: 2 }
+  assert.deepEqual(describedRun(added, answer), {
+    before: undefined,
+    after: { start: 7, end: 8 },
+    description: 'rename or signature',
+    reason: 'Jev 0.99',
   })
   const unsure: HunkAnswer = { description: { label: 'wiring', priority: 'skim' }, skim: 0.6 }
-  assert.equal(jevHunkLabel('src/upload.ts', range, unsure).priority, 'review')
+  assert.equal(describedRun(range, unsure), undefined)
   const behaviour: HunkAnswer = { description: { label: 'behaviour change', priority: 'review' }, skim: 0.81 }
-  assert.equal(jevHunkLabel('src/upload.ts', range, behaviour).priority, 'review')
+  assert.equal(describedRun(range, behaviour), undefined)
 })
 
 test('an answer without a known description or probabilities is not used', () => {

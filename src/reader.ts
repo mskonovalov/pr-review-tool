@@ -1,5 +1,12 @@
 import { readJson } from './choices.ts'
-import { parseComparison, parseHunkHeader, type Comparison, type HunkRange, type HunkRow } from './hunks.ts'
+import {
+  formatHunkRows,
+  parseComparison,
+  parseHunkHeader,
+  type Comparison,
+  type HunkRange,
+  type HunkRow,
+} from './hunks.ts'
 import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import { parseCommitRange, type CommitRange } from './semantic.ts'
@@ -112,8 +119,8 @@ export const readHunks = (block: Element): PageHunk[] => {
   })
 }
 
-export const readHunkRows = (hunk: PageHunk): HunkRow[] =>
-  hunk.lineRows.map((row) => ({
+export const readHunkRows = (rows: Element[]): HunkRow[] =>
+  rows.map((row) => ({
     left: row.querySelector(selectors.textCell.left)?.textContent,
     right: row.querySelector(selectors.textCell.right)?.textContent,
   }))
@@ -159,3 +166,8 @@ export const readCommitRange = (root: Document): CommitRange | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseCommitRange(readJson(data))
 }
+
+export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number) => ({
+  header: rows.slice(0, first).findLast(({ row }) => row.matches(selectors.hunkHeaderRow))?.row.textContent ?? '',
+  diff: formatHunkRows(readHunkRows(rows.slice(first, last + 1).map(({ row }) => row))),
+})

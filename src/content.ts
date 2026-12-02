@@ -5,9 +5,9 @@ import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
-  formatHunkRows,
   isMoveWithinHunk,
   movedHunkLabel,
+  parseHunkHeader,
   skimLabelFor,
   type Comparison,
   type HunkLabel,
@@ -18,8 +18,8 @@ import {
   generatedRequest,
   goalNote,
   goalRequest,
+  describedRun,
   hunkRequest,
-  jevHunkLabel,
   jevPath,
   parseGenerated,
   parseGoal,
@@ -37,8 +37,16 @@ import {
   type Group,
 } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
-import { applyLineFolds, removeLineFolds } from './linefold.ts'
-import type { LineKinds } from './linefolds.ts'
+import { applyLineFolds, foldableRows, removeLineFolds } from './linefold.ts'
+import {
+  changedRuns,
+  isRunFolded,
+  lineFolds,
+  withContext,
+  type DescribedRun,
+  type LineKinds,
+  type LinePart,
+} from './linefolds.ts'
 import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
 import {
   collapseControl,
@@ -49,6 +57,7 @@ import {
   readHunkRows,
   readHunks,
   readPageCopy,
+  readRowsAsDiff,
   readTitle,
   type ChangedFile,
 } from './reader.ts'
@@ -78,6 +87,7 @@ const recognitionDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
 const jevAskedTogether = 8
+const noLineKinds: LineKinds = { before: '', after: '' }
 
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
@@ -87,8 +97,6 @@ const messages = {
 }
 
 type Commits = { comparison: Comparison | undefined; range: CommitRange | undefined }
-
-type HunkQuestion = { key: string; path: string; range: HunkRange; body: string }
 
 type JevTask = () => Promise<void>
 
@@ -116,7 +124,8 @@ type PageState = {
   goal: Focus | undefined
   goalNote: string
   hunksChecked: Set<string>
-  hunksRequested: Set<string>
+  runsRequested: Set<string>
+  describedRuns: Map<string, DescribedRun[]>
   jevTasks: JevTask[]
   jevRunning: number
   generatedRequested: Set<string>
@@ -150,7 +159,8 @@ const newPageState = (pathname: string): PageState => ({
   goal: undefined,
   goalNote: '',
   hunksChecked: new Set(),
-  hunksRequested: new Set(),
+  runsRequested: new Set(),
+  describedRuns: new Map(),
   jevTasks: [],
   jevRunning: 0,
   generatedRequested: new Set(),
@@ -356,10 +366,17 @@ const requestGoal = (pullRequest: string, files: PageFile[]) => {
 
 const hunkKey = (path: string, range: HunkRange) => `${path} ${formatHunkHeader(range)}`
 
-const askJevForHunk = async (page: PageState, { key, path, range, body }: HunkQuestion, catalogue: Description[]) => {
+const askJevForRun = async (
+  page: PageState,
+  path: string,
+  range: HunkRange,
+  body: string,
+  catalogue: Description[],
+) => {
   const answer = await callGateway({ path: jevPath, method: 'POST', body })
   const described = parseHunkAnswer(readJson(answer.body), catalogue)
-  if (described !== undefined) page.foundHunkLabels.set(key, jevHunkLabel(path, range, described))
+  const run = described === undefined ? undefined : describedRun(range, described)
+  if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
 }
 
 const runJevTasks = (page: PageState) => {
@@ -406,33 +423,44 @@ const requestGenerated = (
 
 const generatedChoice = (choice: Choice | undefined): Choice => ({ group: 'generated', ...choice })
 
-const describeHunks = (files: PageFile[], catalogue: Description[]) => {
+const findMovedHunks = (files: PageFile[], catalogue: Description[]) => {
   const page = state.page
-  const title = readTitle(document)
   const movedPriority = catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim'
   files
     .filter((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
     .forEach((file) => {
       readHunks(file.block).forEach((hunk) => {
         const key = hunkKey(file.path, hunk.range)
-        if (!page.hunksChecked.has(key)) {
-          page.hunksChecked.add(key)
-          if (isMoveWithinHunk(readHunkRows(hunk)))
-            page.foundHunkLabels.set(key, movedHunkLabel(file.path, hunk.range, movedPriority))
-        }
-        if (page.signedIn !== true || page.foundHunkLabels.has(key) || page.hunksRequested.has(key)) return
-        page.hunksRequested.add(key)
-        const request = hunkRequest(
-          title,
-          file,
-          page.changes.get(file.path) ?? [],
-          formatHunkHeader(hunk.range),
-          formatHunkRows(readHunkRows(hunk)),
-          catalogue,
-        )
-        const question = { key, path: file.path, range: hunk.range, body: JSON.stringify(request) }
+        if (page.hunksChecked.has(key)) return
+        page.hunksChecked.add(key)
+        if (isMoveWithinHunk(readHunkRows(hunk.lineRows)))
+          page.foundHunkLabels.set(key, movedHunkLabel(file.path, hunk.range, movedPriority))
+      })
+    })
+}
+
+const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (file: PageFile) => LinePart[]) => {
+  const page = state.page
+  const title = readTitle(document)
+  files
+    .filter((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
+    .forEach((file) => {
+      const rows = foldableRows(file.block)
+      const folds = lineFolds(rows, page.lineKinds.get(file.path) ?? noLineKinds, partsOf(file))
+      changedRuns(rows).forEach((run) => {
+        const key = hunkKey(file.path, run.range)
+        if (page.runsRequested.has(key) || isRunFolded(run, folds)) return
+        page.runsRequested.add(key)
+        const context = withContext(rows, run)
+        const { header, diff } = readRowsAsDiff(rows, context.first, context.last)
+        const hunk = parseHunkHeader(header)
+        if (hunk !== undefined && page.foundHunkLabels.has(hunkKey(file.path, hunk))) return
+        const request = hunkRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue)
+        const body = JSON.stringify(request)
         page.jevTasks.push(() =>
-          page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForHunk(page, question, catalogue),
+          page.generatedFiles.has(file.path)
+            ? Promise.resolve()
+            : askJevForRun(page, file.path, run.range, body, catalogue),
         )
       })
     })
@@ -479,8 +507,14 @@ const arrangePage = (
       },
     )
   const unfolded = files.filter((file) => !isFolded(file))
-  if (!state.page.showAll) describeHunks(unfolded, settings.catalogue)
+  if (!state.page.showAll) findMovedHunks(unfolded, settings.catalogue)
   const bodiesOf = (path: string) => deletedBodies(state.page.semanticChanges.get(path) ?? [], state.page.moves)
+  const partsOf = (file: PageFile): LinePart[] => [
+    ...movedLines(state.page.moves, file.path),
+    ...bodiesOf(file.path),
+    ...(state.page.describedRuns.get(file.path) ?? []),
+  ]
+  if (!state.page.showAll && state.page.signedIn === true) describeRuns(unfolded, settings.catalogue, partsOf)
   const skimLabel = (path: string, range: HunkRange) => {
     // Such a hunk already shows only the signature and the closing line of what was deleted.
     const holdsBody = bodiesOf(path).some(
@@ -499,9 +533,9 @@ const arrangePage = (
   if (state.page.showAll) removeLineFolds()
   else
     applyLineFolds(
-      files.filter((file) => !isFolded(file)),
-      (file) => state.page.lineKinds.get(file.path),
-      (file) => [...movedLines(state.page.moves, file.path), ...bodiesOf(file.path)],
+      unfolded,
+      (file) => state.page.lineKinds.get(file.path) ?? noLineKinds,
+      partsOf,
       state.page.expandedHunks,
       expandHunk,
     )

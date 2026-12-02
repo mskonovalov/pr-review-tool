@@ -168,7 +168,7 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 
 - Labels may also be given per hunk (file path + hunk position → description, priority, reason).
 - A `skim` hunk inside an expanded file is hidden behind a bar showing its reason and size; click to expand.
-- Hunk labels come from Jev, or from a developer-only source (a JSON file loaded from the options page), which wins where both label a hunk.
+- Hunk labels come from a developer-only source (a JSON file loaded from the options page), or from a move found within the hunk.
 
 ## Generated files from Jev
 
@@ -176,31 +176,15 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 - At a probability of 0.8 or more the file is treated as if its group were `generated`, with that group's priority and folding. The reviewer's own choice of group for the file still wins.
 - These questions go through the same queue as the hunk questions, eight at a time, and ahead of them; the hunks of a file found generated are not asked about.
 
-## Hunk descriptions from Jev
+## Descriptions of changed lines from Jev
 
-- With a valid key, the extension asks Jev about each hunk of every file that is not folded, once per page and hunk, eight requests at a time. A parsed file's hunks are asked once its semantic changes are read. An added file is shown as one hunk without a header pair the extension can fold, so it is not asked about.
-- Jev is given the title, the file with its group, line counts and semantic changes, and the hunk as a diff read from the page's rows (cut to 20,000 characters). It chooses one description from the catalogue. The two file-status descriptions and "moved code" are not offered: Jev sees one hunk, so it can only guess that deleted lines went elsewhere. A description added by the reviewer is offered with its label as its definition; the built-in ones have a definition in `src/jev.ts`.
-- GitHub can put an import change and a comment change in one hunk, which is neither "imports" nor "comments only". The catalogue's "imports and comments" is for that hunk. A catalogue saved without that entry still gets it offered to Jev while it has both "imports" and "comments only", and it is then `skim` when both of those are.
-- A hunk is folded when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. The bar reads, for example, "wiring: Jev, skim 0.99 · 6 lines hidden · Show".
-- A move is found without Jev, signed in or not: a hunk whose removed lines come back, in the same order and whatever their indentation, as added lines elsewhere in the same hunk is "moved code", with that description's priority. Its bar reads "moved code: the same lines, moved within this hunk". Such a hunk is not sent to Jev.
-- A hunk Jev could not describe, or one below 0.8, stays shown. Answers are kept for the page only; a reload asks again.
-
-**Phase 5 — semantic change list**
-
-- The `sem-diff` crate and its Docker build.
-- A background worker that runs the diff; the content script reads both versions of each unfolded file and shows the list under the file header.
-
-**Phase 6 — import and comment changes**
-
-- The module classifies each line of both versions; rows that change only imports or only comments are hidden behind a bar.
-
-**Phase 7 — moved parts**
-
-- Every file is read; parts moved between files are paired, labelled, and hidden behind a bar when unchanged.
-
-**Phase 8 — file panel by category**
-
-- The stored switch and the list of files by group, with groups that open and close.
+- A diff, for Jev, is a run of consecutive changed lines. With a valid key, the extension asks Jev about each run in every file that is not folded, once per page and run, eight requests at a time. A parsed file's runs are asked about once its semantic changes are read.
+- A run that is already hidden without Jev is not asked about: changed imports and comments in a parsed language, a part moved to another file, a deleted body, and the runs of a hunk that is a move within itself.
+- Jev is given the title, the file with its group, line counts and semantic changes, the hunk's header and the run with up to three unchanged lines of its hunk on each side, read from the page's rows (cut to 20,000 characters). It chooses one description from the catalogue. The two file-status descriptions and "moved code" are not offered: Jev sees one run, so it can only guess that deleted lines went elsewhere. A description added by the reviewer is offered with its label as its definition; the built-in ones have a definition in `src/jev.ts`.
+- A run can hold an import change next to a comment change, which is neither "imports" nor "comments only". The catalogue's "imports and comments" is for that run. A catalogue saved without that entry still gets it offered to Jev while it has both "imports" and "comments only", and it is then `skim` when both of those are.
+- A run is hidden when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. It hides behind its own bar, of the kind used for imports and comments, which reads for example "… wiring · Jev 0.99 …"; a click shows that run only. When every run of a hunk is hidden, the hunk's unchanged lines are hidden with them.
+- A move is found without Jev, signed in or not: a hunk whose removed lines come back, in the same order and whatever their indentation, as added lines elsewhere in the same hunk is "moved code", with that description's priority. Its bar covers the whole hunk and reads "moved code: the same lines, moved within this hunk".
+- A run Jev could not describe, or one below 0.8, stays shown. Answers are kept for the page only; a reload asks again.
 
 ## Checks
 
