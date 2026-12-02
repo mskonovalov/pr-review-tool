@@ -76,6 +76,7 @@ type Controls = {
   description: HTMLSelectElement
   priority: HTMLSelectElement
   lines: HTMLElement
+  reason: HTMLElement
   changes: HTMLElement
 }
 
@@ -132,10 +133,11 @@ const createControls = (file: PageFile, onChoice: OnChoice): Controls => {
     if (chosen !== undefined) onChoice(file.path, { priority: chosen })
   })
   const lines = document.createElement('span')
+  const reason = document.createElement('span')
   const changes = document.createElement('div')
   changes.className = changesClass
-  root.append(group, description, priority, lines, changes)
-  const parts = { group, description, priority, lines, changes }
+  root.append(group, description, priority, lines, reason, changes)
+  const parts = { group, description, priority, lines, reason, changes }
   controls.set(root, parts)
   file.header.append(root)
   return parts
@@ -146,6 +148,7 @@ const setControls = (
   folded: boolean,
   catalogue: Description[],
   changes: ChangeItem[],
+  reason: string,
   onChoice: OnChoice,
 ) => {
   const last = file.header.lastElementChild
@@ -159,6 +162,7 @@ const setControls = (
   parts.priority.value = file.priority
   const lines = folded ? `+${String(file.additions)} −${String(file.deletions)}` : ''
   if (parts.lines.textContent !== lines) parts.lines.textContent = lines
+  if (parts.reason.textContent !== reason) parts.reason.textContent = reason
   setChanges(parts.changes, changes)
 }
 
@@ -169,13 +173,15 @@ export const applyLayout = (
   isFolded: (file: PageFile) => boolean,
   catalogue: Description[],
   changesOf: (file: PageFile) => ChangeItem[],
+  reasonOf: (file: PageFile) => string,
   onChoice: OnChoice,
 ) => {
   const placed = place(sections, firstOrder)
   setFileStyles(placed, isFolded)
   setHeadings(list, placed)
   placed.forEach((item) => {
-    if ('file' in item) setControls(item.file, isFolded(item.file), catalogue, changesOf(item.file), onChoice)
+    if ('file' in item)
+      setControls(item.file, isFolded(item.file), catalogue, changesOf(item.file), reasonOf(item.file), onChoice)
   })
 }
 

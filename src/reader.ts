@@ -171,3 +171,8 @@ export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number)
   header: rows.slice(0, first).findLast(({ row }) => row.matches(selectors.hunkHeaderRow))?.row.textContent ?? '',
   diff: formatHunkRows(readHunkRows(rows.slice(first, last + 1).map(({ row }) => row))),
 })
+
+export const readHunkRangeAt = (rows: PageDiffRow[], index: number) => {
+  const header = rows.slice(0, index).findLast(({ row }) => row.matches(selectors.hunkHeaderRow))?.row.textContent
+  return header === undefined ? undefined : parseHunkHeader(header)
+}

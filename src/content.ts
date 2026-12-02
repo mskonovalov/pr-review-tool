@@ -40,6 +40,7 @@ import { applyLayout, removeLayout, type PageFile } from './layout.ts'
 import { applyLineFolds, foldableRows, removeLineFolds } from './linefold.ts'
 import {
   changedRuns,
+  foldSummary,
   isRunFolded,
   lineFolds,
   withContext,
@@ -55,6 +56,7 @@ import {
   readDescription,
   readPage,
   readHunkRows,
+  readHunkRangeAt,
   readHunks,
   readPageCopy,
   readRowsAsDiff,
@@ -130,6 +132,7 @@ type PageState = {
   jevRunning: number
   generatedRequested: Set<string>
   generatedFiles: Set<string>
+  skimmedFiles: Map<string, string>
   foundHunkLabels: Map<string, HunkLabel>
   commitsRequested: boolean
   commits: Commits
@@ -165,6 +168,7 @@ const newPageState = (pathname: string): PageState => ({
   jevRunning: 0,
   generatedRequested: new Set(),
   generatedFiles: new Set(),
+  skimmedFiles: new Map(),
   foundHunkLabels: new Map(),
   commitsRequested: false,
   commits: { comparison: undefined, range: undefined },
@@ -421,7 +425,32 @@ const requestGenerated = (
   runJevTasks(page)
 }
 
-const generatedChoice = (choice: Choice | undefined): Choice => ({ group: 'generated', ...choice })
+const foundChoice = (page: PageState, path: string, choice: Choice | undefined): Choice => {
+  const group: Choice = page.generatedFiles.has(path) ? { group: 'generated' } : {}
+  const priority: Choice = page.skimmedFiles.has(path) ? { priority: 'skim' } : {}
+  return { ...group, ...priority, ...choice }
+}
+
+const findSkimmedFiles = (
+  files: PageFile[],
+  partsOf: (file: PageFile) => LinePart[],
+  skimLabel: (path: string, range: HunkRange) => HunkLabel | undefined,
+) => {
+  const page = state.page
+  files
+    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path))
+    .forEach((file) => {
+      const rows = foldableRows(file.block)
+      const folds = lineFolds(rows, page.lineKinds.get(file.path) ?? noLineKinds, partsOf(file))
+      const summary = foldSummary(rows, folds, (run) => {
+        const hunk = readHunkRangeAt(rows, run.first)
+        return hunk === undefined ? undefined : skimLabel(file.path, hunk)?.description
+      })
+      if (summary === undefined) return
+      page.skimmedFiles.set(file.path, summary)
+      schedule()
+    })
+}
 
 const findMovedHunks = (files: PageFile[], catalogue: Description[]) => {
   const page = state.page
@@ -472,12 +501,15 @@ const arrangePage = (
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range }: Stored,
 ) => {
-  const generated = Object.fromEntries(
-    [...state.page.generatedFiles].map((path) => [path, generatedChoice(choices[path])]),
+  const found = Object.fromEntries(
+    [...state.page.generatedFiles, ...state.page.skimmedFiles.keys()].map((path) => [
+      path,
+      foundChoice(state.page, path, choices[path]),
+    ]),
   )
   const files = labelsFor(
     changedFiles,
-    { ...settings, choices: { ...choices, ...generated } },
+    { ...settings, choices: { ...choices, ...found } },
     readTitle(document),
     state.page.goal,
   )
@@ -502,6 +534,10 @@ const arrangePage = (
       isFolded,
       settings.catalogue,
       (file) => (file.priority === 'review' || !isFolded(file) ? (state.page.changes.get(file.path) ?? []) : []),
+      (file) => {
+        const summary = state.page.skimmedFiles.get(file.path)
+        return summary === undefined ? '' : `all changes skimmed: ${summary}`
+      },
       (path, change) => {
         void saveChoice(pullRequest, path, change)
       },
@@ -528,6 +564,7 @@ const arrangePage = (
     const described = state.page.foundHunkLabels.get(hunkKey(path, range))
     return loaded ?? (described?.priority === 'skim' ? described : undefined)
   }
+  if (!state.page.showAll) findSkimmedFiles(unfolded, partsOf, skimLabel)
   if (state.page.showAll) removeHunkFolds()
   else applyHunkFolds(unfolded, skimLabel, state.page.expandedHunks, expandHunk)
   if (state.page.showAll) removeLineFolds()

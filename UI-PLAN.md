@@ -41,7 +41,7 @@ Every changed file has:
 - **description** — one entry of a catalogue (label + default priority). In this UI-only stage it is unset until the user picks one, except that a deleted file starts as `file deleted` and a renamed file as `file renamed`, both `skim`.
 - **priority** — `review` or `skim`. This alone decides folding.
 
-Priority is resolved in this order: the user's stored choice for this file in this PR; the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`). In a pull request about docs, `docs` defaults to `review` too: one whose goal, as Jev sees it, is docs (see "PR focus"), or whose changed files are all docs. Without an answer from Jev, the title decides in its place: it is about docs when it contains the word doc, docs, documentation or readme.
+Priority is resolved in this order: the user's stored choice for this file in this PR; `skim` when every changed line of the file is hidden (see "Files whose changes are all hidden"); the description's default, when a description is set; the group's default (`production` and `infra` → `review`, everything else → `skim`). In a pull request about docs, `docs` defaults to `review` too: one whose goal, as Jev sees it, is docs (see "PR focus"), or whose changed files are all docs. Without an answer from Jev, the title decides in its place: it is about docs when it contains the word doc, docs, documentation or readme.
 
 Labels come from one function, `labelsFor(files, stored, title, goal) → labels`, where `stored` holds this pull request's choices, the path rules and the catalogue, `title` is the pull request's title and `goal` is Jev's answer, if any. Today it applies path rules and stored choices. A model-backed version replaces it later without touching the UI.
 
@@ -100,6 +100,13 @@ The semantic diff matches parts within one file, so a part moved to another file
 - When the semantic diff reports a whole part deleted (a function, method or class), the lines between its signature and its closing line are hidden behind a bar "… deleted body of <name> …"; the signature and the closing line stay shown. The signature ends at the part's first line that ends with `{` or `:`. A part without a closing line of brackets, as in Python, is hidden to its end.
 - A body of fewer than two lines is not hidden, nor is a part that moved unchanged to another file, which is hidden whole as a moved part.
 - A hunk that holds such a body is not folded whole, whatever its hunk label says.
+
+## Files whose changes are all hidden
+
+- When every run of changed lines in an open file is hidden, behind line bars or a hunk bar, the file's priority becomes `skim` for the page: it moves to its group's `skim` section and is folded like any other `skim` file. A file with no run, or with any run still shown, is left alone; so is one with a deleted body, whose signature and closing line stay shown.
+- The file's row of dropdowns then reads, for example, "all changes skimmed: imports 2 · wiring 1": each run counted under what hid it (the bar's description, "imports", "comments only" or "moved code").
+- This needs no key: a file that only changes comments or imports in a parsed language is folded signed out. With a key it happens once Jev has answered for the file's last run, so the file folds some seconds after the page loads.
+- Opening the file by hand keeps it open, with its bars still in place.
 
 ## File panel by category
 

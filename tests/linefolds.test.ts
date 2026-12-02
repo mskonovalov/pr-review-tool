@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   changedRuns,
+  foldSummary,
   isRunFolded,
   lineFolds,
   withContext,
@@ -159,4 +160,21 @@ test('a run Jev described folds behind its own bar, and a hunk of such runs hide
     { kind: comments, start: 7, rows: 3 },
   ])
   assert.equal(isRunFolded(third, both), false)
+})
+
+test('a file whose every run is hidden gets a summary of what hid them, and any other file none', () => {
+  const imports: DescribedRun = { before: { start: 7, end: 7 }, after: { start: 7, end: 7 }, description: 'imports', reason: 'Jev 0.97' }
+  const comments: DescribedRun = { before: { start: 12, end: 13 }, after: { start: 12, end: 12 }, description: 'comments only', reason: 'Jev 0.94' }
+  const wiring: DescribedRun = { before: undefined, after: { start: 30, end: 30 }, description: 'imports', reason: 'Jev 0.99' }
+  const noKinds = { before: '', after: '' }
+  const noHunkReason = () => undefined
+  const all = lineFolds(mixedHunk, noKinds, [imports, comments, wiring])
+  assert.equal(foldSummary(mixedHunk, all, noHunkReason), 'imports 2 · comments only 1')
+  const two = lineFolds(mixedHunk, noKinds, [imports, comments])
+  assert.equal(foldSummary(mixedHunk, two, noHunkReason), undefined)
+  assert.equal(
+    foldSummary(mixedHunk, two, (run) => (run.first === 12 ? 'moved code' : undefined)),
+    'imports 1 · comments only 1 · moved code 1',
+  )
+  assert.equal(foldSummary([hunkHeader, context(1, 1)], [], noHunkReason), undefined)
 })

@@ -127,3 +127,24 @@ export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
   Array.from({ length: last - first + 1 }, (_, offset) => first + offset).every((index) =>
     folds.some((fold) => fold.first <= index && index < fold.first + fold.rows),
   )
+
+const foldName = (kind: FoldKind) => {
+  if (kind === 'imports') return 'imports'
+  if (kind === 'comments') return 'comments only'
+  if ('description' in kind) return kind.description
+  return 'deleted' in kind ? 'deleted body' : 'moved code'
+}
+
+export const foldSummary = (rows: DiffRow[], folds: LineFold[], hunkReason: (run: Run) => string | undefined) => {
+  const nameOf = (run: Run) => {
+    if (!isRunFolded(run, folds)) return hunkReason(run)
+    const fold = folds.find(({ first, rows: size }) => first <= run.first && run.first < first + size)
+    return fold === undefined ? undefined : foldName(fold.kind)
+  }
+  const runs = changedRuns(rows)
+  if (runs.length === 0 || !runs.every((run) => nameOf(run) !== undefined)) return undefined
+  const names = runs.flatMap((run) => nameOf(run) ?? [])
+  return [...new Set(names)]
+    .map((name) => `${name} ${String(names.filter((other) => other === name).length)}`)
+    .join(' · ')
+}
