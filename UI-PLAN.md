@@ -191,7 +191,13 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 - A run can hold an import change next to a comment change, which is neither "imports" nor "comments only". The catalogue's "imports and comments" is for that run. A catalogue saved without that entry still gets it offered to Jev while it has both "imports" and "comments only", and it is then `skim` when both of those are.
 - A run is hidden when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. It hides behind its own bar, of the kind used for imports and comments, which reads for example "… wiring · Jev 0.99 …"; a click shows that run only. When every run of a hunk is hidden, the hunk's unchanged lines are hidden with them.
 - A move is found without Jev, signed in or not: a hunk whose removed lines come back, in the same order and whatever their indentation, as added lines elsewhere in the same hunk is "moved code", with that description's priority. Its bar covers the whole hunk and reads "moved code: the same lines, moved within this hunk".
-- A run Jev could not describe, or one below 0.8, stays shown. Answers are kept for the page only; a reload asks again.
+- A run Jev could not describe, or one below 0.8, stays shown.
+
+## Stored answers from Jev
+
+- Every answer from Jev (goal, generated file, run) is stored in the browser under a SHA-256 digest of the request that produced it, so the store holds Jev's answers and none of the pull request's text. Before asking, the page looks the request up there; a reload, or another tab on the same pull request, asks Jev only about requests whose text has changed. A different catalogue, title or diff is a different request.
+- Only answers with HTTP status 200 are stored. A stored answer is read with a valid key only, like a question to Jev.
+- Answers older than fourteen days are removed when the browser starts. When the browser's storage is full, an answer is used on its page and not stored.
 
 ## Checks
 

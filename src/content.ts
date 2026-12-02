@@ -20,6 +20,7 @@ import {
   goalRequest,
   describedRun,
   hunkRequest,
+  jevAnswerKey,
   jevPath,
   parseGenerated,
   parseGoal,
@@ -76,10 +77,12 @@ import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
   loadHunkLabels,
+  loadJevAnswer,
   loadSettings,
   loadTreeByCategory,
   onStoredChange,
   saveChoice,
+  saveJevAnswer,
   saveTreeByCategory,
 } from './storage.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
@@ -345,11 +348,21 @@ const requestSignedIn = () => {
   })
 }
 
+const askJev = async (body: string) => {
+  const key = await jevAnswerKey(body)
+  const stored = await loadJevAnswer(key)
+  if (stored !== undefined) return { status: 200, body: stored }
+  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  // Storage can be full; the answer is then used on this page only.
+  if (answer.status === 200) await saveJevAnswer(key, answer.body).catch(() => undefined)
+  return answer
+}
+
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
   try {
     const description = readDescription(await readPageCopy(pullRequest))
     const request = goalRequest(readTitle(document), description, files, page.changes)
-    const answer = await callGateway({ path: jevPath, method: 'POST', body: JSON.stringify(request) })
+    const answer = await askJev(JSON.stringify(request))
     const goal = parseGoal(readJson(answer.body))
     if (goal === undefined) throw new Error(`HTTP ${String(answer.status)}`)
     page.goal = trustedFocus(goal)
@@ -377,7 +390,7 @@ const askJevForRun = async (
   body: string,
   catalogue: Description[],
 ) => {
-  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  const answer = await askJev(body)
   const described = parseHunkAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
   if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
@@ -404,7 +417,7 @@ const askJevWhetherGenerated = async (page: PageState, pullRequest: string, rang
   const content = await readText(rawFilePath(pullRequest, commit, file.path))
   if (content === undefined) return
   const body = JSON.stringify(generatedRequest(file.path, content))
-  const answer = await callGateway({ path: jevPath, method: 'POST', body })
+  const answer = await askJev(body)
   if (parseGenerated(readJson(answer.body))) page.generatedFiles.add(file.path)
 }
 

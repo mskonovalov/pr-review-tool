@@ -1,6 +1,7 @@
 import { choicesKeyPrefix, defaultSettings, parsePullRequestChoices, parseSettings, type Choices, type Settings } from './choices.ts'
 import { parseGatewayToken, type GatewayToken } from './gateway.ts'
 import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from './hunks.ts'
+import { jevAnswerKeyPrefix, oldAnswerKeys, parseStoredAnswer } from './jev.ts'
 import type { Choice } from './labels.ts'
 
 const settingsKey = 'settings'
@@ -77,8 +78,18 @@ export const saveGatewayToken = (token: GatewayToken) => chrome.storage.session.
 
 export const clearGatewayToken = () => chrome.storage.session.remove(gatewayTokenKey)
 
+export const loadJevAnswer = async (key: string) =>
+  parseStoredAnswer((await chrome.storage.local.get(key))[key])?.body
+
+export const saveJevAnswer = (key: string, body: string) =>
+  chrome.storage.local.set({ [key]: { at: Date.now(), body } })
+
+export const removeOldJevAnswers = async () =>
+  chrome.storage.local.remove(oldAnswerKeys(await chrome.storage.local.get(null), Date.now()))
+
 export const onStoredChange = (listener: () => void) => {
-  chrome.storage.onChanged.addListener((_changes, area) => {
-    if (area === 'local') listener()
+  chrome.storage.onChanged.addListener((changes, area) => {
+    // The page that stores an answer from Jev shows it itself; no other page changes with it.
+    if (area === 'local' && Object.keys(changes).some((key) => !key.startsWith(jevAnswerKeyPrefix))) listener()
   })
 }

@@ -9,7 +9,12 @@ export type Goal = { focus: Focus; confidence: number }
 
 export type HunkAnswer = { description: Description; skim: number }
 
+export type StoredAnswer = { at: number; body: string }
+
 export const jevPath = '/lab/typesafe/v1/systemone'
+export const jevAnswerKeyPrefix = 'jevAnswer:'
+
+const maxAnswerAgeMs = 14 * 24 * 60 * 60 * 1000
 
 const jevModel = 'jev-1.14.0'
 const minGoalConfidence = 0.5
@@ -177,3 +182,20 @@ export const parseGenerated = (value: unknown) => {
   const answer = isRecord(answers) ? answers.generated : undefined
   return isRecord(answer) && typeof answer.noul === 'number' && answer.noul >= minGeneratedProbability
 }
+
+// The key is a digest, so a stored answer holds nothing of the diff it was given for.
+export const jevAnswerKey = async (request: string) => {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request)))
+  return `${jevAnswerKeyPrefix}${Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+}
+
+export const parseStoredAnswer = (value: unknown): StoredAnswer | undefined =>
+  isRecord(value) && typeof value.at === 'number' && typeof value.body === 'string'
+    ? { at: value.at, body: value.body }
+    : undefined
+
+export const oldAnswerKeys = (stored: Record<string, unknown>, now: number) =>
+  Object.entries(stored)
+    .filter(([key]) => key.startsWith(jevAnswerKeyPrefix))
+    .filter(([, value]) => now - (parseStoredAnswer(value)?.at ?? 0) > maxAnswerAgeMs)
+    .map(([key]) => key)

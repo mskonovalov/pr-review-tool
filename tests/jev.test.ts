@@ -7,6 +7,8 @@ import {
   goalNote,
   goalRequest,
   hunkRequest,
+  jevAnswerKey,
+  oldAnswerKeys,
   parseGenerated,
   parseGoal,
   parseHunkAnswer,
@@ -184,4 +186,23 @@ test('a catalogue saved without imports and comments skims such a hunk only when
   assert.equal(parseHunkAnswer(answer, reviewedImports)?.description.priority, 'review')
   const withoutImports = saved.filter(({ label }) => label !== 'imports')
   assert.equal(parseHunkAnswer(answer, withoutImports), undefined)
+})
+
+test('an answer is stored under a digest of its request, so the same request finds it and another does not', async () => {
+  const key = await jevAnswerKey('{"state":"File: src/upload.ts"}')
+  assert.match(key, /^jevAnswer:[0-9a-f]{64}$/)
+  assert.equal(await jevAnswerKey('{"state":"File: src/upload.ts"}'), key)
+  assert.notEqual(await jevAnswerKey('{"state":"File: src/retry.ts"}'), key)
+})
+
+test('stored answers older than fourteen days, and unreadable ones, are the ones to remove', () => {
+  const day = 24 * 60 * 60 * 1000
+  const now = 100 * day
+  const stored = {
+    'jevAnswer:fresh': { at: now - 13 * day, body: '{}' },
+    'jevAnswer:old': { at: now - 15 * day, body: '{}' },
+    'jevAnswer:unreadable': 'answer',
+    settings: { at: 0, body: '{}' },
+  }
+  assert.deepEqual(oldAnswerKeys(stored, now), ['jevAnswer:old', 'jevAnswer:unreadable'])
 })
