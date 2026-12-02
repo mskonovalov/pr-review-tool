@@ -6,6 +6,8 @@
     "build": "node scripts/build.ts",
     "build:dev": "node scripts/build.ts --dev",
     "build:sem": "node scripts/build-sem.ts",
+    "build:icons": "node scripts/build-icons.ts",
+    "package": "npm run build && node scripts/package.ts",
     "test": "node --test 'tests/**/*.test.ts'",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
