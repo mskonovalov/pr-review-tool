@@ -26,5 +26,13 @@
     "playwright-core": "1.60.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
+  },
+  "overrides": {
+    "@bytecodealliance/weval": {
+      "tar": "8.0.5"
+    },
+    "@bytecodealliance/jco-std": {
+      "minimatch": "11.0.10"
+    }
   }
 }
