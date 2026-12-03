@@ -1,0 +1,36 @@
+import { isRecord, readJson } from './choices.ts'
+
+export const chatPath = '/v1/chat/completions'
+
+const maxAnswerTokens = 8_000
+
+const instructions = `You read the title and description of a GitHub pull request for a code reviewer. Say what the pull request sets out to do: the one change its author wants reviewed. Name the specific thing that changes (the package and version, the feature, the bug, the document). Do not list files or side effects.
+
+Answer with JSON only, no other text, in this shape:
+{"intent": "<one sentence of at most 30 words>"}`
+
+// A model can take longer than the thirty seconds Chrome gives a background worker to receive a response; a stream starts at once.
+export const intentRequest = (model: string, title: string, description: string) => ({
+  model,
+  stream: true,
+  max_tokens: maxAnswerTokens,
+  messages: [
+    { role: 'system', content: instructions },
+    { role: 'user', content: `Title: ${title}\n\nDescription:\n${description}` },
+  ],
+})
+
+const chunkText = (line: string) => {
+  const chunk = line.startsWith('data: ') ? readJson(line.slice('data: '.length)) : undefined
+  const choices = isRecord(chunk) && Array.isArray(chunk.choices) ? chunk.choices : []
+  return choices.flatMap((choice: unknown) =>
+    isRecord(choice) && isRecord(choice.delta) && typeof choice.delta.content === 'string' ? [choice.delta.content] : [],
+  )
+}
+
+export const chatText = (stream: string) => stream.split('\n').flatMap(chunkText).join('')
+
+export const parseIntent = (text: string) => {
+  const answer = readJson(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  return isRecord(answer) && typeof answer.intent === 'string' ? answer.intent.trim() : undefined
+}

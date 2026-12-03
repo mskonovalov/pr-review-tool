@@ -56,7 +56,7 @@ A bar opens with a click:
 - **Picks the focus** from the title and the description.
 - **Finds generated files** from their content.
 - **Describes each run of changed lines** and hides the ones whose description is `skim`, such as imports, wiring or mechanical test updates. A file whose changes are all hidden is folded.
-- **Names the core change.** With a chat model chosen on the options page, it says in one sentence what the pull request changes and keeps the files that carry that change open, whatever their group.
+- **Names the intent.** With a chat model chosen on the options page, it says in one sentence what the pull request sets out to do, from its title and description, and keeps the files that carry that change open, whatever their group.
 
 The sign-in is optional. Without it, everything under "On every pull request" works and no request for a model is made. Nothing leaves the browser except the requests to GitHub and, when signed in, to the gateway.
 
@@ -84,7 +84,7 @@ Then load the `dist` folder as above.
 
 ### Model features
 
-Open the extension's options page, enter the gateway's URL and choose "Sign in". The key is kept in memory only and is gone when the browser closes. To get the core change named, also pick a model there.
+Open the extension's options page, enter the gateway's URL and choose "Sign in". The key is kept in memory only and is gone when the browser closes. To get the intent named, also pick a model there.
 
 ## Develop
 

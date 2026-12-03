@@ -21,6 +21,7 @@ const minGoalConfidence = 0.5
 const minSkimProbability = 0.8
 const maxRunLength = 20_000
 const minGeneratedProbability = 0.8
+const minCoreProbability = 0.5
 const headLines = 40
 const maxHeadLength = 4_000
 const maxDescriptionLength = 4_000
@@ -40,7 +41,7 @@ const goalCriteria: Record<Focus, string> = {
   tests: 'The author presents it as a change to tests; the code under test is untouched or changed only incidentally.',
 }
 
-export const fileLines = (file: LabelledFile, changes: ChangeItem[]) => [
+const fileLines = (file: LabelledFile, changes: ChangeItem[]) => [
   `${file.path} (${groupName(file.group).toLowerCase()}, +${String(file.additions)} -${String(file.deletions)})`,
   ...changes.map((change) => `  ${change.title}`),
 ]
@@ -181,6 +182,24 @@ export const parseGenerated = (value: unknown) => {
   const answers = isRecord(value) ? value.answers : undefined
   const answer = isRecord(answers) ? answers.generated : undefined
   return isRecord(answer) && typeof answer.noul === 'number' && answer.noul >= minGeneratedProbability
+}
+
+export const coreRequest = (intent: string, file: LabelledFile, changes: ChangeItem[]) => ({
+  model: jevModel,
+  state: `Pull request intent: ${intent}\n\nFile: ${fileLines(file, changes).join('\n')}`.slice(0, maxStateLength),
+  questions: {
+    core: {
+      type: 'noul',
+      instructions:
+        "Is the pull request's intended change itself made in this file, so that a reviewer has to read the file to check it? Answer no for a file that only follows from the change, such as a lock file, a generated file, a changelog or a snapshot.",
+    },
+  },
+})
+
+export const parseCore = (value: unknown) => {
+  const answers = isRecord(value) ? value.answers : undefined
+  const answer = isRecord(answers) ? answers.core : undefined
+  return isRecord(answer) && typeof answer.noul === 'number' && answer.noul >= minCoreProbability
 }
 
 // The key is a digest, so a stored answer holds nothing of the diff it was given for.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LabelledFile } from '../src/focus.ts'
 import {
+  coreRequest,
   describedRun,
   generatedRequest,
   goalNote,
@@ -9,6 +10,7 @@ import {
   runRequest,
   jevAnswerKey,
   oldAnswerKeys,
+  parseCore,
   parseGenerated,
   parseGoal,
   parseRunAnswer,
@@ -169,6 +171,26 @@ test('a file is generated when Jev gives it a probability of 0.8 or more', () =>
   assert.equal(parseGenerated(answer(0.98)), true)
   assert.equal(parseGenerated(answer(0.27)), false)
   assert.equal(parseGenerated({ error: { message: 'Authentication Error' } }), false)
+})
+
+test('Jev is asked whether a file carries the intent, from the intent and the file with its changes', () => {
+  const { state } = coreRequest('Retry uploads that fail.', upload, changes.get(upload.path) ?? [])
+  assert.equal(
+    state,
+    [
+      'Pull request intent: Retry uploads that fail.',
+      '',
+      'File: src/upload.ts (production, +35 -6)',
+      '  added function backoffDelay, lines 3–9',
+    ].join('\n'),
+  )
+})
+
+test('a file carries the intent when Jev gives it a probability of 0.5 or more', () => {
+  const answer = (noul: number) => ({ answers: { core: { type: 'noul', noul } } })
+  assert.equal(parseCore(answer(0.73)), true)
+  assert.equal(parseCore(answer(0.23)), false)
+  assert.equal(parseCore({ error: { message: 'Authentication Error' } }), false)
 })
 
 test('a catalogue saved without imports and comments skims such a run only when both of those descriptions are skimmed', () => {

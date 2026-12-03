@@ -333,7 +333,7 @@ document.body.append(
   ),
   section(
     'AI Gateway',
-    "Sign in opens the gateway's sign-in page in a new tab. The key is kept in memory only, until the browser closes. The model, listed once signed in, reads each pull request to find its core change; with None, that is not done.",
+    "Sign in opens the gateway's sign-in page in a new tab. The key is kept in memory only, until the browser closes. The model, listed once signed in, reads each pull request's title and description to say what it sets out to do; with None, that is not done.",
     gatewayLabel,
     modelLabel,
     button('Sign in', () => {

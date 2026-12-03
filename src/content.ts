@@ -1,7 +1,6 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
-import { chatPath, chatText, coreNote, coreRequest, coreState, parseCore } from './core.ts'
 import { arrange, defaultFocus, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
@@ -15,7 +14,9 @@ import {
   type HunkLabels,
   type HunkRange,
 } from './hunks.ts'
+import { chatPath, chatText, intentRequest, parseIntent } from './intent.ts'
 import {
+  coreRequest,
   generatedRequest,
   goalNote,
   goalRequest,
@@ -23,6 +24,7 @@ import {
   runRequest,
   jevAnswerKey,
   jevPath,
+  parseCore,
   parseGenerated,
   parseGoal,
   parseRunAnswer,
@@ -128,7 +130,7 @@ type PageState = {
   coreRequested: boolean
   coreSettled: boolean
   coreFiles: Set<string>
-  coreNote: string
+  intentNote: string
   goalRequested: boolean
   goal: Focus | undefined
   goalNote: string
@@ -168,7 +170,7 @@ const newPageState = (pathname: string): PageState => ({
   coreRequested: false,
   coreSettled: false,
   coreFiles: new Set(),
-  coreNote: '',
+  intentNote: '',
   goalRequested: false,
   goal: undefined,
   goalNote: '',
@@ -372,16 +374,32 @@ const descriptionOf = (page: PageState, pullRequest: string) => {
   return page.description
 }
 
+const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile) => {
+  const answer = await askJev(JSON.stringify(coreRequest(intent, file, page.changes.get(file.path) ?? [])))
+  if (parseCore(readJson(answer.body))) page.coreFiles.add(file.path)
+}
+
 const askForCore = async (page: PageState, pullRequest: string, model: string, files: PageFile[]) => {
   try {
-    const { text, cut } = coreState(readTitle(document), await descriptionOf(page, pullRequest), files, page.changes)
-    const answer = await askStored(chatPath, JSON.stringify(coreRequest(model, text)), chatText)
-    const core = parseCore(answer.body, files.map(({ path }) => path))
-    if (core === undefined) throw new Error(`HTTP ${String(answer.status)}`)
-    page.coreFiles = new Set(core.files)
-    page.coreNote = coreNote(core, cut)
+    const request = intentRequest(model, readTitle(document), await descriptionOf(page, pullRequest))
+    const answer = await askStored(chatPath, JSON.stringify(request), chatText)
+    const intent = parseIntent(answer.body)
+    if (intent === undefined) throw new Error(`HTTP ${String(answer.status)}`)
+    page.intentNote = intent
+    const asked = files.map(
+      (file) =>
+        new Promise<void>((settle) => {
+          page.jevTasks.push(() =>
+            askJevWhetherCore(page, intent, file).finally(() => {
+              settle()
+            }),
+          )
+        }),
+    )
+    runJevTasks(page)
+    await Promise.all(asked)
   } catch (error) {
-    page.coreNote = `Core change not found: ${error instanceof Error ? error.message : String(error)}`
+    page.intentNote = `Intent not found: ${error instanceof Error ? error.message : String(error)}`
   }
   page.coreSettled = true
   if (page === state.page) schedule()
@@ -640,7 +658,7 @@ const arrangePage = (
     {
       focus,
       note: state.page.goalNote,
-      summary: state.page.coreNote,
+      summary: state.page.intentNote,
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {
