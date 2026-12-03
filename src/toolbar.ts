@@ -7,6 +7,7 @@ export type ToolbarState = {
   focus: Focus
   note: string
   summary: string
+  decision: string
   showAll: boolean
   counts: GroupCount[]
   order: number
@@ -19,6 +20,7 @@ type ToolbarParts = {
   select: HTMLSelectElement
   note: HTMLElement
   summary: HTMLElement
+  decision: HTMLElement
   showAll: HTMLInputElement
   counts: HTMLElement
 }
@@ -50,8 +52,10 @@ const createToolbar = (handlers: ToolbarHandlers) => {
   counts.className = 'prr-counts'
   const summary = document.createElement('span')
   summary.className = 'prr-summary'
-  toolbar.append(focusLabel, note, counts, showAllLabel, summary)
-  const parts = { root: toolbar, select, note, summary, showAll, counts }
+  const decision = document.createElement('span')
+  decision.className = 'prr-summary'
+  toolbar.append(focusLabel, note, counts, showAllLabel, summary, decision)
+  const parts = { root: toolbar, select, note, summary, decision, showAll, counts }
   toolbars.set(toolbar, parts)
   return parts
 }
@@ -83,6 +87,7 @@ export const renderToolbar = (list: Element, state: ToolbarState, handlers: Tool
   if (parts.select.value !== state.focus) parts.select.value = state.focus
   if (parts.note.textContent !== state.note) parts.note.textContent = state.note
   if (parts.summary.textContent !== state.summary) parts.summary.textContent = state.summary
+  if (parts.decision.textContent !== state.decision) parts.decision.textContent = state.decision
   parts.showAll.checked = state.showAll
   renderCounts(parts.counts, state.counts)
 }

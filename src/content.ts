@@ -1,7 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
-import { arrange, defaultFocus, openedByIntent, type Focus } from './focus.ts'
+import { arrange, defaultFocus, intentDecision, openedByIntent, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
@@ -588,7 +588,8 @@ const arrangePage = (
   const intentAsked = state.page.signedIn === true && model !== ''
   // Until the scores are in, nothing is opened for the intent, so that no file is opened and then folded again.
   const intentKnown = state.page.signedIn !== undefined && (!intentAsked || state.page.coreSettled)
-  const opened = intentKnown ? openedByIntent(labelled([]), state.page.coreScores) : []
+  const judged = labelled([])
+  const opened = intentKnown ? openedByIntent(judged, state.page.coreScores) : []
   const files = labelled(opened)
   setColors(settings.colors)
   const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
@@ -613,8 +614,12 @@ const arrangePage = (
       settings.catalogue,
       (file) => (file.priority === 'review' || !isFolded(file) ? (state.page.changes.get(file.path) ?? []) : []),
       (file) => {
+        const score = state.page.coreScores.get(file.path)
         const summary = state.page.skimmedFiles.get(file.path)
-        return summary === undefined ? '' : `all changes skimmed: ${summary}`
+        return [
+          ...(score === undefined ? [] : [`intent ${score.toFixed(2)}`]),
+          ...(summary === undefined ? [] : [`all changes skimmed: ${summary}`]),
+        ].join(' · ')
       },
       (path, change) => {
         void saveChoice(pullRequest, path, change)
@@ -661,6 +666,7 @@ const arrangePage = (
       focus,
       note: state.page.goalNote,
       summary: state.page.intentNote,
+      decision: intentKnown ? intentDecision(judged, state.page.coreScores, opened) : '',
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {

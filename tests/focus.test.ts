@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrange, defaultFocus, openedByIntent, type LabelledFile } from '../src/focus.ts'
+import { arrange, defaultFocus, intentDecision, openedByIntent, type LabelledFile } from '../src/focus.ts'
 import { catalogue, type Group, type Priority } from '../src/labels.ts'
 
 const file = (path: string, group: Group, priority: Priority, lines = 1, label?: string): LabelledFile => ({
@@ -104,4 +104,24 @@ test('when every file would be folded, the one with the highest score is opened,
   assert.deepEqual(openedByIntent(bump, new Map([['package.json', 0.2], ['yarn.lock', 0.4]])), ['yarn.lock'])
   assert.deepEqual(openedByIntent(bump, new Map()), ['package.json'])
   assert.deepEqual(openedByIntent([], new Map()), [])
+})
+
+test('the decision names the code that carries the intent, or the files opened and why', () => {
+  const carried = new Map([['src/upload.ts', 0.96], ['package.json', 0.56]])
+  assert.equal(intentDecision(feature, carried, []), 'Core: src/upload.ts 0.96. Other files fold by group.')
+  const bumped = new Map([['package.json', 0.95], ['yarn.lock', 0.05]])
+  assert.equal(intentDecision(bump, bumped, ['package.json']), 'No core code. Opened for the intent: package.json 0.95.')
+  const low = new Map([['package.json', 0.2], ['yarn.lock', 0.4]])
+  assert.equal(intentDecision(bump, low, ['yarn.lock']), 'Every file would be folded. Opened: yarn.lock 0.40.')
+  assert.equal(intentDecision(bump, new Map(), ['package.json']), 'Every file would be folded. Opened: package.json.')
+  assert.equal(intentDecision(feature, new Map([['src/upload.ts', 0.2]]), []), '')
+})
+
+test('the decision names three files and counts the rest', () => {
+  const manifests = ['a', 'b', 'c', 'd', 'e'].map((name) => file(`${name}/package.json`, 'tooling', 'skim'))
+  const scores = new Map(manifests.map(({ path }) => [path, 0.9]))
+  assert.equal(
+    intentDecision(manifests, scores, manifests.map(({ path }) => path)),
+    'No core code. Opened for the intent: a/package.json 0.90, b/package.json 0.90, c/package.json 0.90 and 2 more.',
+  )
 })

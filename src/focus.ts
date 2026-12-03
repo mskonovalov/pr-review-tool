@@ -85,19 +85,39 @@ export const arrange = <F extends LabelledFile>(files: F[], focus: Focus): Secti
 const coreScore = 0.5
 const sureCoreScore = 0.8
 
+const surelyCarries = (scores: Map<string, number>) => (file: LabelledFile) =>
+  (file.group === 'production' || file.group === 'infra') &&
+  file.priority === 'review' &&
+  (scores.get(file.path) ?? 0) >= sureCoreScore
+
 // While code that surely carries the intent is left to read, tests, dependencies and generated files stay folded.
 export const openedByIntent = (files: LabelledFile[], scores: Map<string, number>): string[] => {
   const scoreOf = (file: LabelledFile) => scores.get(file.path) ?? 0
-  const codeCarriesIt = files.some(
-    (file) =>
-      (file.group === 'production' || file.group === 'infra') &&
-      file.priority === 'review' &&
-      scoreOf(file) >= sureCoreScore,
-  )
-  const core = codeCarriesIt ? [] : files.filter((file) => scoreOf(file) >= coreScore)
+  const core = files.some(surelyCarries(scores)) ? [] : files.filter((file) => scoreOf(file) >= coreScore)
   if (core.length > 0 || files.length === 0 || files.some((file) => file.priority === 'review'))
     return core.map(({ path }) => path)
   return [files.reduce((best, file) => (scoreOf(file) > scoreOf(best) ? file : best)).path]
+}
+
+const namedFiles = 3
+
+const scored = (files: LabelledFile[], scores: Map<string, number>) => {
+  const names = files.slice(0, namedFiles).map((file) => {
+    const score = scores.get(file.path)
+    return score === undefined ? file.path : `${file.path} ${score.toFixed(2)}`
+  })
+  const more = files.length - namedFiles
+  return more > 0 ? `${names.join(', ')} and ${String(more)} more` : names.join(', ')
+}
+
+export const intentDecision = (files: LabelledFile[], scores: Map<string, number>, opened: string[]) => {
+  const code = files.filter(surelyCarries(scores))
+  if (code.length > 0) return `Core: ${scored(code, scores)}. Other files fold by group.`
+  const openedFiles = files.filter(({ path }) => opened.includes(path))
+  if (openedFiles.length === 0) return ''
+  return openedFiles.every((file) => (scores.get(file.path) ?? 0) >= coreScore)
+    ? `No core code. Opened for the intent: ${scored(openedFiles, scores)}.`
+    : `Every file would be folded. Opened: ${scored(openedFiles, scores)}.`
 }
 
 const focusForGroup: Record<Group, Focus> = {
