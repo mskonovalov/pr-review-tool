@@ -20,6 +20,10 @@ Limelight is a Chrome extension that rearranges GitHub's pull request "Files cha
 
 GitHub keeps ownership of comments, suggestions and viewed marks. A "Show all" switch restores its own view at any time.
 
+<p align="center">
+  <img src="docs/images/overview.png" width="900" alt="A pull request with Limelight's toolbar, the file tree by group and the changed parts of the first file">
+</p>
+
 ## What it does
 
 ### On every pull request
@@ -28,6 +32,24 @@ GitHub keeps ownership of comments, suggestions and viewed marks. A "Show all" s
 - **Orders by focus.** A toolbar holds the pull request's focus (`feature/fix`, `refactor`, `docs`, `tests`), which decides the order of the groups.
 - **Lists what changed.** Under each open file: the functions, classes and other named parts that changed, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
 - **Hides moved and deleted code.** Code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class, sit behind a bar.
+
+Files that need no close reading are folded, with their labels still in reach:
+
+<p align="center">
+  <img src="docs/images/folded.png" width="700" alt="Three generated files, folded, each with its group, description and priority">
+</p>
+
+Code moved to another file is hidden behind a bar, and the changed parts are listed under each file header:
+
+<p align="center">
+  <img src="docs/images/bars.png" width="900" alt="A file whose moved code sits behind a bar, and the next file with its list of changed parts">
+</p>
+
+A bar opens with a click:
+
+<p align="center">
+  <img src="docs/images/bar.gif" width="700" alt="A bar over code moved within a hunk is clicked and shows the hidden lines">
+</p>
 
 ### With an AI gateway (optional)
 
