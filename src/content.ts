@@ -1,7 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
 import { pullRequestKey, readJson, type Settings } from './choices.ts'
-import { arrange, defaultFocus, type Focus } from './focus.ts'
+import { arrange, defaultFocus, openedByIntent, type Focus } from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
@@ -129,7 +129,7 @@ type PageState = {
   description: Promise<string> | undefined
   coreRequested: boolean
   coreSettled: boolean
-  coreFiles: Set<string>
+  coreScores: Map<string, number>
   intentNote: string
   goalRequested: boolean
   goal: Focus | undefined
@@ -169,7 +169,7 @@ const newPageState = (pathname: string): PageState => ({
   description: undefined,
   coreRequested: false,
   coreSettled: false,
-  coreFiles: new Set(),
+  coreScores: new Map(),
   intentNote: '',
   goalRequested: false,
   goal: undefined,
@@ -376,7 +376,8 @@ const descriptionOf = (page: PageState, pullRequest: string) => {
 
 const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile) => {
   const answer = await askJev(JSON.stringify(coreRequest(intent, file, page.changes.get(file.path) ?? [])))
-  if (parseCore(readJson(answer.body))) page.coreFiles.add(file.path)
+  const score = parseCore(readJson(answer.body))
+  if (score !== undefined) page.coreScores.set(file.path, score)
 }
 
 const askForCore = async (page: PageState, pullRequest: string, model: string, files: PageFile[]) => {
@@ -493,11 +494,11 @@ const requestGenerated = (
   runJevTasks(page)
 }
 
-const foundChoice = (page: PageState, path: string, choice: Choice | undefined): Choice => {
+const foundChoice = (page: PageState, opened: string[], path: string, choice: Choice | undefined): Choice => {
   const group: Choice = page.generatedFiles.has(path) ? { group: 'generated' } : {}
   const skim: Choice = page.skimmedFiles.has(path) ? { priority: 'skim' } : {}
-  const core: Choice = page.coreFiles.has(path) ? { priority: 'review' } : {}
-  return { ...group, ...skim, ...core, ...choice }
+  const intent: Choice = opened.includes(path) ? { priority: 'review' } : {}
+  return { ...group, ...skim, ...intent, ...choice }
 }
 
 const findSkimmedFiles = (
@@ -507,7 +508,7 @@ const findSkimmedFiles = (
 ) => {
   const page = state.page
   files
-    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path) && !page.coreFiles.has(file.path))
+    .filter((file) => file.loaded && !page.skimmedFiles.has(file.path))
     .forEach((file) => {
       const rows = foldableRows(file.block)
       const folds = lineFolds(rows, partsOf(file))
@@ -570,18 +571,25 @@ const arrangePage = (
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model }: Stored,
 ) => {
-  const found = Object.fromEntries(
-    [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...state.page.coreFiles].map((path) => [
-      path,
-      foundChoice(state.page, path, choices[path]),
-    ]),
-  )
-  const files = labelsFor(
-    changedFiles,
-    { ...settings, choices: { ...choices, ...found } },
-    readTitle(document),
-    state.page.goal,
-  )
+  const labelled = (opened: string[]) => {
+    const found = Object.fromEntries(
+      [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...opened].map((path) => [
+        path,
+        foundChoice(state.page, opened, path, choices[path]),
+      ]),
+    )
+    return labelsFor(
+      changedFiles,
+      { ...settings, choices: { ...choices, ...found } },
+      readTitle(document),
+      state.page.goal,
+    )
+  }
+  const intentAsked = state.page.signedIn === true && model !== ''
+  // Until the scores are in, nothing is opened for the intent, so that no file is opened and then folded again.
+  const intentKnown = state.page.signedIn !== undefined && (!intentAsked || state.page.coreSettled)
+  const opened = intentKnown ? openedByIntent(labelled([]), state.page.coreScores) : []
+  const files = labelled(opened)
   setColors(settings.colors)
   const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
@@ -592,10 +600,7 @@ const arrangePage = (
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   requestSignedIn()
-  const coreWanted = range !== undefined && state.page.signedIn === true && model !== ''
-  if (coreWanted) requestCore(pullRequest, model, files)
-  // What Jev hides waits for the core files, so that none of them is folded and then opened again.
-  const coreKnown = !coreWanted || state.page.coreSettled
+  if (range !== undefined && intentAsked) requestCore(pullRequest, model, files)
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
   if (state.page.showAll) removeLayout()
@@ -621,14 +626,9 @@ const arrangePage = (
   const partsOf = (file: PageFile): LinePart[] => [
     ...movedLines(state.page.moves, file.path),
     ...bodiesOf(file.path),
-    ...(state.page.coreFiles.has(file.path) ? [] : (state.page.describedRuns.get(file.path) ?? [])),
+    ...(state.page.describedRuns.get(file.path) ?? []),
   ]
-  if (!state.page.showAll && state.page.signedIn === true && coreKnown)
-    describeRuns(
-      unfolded.filter((file) => !state.page.coreFiles.has(file.path)),
-      settings.catalogue,
-      partsOf,
-    )
+  if (!state.page.showAll && state.page.signedIn === true) describeRuns(unfolded, settings.catalogue, partsOf)
   const skimLabel = (path: string, range: HunkRange) => {
     // Such a hunk already shows only the signature and the closing line of what was deleted.
     const holdsBody = bodiesOf(path).some(
@@ -642,10 +642,12 @@ const arrangePage = (
     const described = state.page.foundHunkLabels.get(hunkKey(path, range))
     return loaded ?? (described?.priority === 'skim' ? described : undefined)
   }
-  if (!state.page.showAll && coreKnown) findSkimmedFiles(unfolded, partsOf, skimLabel)
-  // A reviewer who opens a file by hand wants to read it, so it is never left with everything behind bars.
+  if (!state.page.showAll) findSkimmedFiles(unfolded, partsOf, skimLabel)
+  // A file opened by hand or for the intent is there to be read, so it is never left with everything behind bars.
   const barred = unfolded.filter(
-    (file) => !state.page.skimmedFiles.has(file.path) || !state.page.expandedByUser.has(file.block.id),
+    (file) =>
+      !state.page.skimmedFiles.has(file.path) ||
+      !(state.page.expandedByUser.has(file.block.id) || opened.includes(file.path)),
   )
   if (state.page.showAll) removeHunkFolds()
   else applyHunkFolds(barred, skimLabel, state.page.expandedHunks, expandHunk)

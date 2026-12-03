@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrange, defaultFocus, type LabelledFile } from '../src/focus.ts'
+import { arrange, defaultFocus, openedByIntent, type LabelledFile } from '../src/focus.ts'
 import { catalogue, type Group, type Priority } from '../src/labels.ts'
 
 const file = (path: string, group: Group, priority: Priority, lines = 1, label?: string): LabelledFile => ({
@@ -74,4 +74,34 @@ test('otherwise the default focus follows the group with the most changed lines'
 
 test('the default focus considers only groups that have files', () => {
   assert.equal(defaultFocus([file('docs/a.png', 'docs', 'skim', 0)]), 'docs')
+})
+
+const bump = [file('package.json', 'tooling', 'skim'), file('yarn.lock', 'generated', 'skim')]
+const feature = [file('src/upload.ts', 'production', 'review'), file('src/upload.spec.ts', 'unit tests', 'skim'), ...bump]
+
+test('code that surely carries the intent keeps tests, dependencies and generated files folded', () => {
+  const scores = new Map([['src/upload.ts', 0.96], ['src/upload.spec.ts', 0.7], ['package.json', 0.56], ['yarn.lock', 0.05]])
+  assert.deepEqual(openedByIntent(feature, scores), [])
+})
+
+test('without such code, every file that carries the intent is opened', () => {
+  assert.deepEqual(openedByIntent(bump, new Map([['package.json', 0.95], ['yarn.lock', 0.05]])), ['package.json'])
+  const unsure = new Map([['src/upload.ts', 0.79], ['src/upload.spec.ts', 0.91], ['package.json', 0.3]])
+  assert.deepEqual(openedByIntent(feature, unsure), ['src/upload.ts', 'src/upload.spec.ts'])
+})
+
+test('code whose changes are all skimmed is not left to read, so it does not keep the others folded', () => {
+  const skimmed = [file('src/schemas.ts', 'production', 'skim'), ...bump]
+  const scores = new Map([['src/schemas.ts', 0.85], ['package.json', 0.87], ['yarn.lock', 0.07]])
+  assert.deepEqual(openedByIntent(skimmed, scores), ['src/schemas.ts', 'package.json'])
+})
+
+test('a file that needs review anyway leaves the files that do not carry the intent folded', () => {
+  assert.deepEqual(openedByIntent(feature, new Map([['src/upload.ts', 0.2], ['package.json', 0.3]])), [])
+})
+
+test('when every file would be folded, the one with the highest score is opened, or the first without scores', () => {
+  assert.deepEqual(openedByIntent(bump, new Map([['package.json', 0.2], ['yarn.lock', 0.4]])), ['yarn.lock'])
+  assert.deepEqual(openedByIntent(bump, new Map()), ['package.json'])
+  assert.deepEqual(openedByIntent([], new Map()), [])
 })

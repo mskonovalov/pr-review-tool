@@ -178,14 +178,19 @@ Each phase ends with the extension loadable in Chrome, its checks passing, and a
 
 ## Intent of the pull request
 
-Jev describes each change on its own, so in a pull request whose point is a dependency update, a document or a test, the very change it is about gets hidden with the rest. A chat model says what the pull request sets out to do, and Jev judges each file against that.
+Jev describes each change on its own, so in a pull request whose point is a dependency update, a document or a test, the very change it is about gets hidden with the rest. A chat model says what the pull request sets out to do, Jev scores each file against that, and the scores open files only where no code is left to read.
 
 - The options page has a "Model" list, filled from the gateway's chat models once signed in, and stored in the browser. With "None", the default, nothing in this section happens.
 - With a valid key and a model chosen, the extension asks that model once per pull request page, through the gateway's `/v1/chat/completions`, for the intent: one sentence saying what the pull request sets out to do, without what was changed only to make that possible, such as a dependency upgraded for it (`src/intent.ts`). The model is given the title and the description in full, and nothing of the files.
 - The sentence is shown on its own line in the toolbar. A failed call is shown there as "Intent not found: …" and is not repeated until the page is reloaded.
-- Jev is then asked about every changed file, eight at a time with its other questions: is the intended change itself made in this file? It is given the intent and the file's path, group, line counts and, for a parsed file, its semantic changes. A file with a probability of 0.5 or more is a core file. No diff text is sent.
-- A core file has priority `review`, whatever its group or description, unless the reviewer chose a priority for it. Jev is not asked about its lines and none of them are hidden behind Jev's bars, and it is never folded for having all changes hidden. Moved parts and deleted bodies are still hidden in it.
-- It all starts once the semantic changes of every parsed file are read. From the moment the page knows it will ask until every file is answered, Jev is not asked about changed lines and no file is folded for having all changes hidden, so that no core file is folded and then opened again. Files folded for their group are opened when they turn out to be core.
+- Jev is then asked about every changed file, eight at a time with its other questions: is the intended change itself made in this file? It is given the intent and the file's path, group, line counts and, for a parsed file, its semantic changes. The probability is the file's score. No diff text is sent.
+- The scores change nothing about Jev's bars or about a file folded for having all changes hidden: both apply to every open file, whatever its score.
+- The scores are combined with the labels the files have without them (`openedByIntent` in `src/focus.ts`):
+  - While a production or infra file with priority `review` scores 0.8 or more, the scores open nothing. Tests, tooling and generated files stay folded, as in a pull request that changes code and updates a dependency for it.
+  - Without such a file, every file scoring 0.5 or more is opened, whatever its group: the manifest in a pull request that only updates a dependency, the test in one that only fixes a test. A production or infra file folded for having all changes hidden does not count as such a file, so it is opened this way too.
+  - If no file scores 0.5 and none has priority `review`, the file with the highest score is opened, so that a pull request never has every file folded. Without scores (signed out, no model chosen, or the intent not found) that is the first file on the page.
+- A file opened this way has priority `review`, unless the reviewer chose a priority for it. Like a file opened by hand, it is never left with every change hidden: once its last run is hidden, its bars are removed.
+- It all starts once the semantic changes of every parsed file are read. From the moment the page knows it will ask until every file is answered, nothing is opened this way, so that no file is opened and then folded again.
 - The request to the model is a stream, because Chrome stops a background worker whose request gets no response within 30 seconds, and the worker calls an extension API every 20 seconds while a gateway request runs. Its answer is stored like Jev's, under a digest of the request, as the model's text only, so the model is asked again only when the title, the description or the model changes.
 
 ## Generated files from Jev

@@ -82,6 +82,24 @@ export const arrange = <F extends LabelledFile>(files: F[], focus: Focus): Secti
     .filter((section) => section.entries.length > 0)
 }
 
+const coreScore = 0.5
+const sureCoreScore = 0.8
+
+// While code that surely carries the intent is left to read, tests, dependencies and generated files stay folded.
+export const openedByIntent = (files: LabelledFile[], scores: Map<string, number>): string[] => {
+  const scoreOf = (file: LabelledFile) => scores.get(file.path) ?? 0
+  const codeCarriesIt = files.some(
+    (file) =>
+      (file.group === 'production' || file.group === 'infra') &&
+      file.priority === 'review' &&
+      scoreOf(file) >= sureCoreScore,
+  )
+  const core = codeCarriesIt ? [] : files.filter((file) => scoreOf(file) >= coreScore)
+  if (core.length > 0 || files.length === 0 || files.some((file) => file.priority === 'review'))
+    return core.map(({ path }) => path)
+  return [files.reduce((best, file) => (scoreOf(file) > scoreOf(best) ? file : best)).path]
+}
+
 const focusForGroup: Record<Group, Focus> = {
   infra: 'refactor',
   'infra tests': 'tests',

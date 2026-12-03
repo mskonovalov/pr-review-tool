@@ -21,7 +21,6 @@ const minGoalConfidence = 0.5
 const minSkimProbability = 0.8
 const maxRunLength = 20_000
 const minGeneratedProbability = 0.8
-const minCoreProbability = 0.5
 const headLines = 40
 const maxHeadLength = 4_000
 const maxDescriptionLength = 4_000
@@ -199,7 +198,7 @@ export const coreRequest = (intent: string, file: LabelledFile, changes: ChangeI
 export const parseCore = (value: unknown) => {
   const answers = isRecord(value) ? value.answers : undefined
   const answer = isRecord(answers) ? answers.core : undefined
-  return isRecord(answer) && typeof answer.noul === 'number' && answer.noul >= minCoreProbability
+  return isRecord(answer) && typeof answer.noul === 'number' ? answer.noul : undefined
 }
 
 // The key is a digest, so a stored answer holds nothing of the diff it was given for.

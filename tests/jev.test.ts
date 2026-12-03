@@ -186,11 +186,11 @@ test('Jev is asked whether a file carries the intent, from the intent and the fi
   )
 })
 
-test('a file carries the intent when Jev gives it a probability of 0.5 or more', () => {
+test('the score of a file is the probability Jev gives that it carries the intent', () => {
   const answer = (noul: number) => ({ answers: { core: { type: 'noul', noul } } })
-  assert.equal(parseCore(answer(0.73)), true)
-  assert.equal(parseCore(answer(0.23)), false)
-  assert.equal(parseCore({ error: { message: 'Authentication Error' } }), false)
+  assert.equal(parseCore(answer(0.73)), 0.73)
+  assert.equal(parseCore(answer(0.23)), 0.23)
+  assert.equal(parseCore({ error: { message: 'Authentication Error' } }), undefined)
 })
 
 test('a catalogue saved without imports and comments skims such a run only when both of those descriptions are skimmed', () => {
