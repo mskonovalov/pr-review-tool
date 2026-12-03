@@ -67,6 +67,7 @@ Observed in split view.
 - `react-app[app-name="repo"] script[data-target="react-app.embeddedData"]` holds the server-rendered page data. Its `payload.pullRequestsChangesRoute.comparison.fullDiff.baseOid` and `headOid` matched the REST API's base and head for #24206.
 - `fullDiff.baseOid` is the base branch's commit, not the commit the diff starts from. On #24166 (seen on 1 December 2026) it was `c732677` while the merge base was `9a8d1a9`.
 - `payload.pullRequestsChangesRoute.diffContents` holds the diffs of the first files only (5 of 12 on #24166). Each entry's `oldCommitOid` and `newCommitOid` are the two commits of the diff shown; on #24166 `oldCommitOid` was the merge base. The extension reads the semantic diff's commits from the first entry.
+- `payload.pullRequestsLayoutRoute.pullRequest.headBranch` is the pull request's branch name, without the owner. It is in the data of the Files changed page and of the Conversation page (seen on #20373 on 4 December 2026).
 - In-page navigation does not refresh this data: after Conversation → Files changed it still described the first page load. The extension therefore trusts it only until the first in-page navigation of the document. After that it fetches the page's own address and reads the same data from the copy: on #20373 (seen on 1 December 2026) the copy, about 900 kB, held the changes route with its commits while the page's data held none.
 
 ## File contents

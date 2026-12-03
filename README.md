@@ -56,7 +56,7 @@ A bar opens with a click:
 - **Picks the focus** from the title and the description.
 - **Finds generated files** from their content.
 - **Describes each run of changed lines** and hides the ones whose description is `skim`, such as imports, wiring or mechanical test updates. A file whose changes are all hidden is folded.
-- **Names the intent.** With a chat model chosen on the options page, it says in one sentence what the pull request sets out to do, from its title and description, and scores each file against it. Where no code is left to read, the files that carry that change are opened, whatever their group: the manifest in a dependency update, the test in a test fix. A pull request never has every file folded.
+- **Names the intent.** With a chat model chosen on the options page, it says in one sentence what the pull request sets out to do, from its title, its description and the Linear ticket it names, if any, and scores each file against it. Where no code is left to read, the files that carry that change are opened, whatever their group: the manifest in a dependency update, the test in a test fix. A pull request never has every file folded.
 
 The sign-in is optional. Without it, everything under "On every pull request" works and no request for a model is made. Nothing leaves the browser except the requests to GitHub and, when signed in, to the gateway.
 

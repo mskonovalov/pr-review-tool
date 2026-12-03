@@ -1,22 +1,29 @@
 import { isRecord, readJson } from './choices.ts'
+import type { Ticket } from './ticket.ts'
 
 export const chatPath = '/v1/chat/completions'
 
 const maxAnswerTokens = 8_000
+const maxTicketLength = 8_000
 
-const instructions = `You read the title and description of a GitHub pull request for a code reviewer. Say what the pull request sets out to do: the one change its author wants reviewed. Name the specific thing that changes (the package and version, the feature, the bug, the document). Leave out the files, the side effects and whatever was changed only to make that one change possible, such as a dependency upgraded for it or tests updated to match.
+const instructions = `You read the title and description of a GitHub pull request for a code reviewer, and the ticket it was made for when one is given. Say what the pull request sets out to do: the one change its author wants reviewed. Name the specific thing that changes (the package and version, the feature, the bug, the document). Leave out the files, the side effects and whatever was changed only to make that one change possible, such as a dependency upgraded for it or tests updated to match. The ticket is background only: the pull request may do just a part of it, so go by the title and the description for what this pull request does.
 
 Answer with JSON only, no other text, in this shape:
 {"intent": "<one sentence of at most 30 words>"}`
 
 // A model can take longer than the thirty seconds Chrome gives a background worker to receive a response; a stream starts at once.
-export const intentRequest = (model: string, title: string, description: string) => ({
+const ticketText = (ticket: Ticket | undefined) =>
+  ticket === undefined
+    ? ''
+    : `\n\nTicket ${ticket.id}: ${ticket.title}\n${ticket.description.slice(0, maxTicketLength)}`
+
+export const intentRequest = (model: string, title: string, description: string, ticket: Ticket | undefined) => ({
   model,
   stream: true,
   max_tokens: maxAnswerTokens,
   messages: [
     { role: 'system', content: instructions },
-    { role: 'user', content: `Title: ${title}\n\nDescription:\n${description}` },
+    { role: 'user', content: `Title: ${title}\n\nDescription:\n${description}${ticketText(ticket)}` },
   ],
 })
 

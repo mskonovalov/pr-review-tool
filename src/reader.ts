@@ -10,6 +10,7 @@ import {
 import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import { parseCommitRange, type CommitRange } from './semantic.ts'
+import { parseHeadBranch } from './ticket.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
 
@@ -156,6 +157,11 @@ export const readTitle = (root: Document) => root.querySelector(selectors.pullRe
 
 export const readDescription = (root: Document) =>
   root.querySelector(selectors.pullRequestDescription)?.textContent.trim() ?? ''
+
+export const readHeadBranch = (root: Document) => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? '' : parseHeadBranch(readJson(data))
+}
 
 export const readPageCopy = async (url: string) =>
   new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html')

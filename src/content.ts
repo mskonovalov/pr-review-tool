@@ -57,6 +57,7 @@ import {
   readCommitRange,
   readComparison,
   readDescription,
+  readHeadBranch,
   readPage,
   readHunkRows,
   readHunkRangeAt,
@@ -88,6 +89,7 @@ import {
   saveJevAnswer,
   saveTreeByCategory,
 } from './storage.ts'
+import { mcpServersPath, mcpToolPath, parseTicket, parseTicketServer, ticketIds, ticketRequest } from './ticket.ts'
 import { removeToolbar, renderToolbar } from './toolbar.ts'
 import { applyTreeView, removeTreeView } from './treeview.ts'
 
@@ -126,7 +128,7 @@ type PageState = {
   signedIn: boolean | undefined
   signInNote: string
   signInDismissed: boolean
-  description: Promise<string> | undefined
+  conversation: Promise<{ description: string; branch: string }> | undefined
   coreRequested: boolean
   coreSettled: boolean
   coreScores: Map<string, number>
@@ -166,7 +168,7 @@ const newPageState = (pathname: string): PageState => ({
   signedIn: undefined,
   signInNote: signInPrompt,
   signInDismissed: false,
-  description: undefined,
+  conversation: undefined,
   coreRequested: false,
   coreSettled: false,
   coreScores: new Map(),
@@ -369,9 +371,26 @@ const askStored = async (path: string, body: string, read: (answer: string) => s
 
 const askJev = (body: string) => askStored(jevPath, body, (answer) => answer)
 
-const descriptionOf = (page: PageState, pullRequest: string) => {
-  page.description ??= readPageCopy(pullRequest).then(readDescription)
-  return page.description
+const conversationOf = (page: PageState, pullRequest: string) => {
+  page.conversation ??= readPageCopy(pullRequest).then((copy) => ({
+    description: readDescription(copy),
+    branch: readHeadBranch(copy),
+  }))
+  return page.conversation
+}
+
+const askForTicket = async (title: string, branch: string, description: string) => {
+  const ids = ticketIds(title, branch, description)
+  if (ids.length === 0) return undefined
+  const server = parseTicketServer(readJson((await callGateway({ path: mcpServersPath, method: 'GET' })).body))
+  if (server === undefined) return undefined
+  const tickets = await Promise.all(
+    ids.map(async (id) => {
+      const body = JSON.stringify(ticketRequest(server, id))
+      return parseTicket(id, readJson((await callGateway({ path: mcpToolPath, method: 'POST', body })).body))
+    }),
+  )
+  return tickets.find((ticket) => ticket !== undefined)
 }
 
 const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile) => {
@@ -382,11 +401,15 @@ const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile
 
 const askForCore = async (page: PageState, pullRequest: string, model: string, files: PageFile[]) => {
   try {
-    const request = intentRequest(model, readTitle(document), await descriptionOf(page, pullRequest))
+    const title = readTitle(document)
+    const { description, branch } = await conversationOf(page, pullRequest)
+    // Without the ticket the intent comes from the title and the description alone.
+    const ticket = await askForTicket(title, branch, description).catch(() => undefined)
+    const request = intentRequest(model, title, description, ticket)
     const answer = await askStored(chatPath, JSON.stringify(request), chatText)
     const intent = parseIntent(answer.body)
     if (intent === undefined) throw new Error(`HTTP ${String(answer.status)}`)
-    page.intentNote = intent
+    page.intentNote = ticket === undefined ? intent : `${intent} (with ticket ${ticket.id})`
     const asked = files.map(
       (file) =>
         new Promise<void>((settle) => {
@@ -418,7 +441,8 @@ const requestCore = (pullRequest: string, model: string, files: PageFile[]) => {
 
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
   try {
-    const request = goalRequest(readTitle(document), await descriptionOf(page, pullRequest), files, page.changes)
+    const { description } = await conversationOf(page, pullRequest)
+    const request = goalRequest(readTitle(document), description, files, page.changes)
     const answer = await askJev(JSON.stringify(request))
     const goal = parseGoal(readJson(answer.body))
     if (goal === undefined) throw new Error(`HTTP ${String(answer.status)}`)
