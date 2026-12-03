@@ -152,3 +152,11 @@ export const parseModels = (value: unknown) =>
         isRecord(model) && typeof model.id === 'string' ? [{ id: model.id, chat: model.mode === 'chat' }] : [],
       )
     : undefined
+
+export const parseMcpServers = (value: unknown) =>
+  isRecord(value) && isRecord(value.server_outcomes)
+    ? Object.entries(value.server_outcomes).map(([name, outcome]) => ({
+        name,
+        status: isRecord(outcome) && typeof outcome.status === 'string' ? outcome.status : 'unknown',
+      }))
+    : undefined

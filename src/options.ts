@@ -7,7 +7,7 @@ import {
   readJson,
   type Settings,
 } from './choices.ts'
-import { parseModels, type GatewayToken } from './gateway.ts'
+import { parseMcpServers, parseModels, type GatewayToken } from './gateway.ts'
 import { parseHunkLabels } from './hunks.ts'
 import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
 import { callGateway, gatewayToken, signIn, signOut } from './signin.ts'
@@ -274,8 +274,11 @@ const testGateway = async () => {
   const models = parseModels(readJson(listed.body)) ?? []
   const chatModel = models.find((model) => model.chat)
   const listing = `Models: HTTP ${String(listed.status)}, ${String(models.length)} listed.`
+  const tools = await callGateway({ path: '/mcp-rest/tools/list', method: 'GET' })
+  const servers = (parseMcpServers(readJson(tools.body)) ?? []).map(({ name, status }) => `${name} ${status}`)
+  const access = `MCP servers: HTTP ${String(tools.status)}, ${servers.length === 0 ? 'none listed' : servers.join(', ')}.`
   if (chatModel === undefined) {
-    gatewayStatus.textContent = `${listing} None of them is a chat model.`
+    gatewayStatus.textContent = `${listing} None of them is a chat model. ${access}`
     return
   }
   const completion = await callGateway({
@@ -283,7 +286,7 @@ const testGateway = async () => {
     method: 'POST',
     body: JSON.stringify({ model: chatModel.id, messages: [{ role: 'user', content: 'Reply with OK.' }], max_tokens: 16 }),
   })
-  gatewayStatus.textContent = `${listing} Chat completion with ${chatModel.id}: HTTP ${String(completion.status)}.`
+  gatewayStatus.textContent = `${listing} Chat completion with ${chatModel.id}: HTTP ${String(completion.status)}. ${access}`
 }
 
 const showGateway = async () => {

@@ -61,7 +61,9 @@ const gateway = createServer((request, response) => {
   else if (url.pathname === '/v1/models') {
     calls.push(`${request.headers.authorization ?? ''} models`)
     answer(200, { data: [{ id: 'embedder', mode: 'embedding' }, { id: 'chatter', mode: 'chat' }] })
-  } else if (url.pathname === '/v1/chat/completions')
+  } else if (url.pathname === '/mcp-rest/tools/list')
+    answer(200, { tools: [], server_outcomes: { tracker_mcp: { status: 'auth_required' }, code_mcp: { status: 'ok' } } })
+  else if (url.pathname === '/v1/chat/completions')
     void text(request).then((body) => {
       calls.push(`${request.headers.authorization ?? ''} ${body}`)
       answer(200, {})
@@ -179,7 +181,11 @@ await options.reload()
 await options.getByText(/^Signed in\. Key valid until /).waitFor()
 assert.equal(await options.getByLabel(/^Model/).inputValue(), 'chatter')
 await options.getByRole('button', { name: 'Test' }).click()
-await options.getByText('Models: HTTP 200, 2 listed. Chat completion with chatter: HTTP 200.').waitFor()
+await options
+  .getByText(
+    'Models: HTTP 200, 2 listed. Chat completion with chatter: HTTP 200. MCP servers: HTTP 200, tracker_mcp auth_required, code_mcp ok.',
+  )
+  .waitFor()
 assert.match(calls.slice(-2).join('\n'), /^Bearer key-2 models\nBearer key-2 \{"model":"chatter",/)
 await options.getByRole('button', { name: 'Sign out' }).click()
 await options.getByText('Not signed in.').waitFor()

@@ -8,6 +8,7 @@ import {
   parseClientId,
   parseGatewayAuth,
   parseGatewayToken,
+  parseMcpServers,
   parseModels,
   parseRefusal,
   parseTokenResponse,
@@ -135,4 +136,17 @@ test('reads the listed models and which of them are for chat', () => {
     { id: 'chatter', chat: true },
   ])
   assert.equal(parseModels({ error: 'unauthorized' }), undefined)
+})
+
+test('reads, per MCP server, whether the gateway reaches it with this key', () => {
+  const listed = {
+    tools: [],
+    server_outcomes: { tracker_mcp: { status: 'auth_required', http_status: 401 }, code_mcp: { status: 'ok', tool_count: 3 }, odd_mcp: {} },
+  }
+  assert.deepEqual(parseMcpServers(listed), [
+    { name: 'tracker_mcp', status: 'auth_required' },
+    { name: 'code_mcp', status: 'ok' },
+    { name: 'odd_mcp', status: 'unknown' },
+  ])
+  assert.equal(parseMcpServers({ error: 'unauthorized' }), undefined)
 })
