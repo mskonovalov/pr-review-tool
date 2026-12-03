@@ -1,19 +1,52 @@
-# Limelight
+<p align="center">
+  <img src="static/icons/icon128.png" width="96" height="96" alt="Limelight icon: a slice of lime">
+</p>
 
-Puts the changes that matter in a pull request in the limelight. A Chrome extension that rearranges GitHub's pull request "Files changed" page so that review time goes to the changes that matter. Files are grouped, ordered and folded by importance, and changes that need no close reading are hidden behind bars that open with a click.
+<h1 align="center">Limelight</h1>
+
+<p align="center">
+  Puts the changes that matter in a pull request in the limelight.
+</p>
+
+<p align="center">
+  <a href="https://github.com/mskonovalov/pr-review-tool/releases/latest"><img src="https://img.shields.io/github/v/release/mskonovalov/pr-review-tool?label=release&color=65a30d" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome extension, Manifest V3">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript, strict">
+  <img src="https://img.shields.io/badge/WebAssembly-Rust-654FF0?logo=webassembly&logoColor=white" alt="WebAssembly module built from Rust">
+  <img src="https://img.shields.io/github/last-commit/mskonovalov/pr-review-tool?color=65a30d" alt="Last commit">
+</p>
+
+Limelight is a Chrome extension that rearranges GitHub's pull request "Files changed" page so that review time goes to the changes that matter. Files are grouped, ordered and folded by importance, and changes that need no close reading are hidden behind bars that open with a click.
+
+GitHub keeps ownership of comments, suggestions and viewed marks. A "Show all" switch restores its own view at any time.
 
 ## What it does
 
-- Groups the changed files (infra, production, tests, docs, tooling, generated), gives each a priority of `review` or `skim`, and folds the `skim` ones. Every label can be changed per file from its header, and the path rules and the catalogue of descriptions from the options page.
-- Adds a toolbar with the pull request's focus (`feature/fix`, `refactor`, `docs`, `tests`), which decides the order of the groups, and a "show all" switch that restores GitHub's own view.
-- Lists the functions, classes and other named parts that changed in each open file, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
-- Hides code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class.
-- With a sign-in to an AI gateway that serves the Jev model, also: picks the focus from the title and description, finds generated files from their content, and describes each run of changed lines, hiding the ones whose description is `skim`. A file whose changes are all hidden is folded.
-- With a chat model chosen on the options page, also: says in one sentence what the pull request changes, and keeps the files that carry that change open, whatever their group.
+### On every pull request
 
-The sign-in is optional. Without it, everything in the first four points works and no request for a model is made. Nothing leaves the browser except the requests to GitHub and, when signed in, to the gateway.
+- **Groups and folds files.** Each changed file gets a group (infra, production, tests, docs, tooling, generated) and a priority of `review` or `skim`. The `skim` files are folded. Every label can be changed per file from its header, and the path rules and the catalogue of descriptions from the options page.
+- **Orders by focus.** A toolbar holds the pull request's focus (`feature/fix`, `refactor`, `docs`, `tests`), which decides the order of the groups.
+- **Lists what changed.** Under each open file: the functions, classes and other named parts that changed, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
+- **Hides moved and deleted code.** Code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class, sit behind a bar.
+
+### With an AI gateway (optional)
+
+- **Picks the focus** from the title and the description.
+- **Finds generated files** from their content.
+- **Describes each run of changed lines** and hides the ones whose description is `skim`, such as imports, wiring or mechanical test updates. A file whose changes are all hidden is folded.
+- **Names the core change.** With a chat model chosen on the options page, it says in one sentence what the pull request changes and keeps the files that carry that change open, whatever their group.
+
+The sign-in is optional. Without it, everything under "On every pull request" works and no request for a model is made. Nothing leaves the browser except the requests to GitHub and, when signed in, to the gateway.
 
 ## Install
+
+### From a release
+
+1. Download `limelight-<version>.zip` from the [latest release](https://github.com/mskonovalov/pr-review-tool/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on "Developer mode".
+3. Choose "Load unpacked" and pick the unzipped folder.
+
+### From source
 
 Node.js 24 is needed.
 
@@ -25,9 +58,11 @@ npm install
 npm run build
 ```
 
-Then open `chrome://extensions`, turn on "Developer mode", choose "Load unpacked" and pick the `dist` folder.
+Then load the `dist` folder as above.
 
-To use the model features, open the extension's options page, enter the gateway's URL and choose "Sign in". The key is kept in memory only and is gone when the browser closes.
+### Model features
+
+Open the extension's options page, enter the gateway's URL and choose "Sign in". The key is kept in memory only and is gone when the browser closes. To get the core change named, also pick a model there.
 
 ## Develop
 
