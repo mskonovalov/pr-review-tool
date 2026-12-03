@@ -4,7 +4,7 @@ export const chatPath = '/v1/chat/completions'
 
 const maxAnswerTokens = 8_000
 
-const instructions = `You read the title and description of a GitHub pull request for a code reviewer. Say what the pull request sets out to do: the one change its author wants reviewed. Name the specific thing that changes (the package and version, the feature, the bug, the document). Do not list files or side effects.
+const instructions = `You read the title and description of a GitHub pull request for a code reviewer. Say what the pull request sets out to do: the one change its author wants reviewed. Name the specific thing that changes (the package and version, the feature, the bug, the document). Leave out the files, the side effects and whatever was changed only to make that one change possible, such as a dependency upgraded for it or tests updated to match.
 
 Answer with JSON only, no other text, in this shape:
 {"intent": "<one sentence of at most 30 words>"}`
