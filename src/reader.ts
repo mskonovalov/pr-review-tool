@@ -1,4 +1,4 @@
-import { readJson } from './choices.ts'
+import { isRecord, readJson } from './choices.ts'
 import {
   formatHunkRows,
   parseComparison,
@@ -16,11 +16,9 @@ export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
 
 export type FileStatus = (typeof fileStatuses)[number]
 
-export type ChangedFile = {
-  path: string
-  status: FileStatus
-  additions: number
-  deletions: number
+export type ListedFile = { path: string; status: FileStatus; additions: number; deletions: number }
+
+export type ChangedFile = ListedFile & {
   block: Element
   header: Element
   collapseButton: HTMLButtonElement
@@ -174,6 +172,38 @@ export const readComparison = (root: Document): Comparison | undefined => {
 export const readCommitRange = (root: Document): CommitRange | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseCommitRange(readJson(data))
+}
+
+const changeTypes = new Map<string, FileStatus>([
+  ['ADDED', 'added'],
+  ['MODIFIED', 'modified'],
+  ['RENAMED', 'renamed'],
+  ['REMOVED', 'removed'],
+])
+
+const parseListedFile = (value: unknown): ListedFile[] => {
+  if (!isRecord(value)) return []
+  const { path, changeType, linesAdded, linesDeleted } = value
+  const status = typeof changeType === 'string' ? changeTypes.get(changeType) : undefined
+  return typeof path === 'string' &&
+    status !== undefined &&
+    typeof linesAdded === 'number' &&
+    typeof linesDeleted === 'number'
+    ? [{ path, status, additions: linesAdded, deletions: linesDeleted }]
+    : []
+}
+
+// A list with a file that cannot be read, or one the page will not show whole, is no list: the page would not be arranged either.
+export const parseFileList = (value: unknown): ListedFile[] | undefined => {
+  const route = isRecord(value) && isRecord(value.payload) ? value.payload.pullRequestsChangesRoute : undefined
+  if (!isRecord(route) || !Array.isArray(route.diffSummaries) || route.virtualizeDiffEntries === true) return undefined
+  const files = route.diffSummaries.flatMap(parseListedFile)
+  return files.length === route.diffSummaries.length ? files : undefined
+}
+
+export const readFileList = (root: Document): ListedFile[] | undefined => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? undefined : parseFileList(readJson(data))
 }
 
 export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number) => ({

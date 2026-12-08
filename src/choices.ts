@@ -10,7 +10,7 @@ import {
   type PathRules,
   type RuleGroup,
 } from './labels.ts'
-import { changesPath } from './selectors.ts'
+import { changesPath, pullRequestPagePath } from './selectors.ts'
 
 export type Choices = Record<string, Record<string, Choice>>
 
@@ -21,6 +21,8 @@ export const defaultSettings: Settings = { pathRules: defaultPathRules, ruleOrde
 export const choicesKeyPrefix = 'choices '
 
 export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
+
+export const pullRequestOf = (pathname: string) => pullRequestPagePath.exec(pathname)?.[0]
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

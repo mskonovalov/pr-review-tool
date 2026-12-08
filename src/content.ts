@@ -1,7 +1,14 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText } from './changes.ts'
-import { pullRequestKey, readJson, type Settings } from './choices.ts'
-import { arrange, defaultFocus, intentDecision, openedByIntent, type Focus } from './focus.ts'
+import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
+import {
+  arrange,
+  defaultFocus,
+  intentDecision,
+  openedByIntent,
+  type Focus,
+  type LabelledFile,
+} from './focus.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
@@ -38,6 +45,7 @@ import {
   type Choice,
   type ChosenColors,
   type Description,
+  type FileLabels,
   type Group,
 } from './labels.ts'
 import { applyLayout, removeLayout, type PageFile } from './layout.ts'
@@ -57,6 +65,7 @@ import {
   readCommitRange,
   readComparison,
   readDescription,
+  readFileList,
   readHeadBranch,
   readPage,
   readHunkRows,
@@ -66,6 +75,7 @@ import {
   readRowsAsDiff,
   readTitle,
   type ChangedFile,
+  type ListedFile,
 } from './reader.ts'
 import { observedAttributes } from './selectors.ts'
 import {
@@ -110,7 +120,7 @@ type Commits = { comparison: Comparison | undefined; range: CommitRange | undefi
 
 type JevTask = () => Promise<void>
 
-type PageState = {
+type View = {
   pathname: string
   enteredAt: number
   revealed: boolean
@@ -122,14 +132,22 @@ type PageState = {
   awaitedCollapsed: Map<string, boolean>
   expandedHunks: Set<string>
   toggledCategories: Set<Group>
-  changesRequested: Set<string>
-  semanticChanges: Map<string, SemanticChange[]>
-  moves: Move[]
-  changes: Map<string, ChangeItem[]>
   signedInRequested: boolean
   signedIn: boolean | undefined
   signInNote: string
   signInDismissed: boolean
+  commitsRequested: boolean
+  commits: Commits
+}
+
+type Answers = {
+  range: CommitRange | undefined
+  listRequested: boolean
+  list: { files: ListedFile[]; range: CommitRange } | undefined
+  changesRequested: Set<string>
+  semanticChanges: Map<string, SemanticChange[]>
+  moves: Move[]
+  changes: Map<string, ChangeItem[]>
   conversation: Promise<{ description: string; branch: string }> | undefined
   intent: Promise<string | undefined> | undefined
   coreRequested: boolean
@@ -149,11 +167,11 @@ type PageState = {
   generatedFiles: Set<string>
   skimmedFiles: Map<string, string>
   foundHunkLabels: Map<string, HunkLabel>
-  commitsRequested: boolean
-  commits: Commits
 }
 
-const newPageState = (pathname: string): PageState => ({
+type PageState = View & Answers
+
+const newView = (pathname: string): View => ({
   pathname,
   enteredAt: Date.now(),
   revealed: false,
@@ -165,14 +183,22 @@ const newPageState = (pathname: string): PageState => ({
   awaitedCollapsed: new Map(),
   expandedHunks: new Set(),
   toggledCategories: new Set(),
-  changesRequested: new Set(),
-  semanticChanges: new Map(),
-  moves: [],
-  changes: new Map(),
   signedInRequested: false,
   signedIn: undefined,
   signInNote: signInPrompt,
   signInDismissed: false,
+  commitsRequested: false,
+  commits: { comparison: undefined, range: undefined },
+})
+
+const newAnswers = (): Answers => ({
+  range: undefined,
+  listRequested: false,
+  list: undefined,
+  changesRequested: new Set(),
+  semanticChanges: new Map(),
+  moves: [],
+  changes: new Map(),
   conversation: undefined,
   intent: undefined,
   coreRequested: false,
@@ -192,9 +218,9 @@ const newPageState = (pathname: string): PageState => ({
   generatedFiles: new Set(),
   skimmedFiles: new Map(),
   foundHunkLabels: new Map(),
-  commitsRequested: false,
-  commits: { comparison: undefined, range: undefined },
 })
+
+const newPageState = (pathname: string): PageState => ({ ...newView(pathname), ...newAnswers() })
 
 const documentPathname = location.pathname
 
@@ -339,13 +365,13 @@ const storeChanges = (page: PageState, changes: Map<string, SemanticChange[]>) =
   if (page === state.page) schedule()
 }
 
-const readInTurn = async (page: PageState, pullRequest: string, range: CommitRange, files: PageFile[]) => {
+const readInTurn = async (page: PageState, pullRequest: string, range: CommitRange, files: ListedFile[]) => {
   const starts = Array.from({ length: Math.ceil(files.length / filesReadTogether) }, (_, index) => index * filesReadTogether)
   for (const start of starts)
     storeChanges(page, await readChanges(pullRequest, range, files.slice(start, start + filesReadTogether)))
 }
 
-const requestChanges = (pullRequest: string, range: CommitRange, files: PageFile[]) => {
+const requestChanges = (pullRequest: string, range: CommitRange, files: ListedFile[]) => {
   const page = state.page
   const wanted = files.filter((file) => isParsed(file.path) && !page.changesRequested.has(file.path))
   if (wanted.length === 0) return
@@ -400,7 +426,7 @@ const askForTicket = async (title: string, branch: string, description: string) 
   return tickets.find((ticket) => ticket !== undefined)
 }
 
-const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile) => {
+const askJevWhetherCore = async (page: PageState, intent: string, file: LabelledFile) => {
   const answer = await askJev(JSON.stringify(coreRequest(intent, file, page.changes.get(file.path) ?? [])))
   const score = parseCore(readJson(answer.body))
   if (score !== undefined) page.coreScores.set(file.path, score)
@@ -424,7 +450,7 @@ const askForIntent = async (page: PageState, pullRequest: string, model: string)
   }
 }
 
-const askForCore = async (page: PageState, asked: Promise<string | undefined>, files: PageFile[]) => {
+const askForCore = async (page: PageState, asked: Promise<string | undefined>, files: LabelledFile[]) => {
   const intent = await asked
   if (intent !== undefined) {
     const answered = files.map(
@@ -444,10 +470,10 @@ const askForCore = async (page: PageState, asked: Promise<string | undefined>, f
   if (page === state.page) schedule()
 }
 
-const changesRead = (page: PageState, files: PageFile[]) =>
+const changesRead = (page: PageState, files: { path: string }[]) =>
   files.every((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
 
-const requestCore = (pullRequest: string, model: string, files: PageFile[]) => {
+const requestCore = (pullRequest: string, model: string, files: LabelledFile[]) => {
   const page = state.page
   // The intent needs nothing of the files, so it is asked for while they are still being read.
   page.intent ??= askForIntent(page, pullRequest, model)
@@ -456,7 +482,7 @@ const requestCore = (pullRequest: string, model: string, files: PageFile[]) => {
   void askForCore(page, page.intent, files)
 }
 
-const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
+const askJevForGoal = async (page: PageState, pullRequest: string, files: LabelledFile[]) => {
   try {
     const { description } = await conversationOf(page, pullRequest)
     const request = goalRequest(readTitle(document), description, files, page.changes)
@@ -472,7 +498,7 @@ const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFi
   if (page === state.page) schedule()
 }
 
-const requestGoal = (pullRequest: string, files: PageFile[]) => {
+const requestGoal = (pullRequest: string, files: LabelledFile[]) => {
   const page = state.page
   if (page.goalRequested || !changesRead(page, files)) return
   page.goalRequested = true
@@ -510,7 +536,7 @@ const runJevTasks = (page: PageState) => {
   }
 }
 
-const askJevWhetherGenerated = async (page: PageState, pullRequest: string, range: CommitRange, file: PageFile) => {
+const askJevWhetherGenerated = async (page: PageState, pullRequest: string, range: CommitRange, file: ListedFile) => {
   const commit = file.status === 'removed' ? range.before : range.after
   const content = await readText(rawFilePath(pullRequest, commit, file.path))
   if (content === undefined) return
@@ -522,7 +548,7 @@ const askJevWhetherGenerated = async (page: PageState, pullRequest: string, rang
 const requestGenerated = (
   pullRequest: string,
   range: CommitRange,
-  files: PageFile[],
+  files: (ListedFile & FileLabels)[],
   choices: Record<string, Choice>,
 ) => {
   const page = state.page
@@ -608,33 +634,43 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
   runJevTasks(page)
 }
 
+const labelled = <F extends ListedFile>(
+  files: F[],
+  opened: string[],
+  choices: Record<string, Choice>,
+  settings: Settings,
+) => {
+  const found = Object.fromEntries(
+    [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...opened].map((path) => [
+      path,
+      foundChoice(state.page, opened, path, choices[path]),
+    ]),
+  )
+  return labelsFor(files, { ...settings, choices: { ...choices, ...found } }, readTitle(document), state.page.goal)
+}
+
+// Answers are for one pair of commits; a view of other commits starts again, apart from the requests still running.
+const answersFor = (range: CommitRange) => {
+  const known = state.page.range
+  if (known !== undefined && (known.before !== range.before || known.after !== range.after))
+    state.page = { ...state.page, ...newAnswers() }
+  state.page.range = range
+}
+
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model }: Stored,
 ) => {
-  const labelled = (opened: string[]) => {
-    const found = Object.fromEntries(
-      [...state.page.generatedFiles, ...state.page.skimmedFiles.keys(), ...opened].map((path) => [
-        path,
-        foundChoice(state.page, opened, path, choices[path]),
-      ]),
-    )
-    return labelsFor(
-      changedFiles,
-      { ...settings, choices: { ...choices, ...found } },
-      readTitle(document),
-      state.page.goal,
-    )
-  }
+  if (range !== undefined) answersFor(range)
   const { revealed } = state.page
   const skimmedBefore = state.page.skimmedFiles.size
   const intentAsked = state.page.signedIn === true && model !== ''
   // Until the scores are in, nothing is opened for the intent, so that no file is opened and then folded again.
   const intentKnown = state.page.signedIn !== undefined && (!intentAsked || state.page.coreSettled)
-  const judged = labelled([])
+  const judged = labelled(changedFiles, [], choices, settings)
   const opened = intentKnown ? openedByIntent(judged, state.page.coreScores) : []
-  const files = labelled(opened)
+  const files = labelled(changedFiles, opened, choices, settings)
   setColors(settings.colors)
   const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
@@ -761,6 +797,35 @@ const requestCommits = (page: PageState) => {
   })
 }
 
+const requestList = (page: PageState, pullRequest: string) => {
+  if (page.listRequested) return
+  page.listRequested = true
+  void readPageCopy(`${pullRequest}/changes`).then((copy) => {
+    const files = readFileList(copy)
+    const range = readCommitRange(copy)
+    page.list = files === undefined || range === undefined ? undefined : { files, range }
+    if (page === state.page) schedule()
+  })
+}
+
+// What needs no diff text is asked as soon as any page of the pull request opens, so that Files changed finds it answered.
+const prepare = async (pullRequest: string) => {
+  requestSignedIn()
+  if (state.page.signedIn !== true) return
+  requestList(state.page, pullRequest)
+  const { list } = state.page
+  if (list === undefined) return
+  const readPathname = location.pathname
+  const [choices, settings, model] = await Promise.all([loadChoices(pullRequest), loadSettings(), loadGatewayModel()])
+  if (location.pathname !== readPathname) return
+  answersFor(list.range)
+  const files = labelled(list.files, [], choices, settings)
+  requestChanges(pullRequest, list.range, files)
+  if (model !== '') requestCore(pullRequest, model, files)
+  requestGoal(pullRequest, files)
+  requestGenerated(pullRequest, list.range, files, choices)
+}
+
 const noteNavigation = () => {
   if (location.pathname !== documentPathname) state.navigatedInPage = true
 }
@@ -769,13 +834,18 @@ const update = async () => {
   noteNavigation()
   if (location.pathname !== state.page.pathname) {
     clearEffects()
-    state.page = newPageState(location.pathname)
+    // Another page of the same pull request keeps its answers, and the requests still running keep reporting to them.
+    const opened = pullRequestOf(location.pathname)
+    if (opened === undefined || opened !== pullRequestOf(state.page.pathname)) state.page = newPageState(location.pathname)
+    else Object.assign(state.page, newView(location.pathname))
     if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, recognitionDeadlineMs)
     if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, revealDeadlineMs)
   }
   const pullRequest = pullRequestKey(location.pathname)
   if (pullRequest === undefined) {
     removeBanner()
+    const prepared = pullRequestOf(location.pathname)
+    if (prepared !== undefined) await prepare(prepared)
     return
   }
   if (state.navigatedInPage) requestCommits(state.page)

@@ -1,6 +1,6 @@
 import type { FileChange } from '../sem-diff/out/sem_diff.js'
 import { readJson } from './choices.ts'
-import type { ChangedFile } from './reader.ts'
+import type { ListedFile } from './reader.ts'
 import { parseSemanticChanges, rawFilePath, type CommitRange, type SemanticChange } from './semantic.ts'
 
 export const readText = async (url: string) => {
@@ -8,7 +8,7 @@ export const readText = async (url: string) => {
   return response.ok ? response.text() : undefined
 }
 
-const readVersions = async (pullRequest: string, range: CommitRange, file: ChangedFile): Promise<FileChange[]> => {
+const readVersions = async (pullRequest: string, range: CommitRange, file: ListedFile): Promise<FileChange[]> => {
   if (file.status === 'renamed') return []
   const [before, after] = await Promise.all([
     file.status === 'added' ? undefined : readText(rawFilePath(pullRequest, range.before, file.path)),
@@ -33,7 +33,7 @@ const diffInWorker = (files: FileChange[]) =>
 export const readChanges = async (
   pullRequest: string,
   range: CommitRange,
-  files: ChangedFile[],
+  files: ListedFile[],
 ): Promise<Map<string, SemanticChange[]>> => {
   const versions = (await Promise.all(files.map((file) => readVersions(pullRequest, range, file)))).flat()
   const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diffInWorker(versions))) ?? [])

@@ -7,6 +7,7 @@ import {
   parsePullRequestChoices,
   parseSettings,
   pullRequestKey,
+  pullRequestOf,
 } from '../src/choices.ts'
 import { labelsFor } from '../src/labels.ts'
 
@@ -14,6 +15,15 @@ test('keys choices by repository and pull request', () => {
   assert.equal(pullRequestKey('/vitejs/vite/pull/24206/changes'), '/vitejs/vite/pull/24206')
   assert.equal(pullRequestKey('/vitejs/vite/pull/24206/changes/abc..def'), '/vitejs/vite/pull/24206')
   assert.equal(pullRequestKey('/vitejs/vite/pull/24206'), undefined)
+})
+
+test('finds the pull request of any of its pages', () => {
+  assert.equal(pullRequestOf('/vitejs/vite/pull/24206'), '/vitejs/vite/pull/24206')
+  assert.equal(pullRequestOf('/vitejs/vite/pull/24206/commits'), '/vitejs/vite/pull/24206')
+  assert.equal(pullRequestOf('/vitejs/vite/pull/24206/changes/abc..def'), '/vitejs/vite/pull/24206')
+  assert.equal(pullRequestOf('/vitejs/vite/pull/242067'), '/vitejs/vite/pull/242067')
+  assert.equal(pullRequestOf('/vitejs/vite/pulls'), undefined)
+  assert.equal(pullRequestOf('/vitejs/vite/issues/24206'), undefined)
 })
 
 test('accepts well-formed choices and rejects anything else', () => {

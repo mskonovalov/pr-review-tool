@@ -3,6 +3,8 @@ import type { FileStatus } from './reader.ts'
 
 export const changesPath = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(\/|$)/
 
+export const pullRequestPagePath = /^\/[^/]+\/[^/]+\/pull\/\d+(?=\/|$)/
+
 export const selectors = {
   progressiveList: '[data-testid="progressive-diffs-list"]',
   virtualizedList: '[data-testid="virtualized-diffs-list"]',

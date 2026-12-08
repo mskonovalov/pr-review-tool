@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseLineCounts } from '../src/reader.ts'
+import { parseFileList, parseLineCounts } from '../src/reader.ts'
 import { changesPath } from '../src/selectors.ts'
 
 test('parses plural and singular line counts', () => {
@@ -22,4 +22,35 @@ test('matches only the Files changed route', () => {
   assert.equal(changesPath.test('/vitejs/vite/pull/24206/files'), false)
   assert.equal(changesPath.test('/vitejs/vite/pull/24206'), false)
   assert.equal(changesPath.test('/vitejs/vite/pull/24206/changesets'), false)
+})
+
+const summary = (path: string, changeType: string, linesAdded: number, linesDeleted: number) => ({
+  path,
+  changeType,
+  linesAdded,
+  linesDeleted,
+})
+
+const pageData = (route: object) => ({ payload: { pullRequestsChangesRoute: route } })
+
+test('reads every changed file from the embedded page data, in page order', () => {
+  const diffSummaries = [
+    summary('src/new.ts', 'ADDED', 12, 0),
+    summary('src/a.ts', 'MODIFIED', 3, 1),
+    summary('src/moved.ts', 'RENAMED', 0, 0),
+    summary('src/old.ts', 'REMOVED', 0, 40),
+  ]
+  assert.deepEqual(parseFileList(pageData({ diffSummaries })), [
+    { path: 'src/new.ts', status: 'added', additions: 12, deletions: 0 },
+    { path: 'src/a.ts', status: 'modified', additions: 3, deletions: 1 },
+    { path: 'src/moved.ts', status: 'renamed', additions: 0, deletions: 0 },
+    { path: 'src/old.ts', status: 'removed', additions: 0, deletions: 40 },
+  ])
+})
+
+test('reads no file list when a file is of an unknown kind, the list is virtualized or the data is not of that page', () => {
+  const known = summary('src/a.ts', 'MODIFIED', 3, 1)
+  assert.equal(parseFileList(pageData({ diffSummaries: [known, summary('src/b.ts', 'COPIED', 1, 0)] })), undefined)
+  assert.equal(parseFileList(pageData({ diffSummaries: [known], virtualizeDiffEntries: true })), undefined)
+  assert.equal(parseFileList({ payload: {} }), undefined)
 })
