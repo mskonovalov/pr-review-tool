@@ -94,9 +94,10 @@ import { removeToolbar, renderToolbar } from './toolbar.ts'
 import { applyTreeView, removeTreeView } from './treeview.ts'
 
 const recognitionDeadlineMs = 10_000
+const revealDeadlineMs = 10_000
 const settleDelayMs = 250
 const filesReadTogether = 8
-const jevAskedTogether = 8
+const jevAskedTogether = 16
 
 const signInPrompt = 'Sign in to the LLM provider for all features.'
 
@@ -112,6 +113,7 @@ type JevTask = () => Promise<void>
 type PageState = {
   pathname: string
   enteredAt: number
+  revealed: boolean
   focus: Focus | undefined
   showAll: boolean
   collapsedByExtension: Set<string>
@@ -129,11 +131,13 @@ type PageState = {
   signInNote: string
   signInDismissed: boolean
   conversation: Promise<{ description: string; branch: string }> | undefined
+  intent: Promise<string | undefined> | undefined
   coreRequested: boolean
   coreSettled: boolean
   coreScores: Map<string, number>
   intentNote: string
   goalRequested: boolean
+  goalSettled: boolean
   goal: Focus | undefined
   goalNote: string
   hunksChecked: Set<string>
@@ -152,6 +156,7 @@ type PageState = {
 const newPageState = (pathname: string): PageState => ({
   pathname,
   enteredAt: Date.now(),
+  revealed: false,
   focus: undefined,
   showAll: false,
   collapsedByExtension: new Set(),
@@ -169,11 +174,13 @@ const newPageState = (pathname: string): PageState => ({
   signInNote: signInPrompt,
   signInDismissed: false,
   conversation: undefined,
+  intent: undefined,
   coreRequested: false,
   coreSettled: false,
   coreScores: new Map(),
   intentNote: '',
   goalRequested: false,
+  goalSettled: false,
   goal: undefined,
   goalNote: '',
   hunksChecked: new Set(),
@@ -399,7 +406,7 @@ const askJevWhetherCore = async (page: PageState, intent: string, file: PageFile
   if (score !== undefined) page.coreScores.set(file.path, score)
 }
 
-const askForCore = async (page: PageState, pullRequest: string, model: string, files: PageFile[]) => {
+const askForIntent = async (page: PageState, pullRequest: string, model: string) => {
   try {
     const title = readTitle(document)
     const { description, branch } = await conversationOf(page, pullRequest)
@@ -410,7 +417,17 @@ const askForCore = async (page: PageState, pullRequest: string, model: string, f
     const intent = parseIntent(answer.body)
     if (intent === undefined) throw new Error(`HTTP ${String(answer.status)}`)
     page.intentNote = ticket === undefined ? intent : `${intent} (with ticket ${ticket.id})`
-    const asked = files.map(
+    return intent
+  } catch (error) {
+    page.intentNote = `Intent not found: ${error instanceof Error ? error.message : String(error)}`
+    return undefined
+  }
+}
+
+const askForCore = async (page: PageState, asked: Promise<string | undefined>, files: PageFile[]) => {
+  const intent = await asked
+  if (intent !== undefined) {
+    const answered = files.map(
       (file) =>
         new Promise<void>((settle) => {
           page.jevTasks.push(() =>
@@ -421,9 +438,7 @@ const askForCore = async (page: PageState, pullRequest: string, model: string, f
         }),
     )
     runJevTasks(page)
-    await Promise.all(asked)
-  } catch (error) {
-    page.intentNote = `Intent not found: ${error instanceof Error ? error.message : String(error)}`
+    await Promise.all(answered)
   }
   page.coreSettled = true
   if (page === state.page) schedule()
@@ -434,9 +449,11 @@ const changesRead = (page: PageState, files: PageFile[]) =>
 
 const requestCore = (pullRequest: string, model: string, files: PageFile[]) => {
   const page = state.page
+  // The intent needs nothing of the files, so it is asked for while they are still being read.
+  page.intent ??= askForIntent(page, pullRequest, model)
   if (page.coreRequested || !changesRead(page, files)) return
   page.coreRequested = true
-  void askForCore(page, pullRequest, model, files)
+  void askForCore(page, page.intent, files)
 }
 
 const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFile[]) => {
@@ -451,6 +468,7 @@ const askJevForGoal = async (page: PageState, pullRequest: string, files: PageFi
   } catch (error) {
     page.goalNote = `Jev: ${error instanceof Error ? error.message : String(error)}`
   }
+  page.goalSettled = true
   if (page === state.page) schedule()
 }
 
@@ -609,6 +627,8 @@ const arrangePage = (
       state.page.goal,
     )
   }
+  const { revealed } = state.page
+  const skimmedBefore = state.page.skimmedFiles.size
   const intentAsked = state.page.signedIn === true && model !== ''
   // Until the scores are in, nothing is opened for the intent, so that no file is opened and then folded again.
   const intentKnown = state.page.signedIn !== undefined && (!intentAsked || state.page.coreSettled)
@@ -619,7 +639,11 @@ const arrangePage = (
   const focus = state.page.focus ?? state.page.goal ?? defaultFocus(files)
   const sections = state.page.showAll ? [] : arrange(files, focus)
   const folds = new Set(sections.flatMap((section) => section.entries.flatMap(({ file, fold }) => (fold ? [file.block.id] : []))))
-  const collapsed = reconcileFolds(files, (file) => folds.has(file.block.id))
+  // Nothing is folded before the page is revealed, so a file that will be is taken as folded already.
+  const collapsed = revealed
+    ? reconcileFolds(files, (file) => folds.has(file.block.id))
+    : new Set(files.flatMap((file) => (file.collapsed || folds.has(file.block.id) ? [file.block.id] : [])))
+  const plain = state.page.showAll || !revealed
   const firstOrder = -(files.length + sections.length + 1)
   const isFolded = (file: PageFile) => collapsed.has(file.block.id)
   if (range !== undefined && !state.page.showAll)
@@ -628,7 +652,7 @@ const arrangePage = (
   if (range !== undefined && intentAsked) requestCore(pullRequest, model, files)
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
-  if (state.page.showAll) removeLayout()
+  if (plain) removeLayout()
   else
     applyLayout(
       list,
@@ -678,16 +702,32 @@ const arrangePage = (
       !state.page.skimmedFiles.has(file.path) ||
       !(state.page.expandedByUser.has(file.block.id) || opened.includes(file.path)),
   )
-  if (state.page.showAll) removeHunkFolds()
+  if (plain) removeHunkFolds()
   else applyHunkFolds(barred, skimLabel, state.page.expandedHunks, expandHunk)
-  if (state.page.showAll) removeLineFolds()
+  if (plain) removeLineFolds()
   else applyLineFolds(barred, partsOf, state.page.expandedHunks, expandHunk)
-  if (state.page.showAll) removeTreeView()
+  if (plain) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
+  const filesAwaited = range === undefined ? state.navigatedInPage : !changesRead(state.page, files)
+  const answersAwaited =
+    state.page.signedIn === true &&
+    range !== undefined &&
+    (!state.page.goalSettled ||
+      (intentAsked && !state.page.coreSettled) ||
+      state.page.jevTasks.length > 0 ||
+      state.page.jevRunning > 0)
+  // A file found all skimmed in this pass changes its label, and with it what is asked, only in the next one.
+  const waiting =
+    !state.page.showAll &&
+    (state.page.signedIn === undefined ||
+      filesAwaited ||
+      answersAwaited ||
+      state.page.skimmedFiles.size > skimmedBefore)
   renderToolbar(
     list,
     {
       focus,
+      progress: revealed ? (waiting ? 'updating' : 'done') : 'reading',
       note: state.page.goalNote,
       summary: state.page.intentNote,
       decision: intentKnown ? intentDecision(judged, state.page.coreScores, opened) : '',
@@ -703,6 +743,11 @@ const arrangePage = (
   if (state.page.signedIn === false && !state.page.signInDismissed)
     showSignInPrompt(state.page.signInNote, signInHandlers.onSignIn, signInHandlers.onDismiss)
   else removeSignInPrompt()
+  // The page is drawn once, when every answer is in, and not kept waiting for one that is slow.
+  if (!revealed && (!waiting || Date.now() - state.page.enteredAt >= revealDeadlineMs)) {
+    state.page.revealed = true
+    schedule()
+  }
 }
 
 const readCommits = (root: Document): Commits => ({ comparison: readComparison(root), range: readCommitRange(root) })
@@ -726,6 +771,7 @@ const update = async () => {
     clearEffects()
     state.page = newPageState(location.pathname)
     if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, recognitionDeadlineMs)
+    if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, revealDeadlineMs)
   }
   const pullRequest = pullRequestKey(location.pathname)
   if (pullRequest === undefined) {
