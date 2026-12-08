@@ -141,7 +141,9 @@ type View = {
 }
 
 type Answers = {
+  drawn: boolean
   range: CommitRange | undefined
+  shown: Map<string, CommitRange>
   listRequested: boolean
   list: { files: ListedFile[]; range: CommitRange } | undefined
   changesRequested: Set<string>
@@ -192,7 +194,9 @@ const newView = (pathname: string): View => ({
 })
 
 const newAnswers = (): Answers => ({
+  drawn: false,
   range: undefined,
+  shown: new Map(),
   listRequested: false,
   list: undefined,
   changesRequested: new Set(),
@@ -650,11 +654,12 @@ const labelled = <F extends ListedFile>(
 }
 
 // Answers are for one pair of commits; a view of other commits starts again, apart from the requests still running.
-const answersFor = (range: CommitRange) => {
+const answersFor = (address: string, range: CommitRange) => {
   const known = state.page.range
   if (known !== undefined && (known.before !== range.before || known.after !== range.after))
     state.page = { ...state.page, ...newAnswers() }
   state.page.range = range
+  state.page.shown.set(address, range)
 }
 
 const arrangePage = (
@@ -662,7 +667,7 @@ const arrangePage = (
   changedFiles: ChangedFile[],
   { pullRequest, choices, settings, hunkLabels, treeByCategory, comparison, range, model }: Stored,
 ) => {
-  if (range !== undefined) answersFor(range)
+  if (range !== undefined) answersFor(location.pathname, range)
   const { revealed } = state.page
   const skimmedBefore = state.page.skimmedFiles.size
   const intentAsked = state.page.signedIn === true && model !== ''
@@ -782,6 +787,7 @@ const arrangePage = (
   // The page is drawn once, when every answer is in, and not kept waiting for one that is slow.
   if (!revealed && (!waiting || Date.now() - state.page.enteredAt >= revealDeadlineMs)) {
     state.page.revealed = true
+    state.page.drawn = true
     schedule()
   }
 }
@@ -818,7 +824,7 @@ const prepare = async (pullRequest: string) => {
   const readPathname = location.pathname
   const [choices, settings, model] = await Promise.all([loadChoices(pullRequest), loadSettings(), loadGatewayModel()])
   if (location.pathname !== readPathname) return
-  answersFor(list.range)
+  answersFor(`${pullRequest}/changes`, list.range)
   const files = labelled(list.files, [], choices, settings)
   requestChanges(pullRequest, list.range, files)
   if (model !== '') requestCore(pullRequest, model, files)
@@ -837,7 +843,12 @@ const update = async () => {
     // Another page of the same pull request keeps its answers, and the requests still running keep reporting to them.
     const opened = pullRequestOf(location.pathname)
     if (opened === undefined || opened !== pullRequestOf(state.page.pathname)) state.page = newPageState(location.pathname)
-    else Object.assign(state.page, newView(location.pathname))
+    // A pull request drawn before is drawn at once: its answers are all there, and the sign-in is asked about again anyway.
+    else
+      Object.assign(state.page, newView(location.pathname), {
+        revealed: state.page.drawn,
+        signedIn: state.page.signedIn,
+      })
     if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, recognitionDeadlineMs)
     if (pullRequestKey(location.pathname) !== undefined) setTimeout(schedule, revealDeadlineMs)
   }
@@ -862,6 +873,7 @@ const update = async () => {
   if (page.kind === 'ready') {
     removeBanner()
     const { comparison, range } = state.navigatedInPage ? state.page.commits : readCommits(document)
+    // Until its own commits are read, an address is taken to show those it showed before: it does, unless something was pushed since.
     arrangePage(page.list, page.files, {
       pullRequest,
       choices,
@@ -869,7 +881,7 @@ const update = async () => {
       hunkLabels,
       treeByCategory,
       comparison,
-      range,
+      range: range ?? state.page.shown.get(location.pathname),
       model,
     })
     return
