@@ -1,4 +1,5 @@
 import { changesRouteOf, isRecord, readJson } from './choices.ts'
+import { parseDiffEntries, type DiffLine } from './copied.ts'
 import {
   formatHunkRows,
   parseComparison,
@@ -7,7 +8,7 @@ import {
   type HunkRange,
   type HunkRow,
 } from './hunks.ts'
-import type { DiffRow } from './linefolds.ts'
+import { diffRowOf, type DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import {
   diffEntryPath,
@@ -124,11 +125,12 @@ export const readHunks = (block: Element): PageHunk[] => {
   })
 }
 
-export const readHunkRows = (rows: Element[]): HunkRow[] =>
-  rows.map((row) => ({
-    left: row.querySelector(selectors.textCell.left)?.textContent,
-    right: row.querySelector(selectors.textCell.right)?.textContent,
-  }))
+const readHunkRow = (row: Element): HunkRow => ({
+  left: row.querySelector(selectors.textCell.left)?.textContent,
+  right: row.querySelector(selectors.textCell.right)?.textContent,
+})
+
+export const readHunkRows = (rows: Element[]): HunkRow[] => rows.map(readHunkRow)
 
 export type PageDiffRow = DiffRow & { row: Element }
 
@@ -139,14 +141,7 @@ const lineNumberOf = (row: Element, side: 'left' | 'right') => {
 
 const readDiffRow = (row: Element): PageDiffRow => {
   if (!row.matches(selectors.lineRow)) return { row, left: undefined, right: undefined, changed: false, blank: false }
-  const left = lineNumberOf(row, 'left')
-  const right = lineNumberOf(row, 'right')
-  const leftText = row.querySelector(selectors.textCell.left)?.textContent
-  const rightText = row.querySelector(selectors.textCell.right)?.textContent
-  const changed = left === undefined || right === undefined || leftText !== rightText
-  // A changed cell's text starts with its + or - marker.
-  const blank = [leftText, rightText].every((text) => (text ?? '').slice(1).trim() === '')
-  return { row, left, right, changed, blank }
+  return { row, ...diffRowOf(lineNumberOf(row, 'left'), lineNumberOf(row, 'right'), readHunkRow(row)) }
 }
 
 export const readDiffRows = (block: Element): PageDiffRow[] => {
@@ -219,10 +214,27 @@ export const readCommitRangeOf = async (root: Document, pullRequest: string): Pr
   const range = data === undefined ? undefined : parseDiffRange(readJson(data))
   const first = readFileList(root)?.[0]
   if (inData !== undefined || range === undefined || first === undefined) return inData
-  const response = await fetch(diffEntryPath(pullRequest, first.path, range), {
+  const response = await fetch(diffEntryPath(pullRequest, [first.path], range), {
     headers: { 'x-requested-with': 'XMLHttpRequest' },
   })
   return response.ok ? parseDiffEntryRange(readJson(await response.text())) : undefined
+}
+
+export const readDiffRange = (root: Document) => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return data === undefined ? undefined : parseDiffRange(readJson(data))
+}
+
+export const readDiffs = (root: Document): Map<string, DiffLine[]> => {
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  return parseDiffEntries(data === undefined ? undefined : changesRouteOf(readJson(data))?.diffContents)
+}
+
+export const readDiffEntries = async (pullRequest: string, paths: string[], range: string) => {
+  const response = await fetch(diffEntryPath(pullRequest, paths, range), {
+    headers: { 'x-requested-with': 'XMLHttpRequest' },
+  })
+  return parseDiffEntries(response.ok ? readJson(await response.text()) : undefined)
 }
 
 export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number) => ({

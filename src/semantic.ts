@@ -79,9 +79,9 @@ export const parseDiffRange = (value: unknown): string | undefined => {
   return baseOid === fullDiff.baseOid ? headOid : `${baseOid}..${headOid}`
 }
 
-// GitHub's own request for the diff of one file; its path is encoded twice, as GitHub does.
-export const diffEntryPath = (pullRequest: string, path: string, range: string) => {
-  const query = new URLSearchParams({ paths: encodeURIComponent(path), w: '0', range })
+// GitHub's own request for the diffs of some files; each path is encoded twice, as GitHub does.
+export const diffEntryPath = (pullRequest: string, paths: string[], range: string) => {
+  const query = new URLSearchParams({ paths: paths.map(encodeURIComponent).join(','), w: '0', range })
   return `${pullRequest}/page_data/diff_entries?${query.toString()}`
 }
 

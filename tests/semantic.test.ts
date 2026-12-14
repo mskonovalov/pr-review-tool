@@ -146,8 +146,12 @@ test('names the commits shown as GitHub does: the head alone from the base of th
 
 test('reads the commits from the diff of one file when the page data holds no diffs', () => {
   assert.equal(
-    diffEntryPath('/vitejs/vite/pull/24206', 'docs/a b/[id].ts', after),
+    diffEntryPath('/vitejs/vite/pull/24206', ['docs/a b/[id].ts'], after),
     `/vitejs/vite/pull/24206/page_data/diff_entries?paths=docs%252Fa%2520b%252F%255Bid%255D.ts&w=0&range=${after}`,
+  )
+  assert.equal(
+    diffEntryPath('/vitejs/vite/pull/24206', ['src/a.ts', 'src/b.ts'], after),
+    `/vitejs/vite/pull/24206/page_data/diff_entries?paths=src%252Fa.ts%2Csrc%252Fb.ts&w=0&range=${after}`,
   )
   assert.deepEqual(parseDiffEntryRange([{ path: 'docs/a.ts', oldCommitOid: before, newCommitOid: after }]), { before, after })
   assert.equal(parseDiffEntryRange([]), undefined)

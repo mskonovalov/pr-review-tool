@@ -1,6 +1,13 @@
-import type { HunkRange } from './hunks.ts'
+import type { HunkRange, HunkRow } from './hunks.ts'
 
 export type DiffRow = { left: number | undefined; right: number | undefined; changed: boolean; blank: boolean }
+
+export const diffRowOf = (left: number | undefined, right: number | undefined, texts: HunkRow): DiffRow => {
+  const changed = left === undefined || right === undefined || texts.left !== texts.right
+  // A changed cell's text starts with its + or - marker.
+  const blank = [texts.left, texts.right].every((text) => (text ?? '').slice(1).trim() === '')
+  return { left, right, changed, blank }
+}
 
 type Side = 'before' | 'after'
 
@@ -68,7 +75,7 @@ const groupRows = (rows: DiffRow[], parts: LinePart[]) =>
 
 const isLine = (row: DiffRow) => row.left !== undefined || row.right !== undefined
 
-const hunkOf = (rows: DiffRow[], index: number) => {
+export const hunkOf = (rows: DiffRow[], index: number) => {
   const before = rows.slice(0, index).findLastIndex((row) => !isLine(row))
   const after = rows.slice(index).findIndex((row) => !isLine(row))
   return { start: before + 1, end: after === -1 ? rows.length : index + after }

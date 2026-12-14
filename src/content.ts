@@ -1,6 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText, type ReadChanges } from './changes.ts'
 import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
+import { copiedDiff, copiedRows, isCopiedMove, type DiffLine } from './copied.ts'
 import {
   arrange,
   defaultFocus,
@@ -74,6 +75,9 @@ import {
   collapseControl,
   readCommitRange,
   readCommitRangeOf,
+  readDiffEntries,
+  readDiffRange,
+  readDiffs,
   readComparison,
   readDescription,
   readFileList,
@@ -158,7 +162,9 @@ type Answers = {
   range: CommitRange | undefined
   shown: Map<string, CommitRange>
   listRequested: boolean
-  list: { files: ListedFile[]; range: CommitRange } | undefined
+  list: { files: ListedFile[]; range: CommitRange; diffRange: string | undefined } | undefined
+  diffs: Map<string, DiffLine[]>
+  diffsRequested: Set<string>
   changesRequested: Set<string>
   unreadFiles: Set<string>
   unanswered: number
@@ -215,6 +221,8 @@ const newAnswers = (): Answers => ({
   shown: new Map(),
   listRequested: false,
   list: undefined,
+  diffs: new Map(),
+  diffsRequested: new Set(),
   changesRequested: new Set(),
   unreadFiles: new Set(),
   unanswered: 0,
@@ -670,6 +678,21 @@ const findMovedHunks = (files: PageFile[], catalogue: Description[]) => {
     })
 }
 
+const askAboutRun = (
+  page: PageState,
+  title: string,
+  file: LabelledFile,
+  range: HunkRange,
+  header: string,
+  diff: string,
+  catalogue: Description[],
+) => {
+  const body = JSON.stringify(runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue))
+  page.jevTasks.push(() =>
+    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, catalogue),
+  )
+}
+
 const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (file: PageFile) => LinePart[]) => {
   const page = state.page
   const title = readTitle(document)
@@ -686,15 +709,30 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
         const { header, diff } = readRowsAsDiff(rows, context.first, context.last)
         const hunk = parseHunkHeader(header)
         if (hunk !== undefined && page.foundHunkLabels.has(hunkKey(file.path, hunk))) return
-        const request = runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue)
-        const body = JSON.stringify(request)
-        page.jevTasks.push(() =>
-          page.generatedFiles.has(file.path)
-            ? Promise.resolve()
-            : askJevForRun(page, file.path, run.range, body, catalogue),
-        )
+        askAboutRun(page, title, file, run.range, header, diff, catalogue)
       })
     })
+  runJevTasks(page)
+}
+
+// The same runs, found in the diff GitHub sent and not on the page, so that they can be asked about before the page shows them.
+const describeCopiedRuns = (files: LabelledFile[], catalogue: Description[]) => {
+  const page = state.page
+  const title = readTitle(document)
+  files.forEach((file) => {
+    const rows = copiedRows(page.diffs.get(file.path) ?? [])
+    const bodies = deletedBodies(page.semanticChanges.get(file.path) ?? [], page.moves)
+    const folds = lineFolds(rows, [...movedLines(page.moves, file.path), ...bodies])
+    changedRuns(rows).forEach((run) => {
+      const key = hunkKey(file.path, run.range)
+      // A hunk that only moves lines is left to the page, which hides it whole.
+      if (page.runsRequested.has(key) || isRunFolded(run, folds) || isCopiedMove(rows, run.first)) return
+      page.runsRequested.add(key)
+      const context = withContext(rows, run)
+      const { header, diff } = copiedDiff(rows, context.first, context.last)
+      askAboutRun(page, title, file, run.range, header, diff, catalogue)
+    })
+  })
   runJevTasks(page)
 }
 
@@ -885,12 +923,28 @@ const requestList = (page: PageState, pullRequest: string) => {
   void readPageCopy(`${pullRequest}/changes`).then(async (copy) => {
     const files = readFileList(copy)
     const range = await readCommitRangeOf(copy, pullRequest)
-    page.list = files === undefined || range === undefined ? undefined : { files, range }
+    page.list = files === undefined || range === undefined ? undefined : { files, range, diffRange: readDiffRange(copy) }
+    readDiffs(copy).forEach((lines, path) => page.diffs.set(path, lines))
     if (page === state.page) schedule()
   })
 }
 
 // What needs no diff text is asked as soon as any page of the pull request opens, so that Files changed finds it answered.
+const diffsReadTogether = 10
+
+// GitHub leaves some diffs, at times all of them, out of the page; its own request for them brings the rest.
+const requestDiffs = (page: PageState, pullRequest: string, range: string, paths: string[]) => {
+  const wanted = paths.filter((path) => !page.diffs.has(path) && !page.diffsRequested.has(path))
+  wanted.forEach((path) => page.diffsRequested.add(path))
+  const starts = Array.from({ length: Math.ceil(wanted.length / diffsReadTogether) }, (_, index) => index * diffsReadTogether)
+  starts.forEach((start) => {
+    void readDiffEntries(pullRequest, wanted.slice(start, start + diffsReadTogether), range).then((diffs) => {
+      diffs.forEach((lines, path) => page.diffs.set(path, lines))
+      if (page === state.page) schedule()
+    })
+  })
+}
+
 const prepare = async (pullRequest: string) => {
   requestSignedIn()
   if (state.page.signedIn !== true) return
@@ -907,6 +961,21 @@ const prepare = async (pullRequest: string) => {
   if (model !== '') requestCore(pullRequest, model, files)
   requestGoal(pullRequest, files)
   requestGenerated(pullRequest, list.range, files, choices)
+  // Lines are described once the moves between files are known, in the files Files changed will show open.
+  if (!changesRead(state.page, files)) return
+  const opened = model === '' || state.page.coreSettled ? openedByIntent(files, state.page.coreScores) : []
+  const shown = labelled(list.files, opened, choices, settings)
+  const open = arrange(shown, state.page.goal ?? defaultFocus(shown)).flatMap(({ entries }) =>
+    entries.flatMap(({ file, fold }) => (fold ? [] : [file])),
+  )
+  if (list.diffRange !== undefined)
+    requestDiffs(
+      state.page,
+      pullRequest,
+      list.diffRange,
+      open.map(({ path }) => path),
+    )
+  describeCopiedRuns(open, settings.catalogue)
 }
 
 const noteNavigation = () => {
