@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { describeChanges, isParsed, parseCommitRange, parseSemanticChanges, rawFilePath } from '../src/semantic.ts'
+import {
+  describeChanges,
+  diffEntryPath,
+  isParsed,
+  parseCommitRange,
+  parseDiffEntryRange,
+  parseSemanticChanges,
+  rawFilePath,
+} from '../src/semantic.ts'
 
 const before = 'e16ca5a'.padEnd(40, '0')
 const after = 'd54aeb3'.padEnd(40, '0')
@@ -115,6 +123,16 @@ test('reads the commits of the diff shown from the embedded page data', () => {
   assert.deepEqual(parseCommitRange(data), { before, after })
   assert.equal(parseCommitRange({ payload: { pullRequestsChangesRoute: { diffContents: [] } } }), undefined)
   assert.equal(parseCommitRange({ payload: {} }), undefined)
+})
+
+test('reads the commits from the diff of one file when the page data holds no diffs', () => {
+  assert.equal(
+    diffEntryPath('/vitejs/vite/pull/24206', 'docs/a b/[id].ts', after),
+    `/vitejs/vite/pull/24206/page_data/diff_entries?paths=docs%252Fa%2520b%252F%255Bid%255D.ts&w=0&range=${after}`,
+  )
+  assert.deepEqual(parseDiffEntryRange([{ path: 'docs/a.ts', oldCommitOid: before, newCommitOid: after }]), { before, after })
+  assert.equal(parseDiffEntryRange([]), undefined)
+  assert.equal(parseDiffEntryRange({ error: 'Not Found' }), undefined)
 })
 
 test('builds the address of a file at a commit', () => {

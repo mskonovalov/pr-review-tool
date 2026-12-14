@@ -63,6 +63,7 @@ import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
 import {
   collapseControl,
   readCommitRange,
+  readCommitRangeOf,
   readComparison,
   readDescription,
   readFileList,
@@ -137,6 +138,7 @@ type View = {
   signInNote: string
   signInDismissed: boolean
   commitsRequested: boolean
+  commitsRead: boolean
   commits: Commits
 }
 
@@ -190,6 +192,7 @@ const newView = (pathname: string): View => ({
   signInNote: signInPrompt,
   signInDismissed: false,
   commitsRequested: false,
+  commitsRead: false,
   commits: { comparison: undefined, range: undefined },
 })
 
@@ -416,10 +419,17 @@ const conversationOf = (page: PageState, pullRequest: string) => {
   return page.conversation
 }
 
-const askForTicket = async (title: string, branch: string, description: string) => {
-  const ids = ticketIds(title, branch, description)
-  if (ids.length === 0) return undefined
-  const server = parseTicketServer(readJson((await callGateway({ path: mcpServersPath, method: 'GET' })).body))
+const gateway: { ticketServer: Promise<string | undefined> | undefined } = { ticketServer: undefined }
+
+// The gateway's servers are the same for every pull request, so they are listed once for the tab.
+const ticketServerOf = () => {
+  gateway.ticketServer ??= callGateway({ path: mcpServersPath, method: 'GET' })
+    .then((answer) => parseTicketServer(readJson(answer.body)))
+    .catch(() => undefined)
+  return gateway.ticketServer
+}
+
+const askForTicket = async (server: string | undefined, ids: string[]) => {
   if (server === undefined) return undefined
   const tickets = await Promise.all(
     ids.map(async (id) => {
@@ -439,9 +449,9 @@ const askJevWhetherCore = async (page: PageState, intent: string, file: Labelled
 const askForIntent = async (page: PageState, pullRequest: string, model: string) => {
   try {
     const title = readTitle(document)
-    const { description, branch } = await conversationOf(page, pullRequest)
+    const [{ description, branch }, server] = await Promise.all([conversationOf(page, pullRequest), ticketServerOf()])
     // Without the ticket the intent comes from the title and the description alone.
-    const ticket = await askForTicket(title, branch, description).catch(() => undefined)
+    const ticket = await askForTicket(server, ticketIds(title, branch, description)).catch(() => undefined)
     const request = intentRequest(model, title, description, ticket)
     const answer = await askStored(chatPath, JSON.stringify(request), chatText)
     const intent = parseIntent(answer.body)
@@ -477,13 +487,19 @@ const askForCore = async (page: PageState, asked: Promise<string | undefined>, f
 const changesRead = (page: PageState, files: { path: string }[]) =>
   files.every((file) => !isParsed(file.path) || page.semanticChanges.has(file.path))
 
+// The intent needs nothing of the files or the commits, so it is asked for before either is read.
+const requestIntent = (pullRequest: string, model: string) => {
+  const page = state.page
+  page.intent ??= askForIntent(page, pullRequest, model)
+  return page.intent
+}
+
 const requestCore = (pullRequest: string, model: string, files: LabelledFile[]) => {
   const page = state.page
-  // The intent needs nothing of the files, so it is asked for while they are still being read.
-  page.intent ??= askForIntent(page, pullRequest, model)
+  const intent = requestIntent(pullRequest, model)
   if (page.coreRequested || !changesRead(page, files)) return
   page.coreRequested = true
-  void askForCore(page, page.intent, files)
+  void askForCore(page, intent, files)
 }
 
 const askJevForGoal = async (page: PageState, pullRequest: string, files: LabelledFile[]) => {
@@ -690,7 +706,7 @@ const arrangePage = (
   if (range !== undefined && !state.page.showAll)
     requestChanges(pullRequest, range, [...files.filter((file) => !isFolded(file)), ...files.filter(isFolded)])
   requestSignedIn()
-  if (range !== undefined && intentAsked) requestCore(pullRequest, model, files)
+  if (intentAsked) requestCore(pullRequest, model, files)
   if (range !== undefined && state.page.signedIn === true) requestGoal(pullRequest, files)
   if (range !== undefined && state.page.signedIn === true) requestGenerated(pullRequest, range, files, choices)
   if (plain) removeLayout()
@@ -749,7 +765,8 @@ const arrangePage = (
   else applyLineFolds(barred, partsOf, state.page.expandedHunks, expandHunk)
   if (plain) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
-  const filesAwaited = range === undefined ? state.navigatedInPage : !changesRead(state.page, files)
+  const commitsAwaited = state.page.commitsRequested && !state.page.commitsRead
+  const filesAwaited = range === undefined ? commitsAwaited : !changesRead(state.page, files)
   const answersAwaited =
     state.page.signedIn === true &&
     range !== undefined &&
@@ -794,11 +811,17 @@ const arrangePage = (
 
 const readCommits = (root: Document): Commits => ({ comparison: readComparison(root), range: readCommitRange(root) })
 
-const requestCommits = (page: PageState) => {
+const readShownCommits = async (pullRequest: string): Promise<Commits> => {
+  const root = state.navigatedInPage ? await readPageCopy(location.href) : document
+  return { comparison: readComparison(root), range: await readCommitRangeOf(root, pullRequest) }
+}
+
+const requestCommits = (page: PageState, pullRequest: string) => {
   if (page.commitsRequested) return
   page.commitsRequested = true
-  void readPageCopy(location.href).then((copy) => {
-    page.commits = readCommits(copy)
+  void readShownCommits(pullRequest).then((commits) => {
+    page.commits = commits
+    page.commitsRead = true
     if (page === state.page) schedule()
   })
 }
@@ -806,9 +829,9 @@ const requestCommits = (page: PageState) => {
 const requestList = (page: PageState, pullRequest: string) => {
   if (page.listRequested) return
   page.listRequested = true
-  void readPageCopy(`${pullRequest}/changes`).then((copy) => {
+  void readPageCopy(`${pullRequest}/changes`).then(async (copy) => {
     const files = readFileList(copy)
-    const range = readCommitRange(copy)
+    const range = await readCommitRangeOf(copy, pullRequest)
     page.list = files === undefined || range === undefined ? undefined : { files, range }
     if (page === state.page) schedule()
   })
@@ -819,11 +842,12 @@ const prepare = async (pullRequest: string) => {
   requestSignedIn()
   if (state.page.signedIn !== true) return
   requestList(state.page, pullRequest)
-  const { list } = state.page
-  if (list === undefined) return
   const readPathname = location.pathname
   const [choices, settings, model] = await Promise.all([loadChoices(pullRequest), loadSettings(), loadGatewayModel()])
   if (location.pathname !== readPathname) return
+  if (model !== '') void requestIntent(pullRequest, model)
+  const { list } = state.page
+  if (list === undefined) return
   answersFor(`${pullRequest}/changes`, list.range)
   const files = labelled(list.files, [], choices, settings)
   requestChanges(pullRequest, list.range, files)
@@ -859,7 +883,8 @@ const update = async () => {
     if (prepared !== undefined) await prepare(prepared)
     return
   }
-  if (state.navigatedInPage) requestCommits(state.page)
+  const inDocument = state.navigatedInPage ? undefined : readCommits(document)
+  if (inDocument?.range === undefined) requestCommits(state.page, pullRequest)
   const readPathname = location.pathname
   const [page, choices, settings, hunkLabels, treeByCategory, model] = await Promise.all([
     readPage(document),
@@ -872,7 +897,7 @@ const update = async () => {
   if (location.pathname !== readPathname || (page.kind === 'ready' && !page.list.isConnected)) return
   if (page.kind === 'ready') {
     removeBanner()
-    const { comparison, range } = state.navigatedInPage ? state.page.commits : readCommits(document)
+    const { comparison, range } = inDocument?.range === undefined ? state.page.commits : inDocument
     // Until its own commits are read, an address is taken to show those it showed before: it does, unless something was pushed since.
     arrangePage(page.list, page.files, {
       pullRequest,

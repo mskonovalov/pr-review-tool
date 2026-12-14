@@ -68,6 +68,15 @@ export const parseCommitRange = (value: unknown): CommitRange | undefined => {
   return contents.map(parseDiffContent)[0]
 }
 
+// GitHub's own request for the diff of one file of the whole pull request; its path is encoded twice, as GitHub does.
+export const diffEntryPath = (pullRequest: string, path: string, head: string) => {
+  const query = new URLSearchParams({ paths: encodeURIComponent(path), w: '0', range: head })
+  return `${pullRequest}/page_data/diff_entries?${query.toString()}`
+}
+
+export const parseDiffEntryRange = (value: unknown): CommitRange | undefined =>
+  (Array.isArray(value) ? value : []).map(parseDiffContent)[0]
+
 const parsedExtensions = '.ts .mts .cts .tsx .js .jsx .mjs .cjs .es6 .py .pyi .go .sh .hcl .tf .tfvars'.split(' ')
 
 export const isParsed = (path: string) => {

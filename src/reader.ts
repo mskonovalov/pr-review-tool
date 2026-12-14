@@ -9,7 +9,7 @@ import {
 } from './hunks.ts'
 import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
-import { parseCommitRange, type CommitRange } from './semantic.ts'
+import { diffEntryPath, parseCommitRange, parseDiffEntryRange, type CommitRange } from './semantic.ts'
 import { parseHeadBranch } from './ticket.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
@@ -204,6 +204,18 @@ export const parseFileList = (value: unknown): ListedFile[] | undefined => {
 export const readFileList = (root: Document): ListedFile[] | undefined => {
   const data = root.querySelector(selectors.embeddedData)?.textContent
   return data === undefined ? undefined : parseFileList(readJson(data))
+}
+
+// GitHub leaves the diffs, and the commits with them, out of the page data when it expects the browser to hold them already.
+export const readCommitRangeOf = async (root: Document, pullRequest: string): Promise<CommitRange | undefined> => {
+  const inData = readCommitRange(root)
+  const head = readComparison(root)?.head
+  const first = readFileList(root)?.[0]
+  if (inData !== undefined || head === undefined || first === undefined) return inData
+  const response = await fetch(diffEntryPath(pullRequest, first.path, head), {
+    headers: { 'x-requested-with': 'XMLHttpRequest' },
+  })
+  return response.ok ? parseDiffEntryRange(readJson(await response.text())) : undefined
 }
 
 export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number) => ({
