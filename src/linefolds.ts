@@ -21,6 +21,7 @@ export type DescribedRun = {
   before: LineRange | undefined
   after: LineRange | undefined
   description: string
+  detail?: string
   reason: string
 }
 

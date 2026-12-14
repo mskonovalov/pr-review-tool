@@ -53,6 +53,7 @@ import {
   groups,
   labelsFor,
   movedCodeLabel,
+  renameLabel,
   type Choice,
   type ChosenColors,
   type Description,
@@ -95,6 +96,7 @@ import {
   type ChangedFile,
   type ListedFile,
 } from './reader.ts'
+import { renameDetail } from './rename.ts'
 import { observedAttributes } from './selectors.ts'
 import {
   describeChanges,
@@ -588,12 +590,16 @@ const askJevForRun = async (
   path: string,
   range: HunkRange,
   body: string,
+  diff: string,
   catalogue: Description[],
 ) => {
   const answer = await askJevInTurn(body)
   const described = parseRunAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
-  if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
+  if (run === undefined) return
+  const detail = run.description === renameLabel ? renameDetail(diff) : undefined
+  const named = detail === undefined ? run : { ...run, detail }
+  page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), named])
 }
 
 const runJevTasks = (page: PageState) => {
@@ -695,7 +701,7 @@ const askAboutRun = (
 ) => {
   const body = JSON.stringify(runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue))
   page.jevTasks.push(() =>
-    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, catalogue),
+    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, diff, catalogue),
   )
 }
 
