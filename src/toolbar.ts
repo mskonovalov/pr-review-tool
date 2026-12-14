@@ -9,6 +9,7 @@ export type ToolbarState = {
   note: string
   summary: string
   decision: string
+  problem: string
   showAll: boolean
   counts: GroupCount[]
   order: number
@@ -22,6 +23,7 @@ type ToolbarParts = {
   note: HTMLElement
   summary: HTMLElement
   decision: HTMLElement
+  problem: HTMLElement
   showAll: HTMLInputElement
   counts: HTMLElement
   busy: HTMLElement
@@ -59,8 +61,10 @@ const createToolbar = (handlers: ToolbarHandlers) => {
   const busy = document.createElement('span')
   busy.className = 'prr-busy'
   busy.textContent = 'Limelight is reading the pull request…'
-  toolbar.append(focusLabel, note, counts, showAllLabel, busy, summary, decision)
-  const parts = { root: toolbar, select, note, summary, decision, showAll, counts, busy }
+  const problem = document.createElement('span')
+  problem.className = 'prr-summary prr-flag'
+  toolbar.append(focusLabel, note, counts, showAllLabel, busy, summary, decision, problem)
+  const parts = { root: toolbar, select, note, summary, decision, problem, showAll, counts, busy }
   toolbars.set(toolbar, parts)
   return parts
 }
@@ -93,6 +97,7 @@ export const renderToolbar = (list: Element, state: ToolbarState, handlers: Tool
   if (parts.note.textContent !== state.note) parts.note.textContent = state.note
   if (parts.summary.textContent !== state.summary) parts.summary.textContent = state.summary
   if (parts.decision.textContent !== state.decision) parts.decision.textContent = state.decision
+  if (parts.problem.textContent !== state.problem) parts.problem.textContent = state.problem
   parts.showAll.checked = state.showAll
   parts.root.classList.toggle('prr-reading', state.progress === 'reading')
   if (parts.busy.hidden !== (state.progress === 'done')) parts.busy.hidden = state.progress === 'done'

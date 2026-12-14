@@ -30,12 +30,22 @@ const diffInWorker = (files: FileChange[]) =>
     port.postMessage(files)
   })
 
-export const readChanges = async (
-  pullRequest: string,
-  range: CommitRange,
-  files: ListedFile[],
-): Promise<Map<string, SemanticChange[]>> => {
+export type ReadChanges = { changes: Map<string, SemanticChange[]>; unread: string[] }
+
+const readVersionsOf = async (pullRequest: string, range: CommitRange, files: ListedFile[]): Promise<ReadChanges> => {
   const versions = (await Promise.all(files.map((file) => readVersions(pullRequest, range, file)))).flat()
   const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diffInWorker(versions))) ?? [])
-  return new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)]))
+  return {
+    changes: new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)])),
+    unread: files
+      .filter((file) => file.status !== 'renamed' && versions.every((version) => version.path !== file.path))
+      .map(({ path }) => path),
+  }
 }
+
+// A read that fails altogether leaves its files unread and named as such, not the page waiting for them.
+export const readChanges = (pullRequest: string, range: CommitRange, files: ListedFile[]): Promise<ReadChanges> =>
+  readVersionsOf(pullRequest, range, files).catch(() => ({
+    changes: new Map(files.map((file) => [file.path, []])),
+    unread: files.map(({ path }) => path),
+  }))

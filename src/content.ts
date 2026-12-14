@@ -1,5 +1,5 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
-import { readChanges, readText } from './changes.ts'
+import { readChanges, readText, type ReadChanges } from './changes.ts'
 import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
 import {
   arrange,
@@ -68,6 +68,7 @@ import {
   type LinePart,
 } from './linefolds.ts'
 import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
+import { problemNote } from './problems.ts'
 import {
   collapseControl,
   readCommitRange,
@@ -157,6 +158,8 @@ type Answers = {
   listRequested: boolean
   list: { files: ListedFile[]; range: CommitRange } | undefined
   changesRequested: Set<string>
+  unreadFiles: Set<string>
+  unanswered: number
   semanticChanges: Map<string, SemanticChange[]>
   moves: Move[]
   changes: Map<string, ChangeItem[]>
@@ -211,6 +214,8 @@ const newAnswers = (): Answers => ({
   listRequested: false,
   list: undefined,
   changesRequested: new Set(),
+  unreadFiles: new Set(),
+  unanswered: 0,
   semanticChanges: new Map(),
   moves: [],
   changes: new Map(),
@@ -371,9 +376,12 @@ const expandHunk = (key: string) => {
   schedule()
 }
 
-const storeChanges = (page: PageState, changes: Map<string, SemanticChange[]>) => {
+const storeChanges = (page: PageState, { changes, unread }: ReadChanges) => {
   changes.forEach((list, path) => {
     page.semanticChanges.set(path, list)
+  })
+  unread.forEach((path) => {
+    page.unreadFiles.add(path)
   })
   page.moves = pairMoves([...page.semanticChanges.values()].flat())
   page.changes = new Map([...page.semanticChanges].map(([path, list]) => [path, describeChanges(list, page.moves)]))
@@ -419,6 +427,13 @@ const askStored = async (path: string, body: string, read: (answer: string) => s
 
 const askJev = (body: string) => askStored(jevPath, body, (answer) => answer)
 
+// A question of the queue that gets no answer fails, so that it is counted and the toolbar can say so.
+const askJevInTurn = async (body: string) => {
+  const answer = await askJev(body)
+  if (answer.status !== 200) throw new Error(`HTTP ${String(answer.status)}`)
+  return answer
+}
+
 const conversationOf = (page: PageState, pullRequest: string) => {
   page.conversation ??= readPageCopy(pullRequest).then((copy) => ({
     description: readDescription(copy),
@@ -449,7 +464,7 @@ const askForTicket = async (server: string | undefined, ids: string[]) => {
 }
 
 const askJevWhetherCore = async (page: PageState, intent: string, file: LabelledFile) => {
-  const answer = await askJev(JSON.stringify(coreRequest(intent, file, page.changes.get(file.path) ?? [])))
+  const answer = await askJevInTurn(JSON.stringify(coreRequest(intent, file, page.changes.get(file.path) ?? [])))
   const score = parseCore(readJson(answer.body))
   if (score !== undefined) page.coreScores.set(file.path, score)
 }
@@ -559,7 +574,7 @@ const askJevForRun = async (
   body: string,
   catalogue: Description[],
 ) => {
-  const answer = await askJev(body)
+  const answer = await askJevInTurn(body)
   const described = parseRunAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
   if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
@@ -572,7 +587,9 @@ const runJevTasks = (page: PageState) => {
     page.jevRunning += 1
     void task()
       // Without an answer the page stays as it is without Jev.
-      .catch(() => undefined)
+      .catch(() => {
+        page.unanswered += 1
+      })
       .then(() => {
         page.jevRunning -= 1
         runJevTasks(page)
@@ -586,7 +603,7 @@ const askJevWhetherGenerated = async (page: PageState, pullRequest: string, rang
   const content = await readText(rawFilePath(pullRequest, commit, file.path))
   if (content === undefined) return
   const body = JSON.stringify(generatedRequest(file.path, content))
-  const answer = await askJev(body)
+  const answer = await askJevInTurn(body)
   if (parseGenerated(readJson(answer.body))) page.generatedFiles.add(file.path)
 }
 
@@ -814,6 +831,11 @@ const arrangePage = (
       note: state.page.goalNote,
       summary: state.page.intentNote,
       decision: intentKnown ? intentDecision(judged, state.page.coreScores, opened) : '',
+      problem: problemNote({
+        commitsUnread: range === undefined && !commitsAwaited,
+        unreadFiles: state.page.unreadFiles.size,
+        unanswered: state.page.unanswered,
+      }),
       showAll: state.page.showAll,
       order: firstOrder - 1,
       counts: groups.map((group) => {
@@ -837,8 +859,12 @@ const arrangePage = (
 const readCommits = (root: Document): Commits => ({ comparison: readComparison(root), range: readCommitRange(root) })
 
 const readShownCommits = async (pullRequest: string): Promise<Commits> => {
-  const root = state.navigatedInPage ? await readPageCopy(location.href) : document
-  return { comparison: readComparison(root), range: await readCommitRangeOf(root, pullRequest) }
+  try {
+    const root = state.navigatedInPage ? await readPageCopy(location.href) : document
+    return { comparison: readComparison(root), range: await readCommitRangeOf(root, pullRequest) }
+  } catch {
+    return { comparison: undefined, range: undefined }
+  }
 }
 
 const requestCommits = (page: PageState, pullRequest: string) => {
