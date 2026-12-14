@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { copiedDiff, copiedRows, isCopiedMove, parseDiffEntries, type DiffLine } from '../src/copied.ts'
-import { changedRuns, withContext } from '../src/linefolds.ts'
+import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, parseDiffEntries, type DiffLine } from '../src/copied.ts'
+import { changedRuns, withContext, type DeletedBody, type DescribedRun } from '../src/linefolds.ts'
 
 const line = (type: DiffLine['type'], text: string, left: number | undefined, right: number): DiffLine => ({
   type,
@@ -115,4 +115,41 @@ test('reads an added file, whose lines have no number on the left', () => {
     changedRuns(rows).map(({ range }) => range),
     [{ oldStart: 0, oldLength: 0, newStart: 1, newLength: 2 }],
   )
+})
+
+const imports: DescribedRun = {
+  before: { start: 2, end: 3 },
+  after: { start: 2, end: 2 },
+  description: 'imports',
+  reason: 'Jev 0.95',
+}
+
+const comments: DescribedRun = {
+  before: undefined,
+  after: { start: 4, end: 5 },
+  description: 'comments only',
+  reason: 'Jev 0.91',
+}
+
+test('counts the lines Files changed hides in a file, and sums the file up only when that is every change', () => {
+  const rows = copiedRows(edited)
+  assert.deepEqual(hiddenInCopy(rows, [imports], true), { lines: { additions: 1, deletions: 2 }, summary: undefined })
+  assert.deepEqual(hiddenInCopy(rows, [imports, comments], true), {
+    lines: { additions: 3, deletions: 2 },
+    summary: 'imports 1 · comments only 1',
+  })
+  assert.deepEqual(hiddenInCopy(rows, [], true), { lines: { additions: 0, deletions: 0 }, summary: undefined })
+})
+
+test('hides a hunk that only moves lines when moved code is skimmed, unless it holds a deleted body', () => {
+  const moved = copiedRows([
+    line('HUNK', '@@ -1,2 +1,2 @@', 0, 0),
+    line('DELETION', '-const a = 1', 1, 0),
+    line('CONTEXT', ' const b = 2', 2, 1),
+    line('ADDITION', '+const a = 1', 2, 2),
+  ])
+  assert.deepEqual(hiddenInCopy(moved, [], true), { lines: { additions: 1, deletions: 1 }, summary: 'moved code 2' })
+  assert.deepEqual(hiddenInCopy(moved, [], false), { lines: { additions: 0, deletions: 0 }, summary: undefined })
+  const body: DeletedBody = { side: 'before', start: 1, end: 1, deleted: 'a' }
+  assert.deepEqual(hiddenInCopy(moved, [body], true), { lines: { additions: 0, deletions: 1 }, summary: undefined })
 })

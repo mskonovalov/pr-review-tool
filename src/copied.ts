@@ -1,6 +1,17 @@
 import { isRecord } from './choices.ts'
-import { formatHunkRows, isMoveWithinHunk, type HunkRow } from './hunks.ts'
-import { diffRowOf, hunkOf, type DiffRow } from './linefolds.ts'
+import { formatHunkRows, isMoveWithinHunk, parseHunkHeader, type HunkRow } from './hunks.ts'
+import { movedCodeLabel } from './labels.ts'
+import {
+  changedRuns,
+  diffRowOf,
+  foldSummary,
+  hiddenLines,
+  hunkOf,
+  lineFolds,
+  type DiffRow,
+  type LinePart,
+  type Run,
+} from './linefolds.ts'
 
 type LineType = 'HUNK' | 'CONTEXT' | 'ADDITION' | 'DELETION'
 
@@ -85,4 +96,27 @@ export const copiedDiff = (rows: CopiedRow[], first: number, last: number) => ({
 export const isCopiedMove = (rows: CopiedRow[], index: number) => {
   const { start, end } = hunkOf(rows, index)
   return isMoveWithinHunk(rows.slice(start, end).map(({ texts }) => texts))
+}
+
+// A hunk that holds the body of something deleted is not hidden whole: the body already is.
+const movedHunkRows = (rows: CopiedRow[], { first }: Run, parts: LinePart[]) => {
+  const { start, end } = hunkOf(rows, first)
+  const range = parseHunkHeader(rows[start - 1]?.header ?? '')
+  const holdsBody =
+    range !== undefined &&
+    parts.some(
+      (part) => 'deleted' in part && part.start >= range.oldStart && part.end < range.oldStart + range.oldLength,
+    )
+  return isCopiedMove(rows, first) && !holdsBody ? rows.slice(start, end) : []
+}
+
+// What Files changed hides in a file, and how it sums the file up when that is every change in it.
+export const hiddenInCopy = (rows: CopiedRow[], parts: LinePart[], movesSkimmed: boolean) => {
+  const folds = lineFolds(rows, parts)
+  const moved = new Set(movesSkimmed ? changedRuns(rows).flatMap((run) => movedHunkRows(rows, run, parts)) : [])
+  const inMovedHunk = (row: CopiedRow | undefined) => row !== undefined && moved.has(row)
+  return {
+    lines: hiddenLines(rows, folds, inMovedHunk),
+    summary: foldSummary(rows, folds, (run) => (inMovedHunk(rows[run.first]) ? movedCodeLabel : undefined)),
+  }
 }

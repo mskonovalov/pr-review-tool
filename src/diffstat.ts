@@ -28,18 +28,15 @@ export const renderDiffstat = (left: LineCounts) => {
   }
   const added = `+${count(left.additions)}`
   const deleted = `-${count(left.deletions)}`
-  const all = `(+${count(found.counts.additions)} -${count(found.counts.deletions)})`
+  const allAdded = `+${count(found.counts.additions)}`
+  const allDeleted = `-${count(found.counts.deletions)}`
   const existing = found.counter.querySelector(`:scope > .${statClass}`)
-  if (existing?.textContent === `${added} ${deleted} ${all}`) return
+  if (existing?.textContent === `${added} ${deleted} (${allAdded} ${allDeleted})`) return
   removeDiffstat()
   const stat = part(statClass, '')
   stat.title = "Lines left to read once what Limelight skims is taken out; GitHub's count is in brackets."
-  stat.append(
-    part('prr-diffstat-added', added),
-    ' ',
-    part('prr-diffstat-deleted', deleted),
-    ' ',
-    part('prr-diffstat-all', all),
-  )
+  const all = part('prr-diffstat-all', '')
+  all.append('(', part('prr-diffstat-added', allAdded), ' ', part('prr-diffstat-deleted', allDeleted), ')')
+  stat.append(part('prr-diffstat-added', added), ' ', part('prr-diffstat-deleted', deleted), ' ', all)
   found.counter.prepend(stat)
 }

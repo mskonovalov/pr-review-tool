@@ -1,7 +1,7 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
 import { readChanges, readText, type ReadChanges } from './changes.ts'
 import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
-import { copiedDiff, copiedRows, isCopiedMove, type DiffLine } from './copied.ts'
+import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, type DiffLine } from './copied.ts'
 import {
   arrange,
   defaultFocus,
@@ -168,6 +168,7 @@ type Answers = {
   list: { files: ListedFile[]; range: CommitRange; diffRange: string | undefined } | undefined
   diffs: Map<string, DiffLine[]>
   diffsRequested: Set<string>
+  diffsAwaited: number
   changesRequested: Set<string>
   unreadFiles: Set<string>
   unanswered: number
@@ -226,6 +227,7 @@ const newAnswers = (): Answers => ({
   list: undefined,
   diffs: new Map(),
   diffsRequested: new Set(),
+  diffsAwaited: 0,
   changesRequested: new Set(),
   unreadFiles: new Set(),
   unanswered: 0,
@@ -947,6 +949,40 @@ const requestList = (page: PageState, pullRequest: string) => {
 }
 
 // What needs no diff text is asked as soon as any page of the pull request opens, so that Files changed finds it answered.
+// The count Files changed will show, once nothing that changes it is outstanding. Files that hide every change are noted too.
+const showLinesLeft = (open: LabelledFile[], opened: string[], catalogue: Description[], model: string) => {
+  const page = state.page
+  const movesSkimmed = (catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim') === 'skim'
+  const skimmedBefore = page.skimmedFiles.size
+  const hidden = open.map((file) => {
+    const parts = [
+      ...movedLines(page.moves, file.path),
+      ...deletedBodies(page.semanticChanges.get(file.path) ?? [], page.moves),
+      ...(page.describedRuns.get(file.path) ?? []),
+    ]
+    const { lines, summary } = hiddenInCopy(copiedRows(page.diffs.get(file.path) ?? []), parts, movesSkimmed)
+    if (summary !== undefined && !page.skimmedFiles.has(file.path)) page.skimmedFiles.set(file.path, summary)
+    // A file opened for the intent is shown whole when every change in it would be hidden.
+    return summary !== undefined && opened.includes(file.path) ? { additions: 0, deletions: 0 } : lines
+  })
+  const relabelled = page.skimmedFiles.size > skimmedBefore
+  if (relabelled) schedule()
+  const awaited =
+    relabelled ||
+    !page.goalSettled ||
+    (model !== '' && !page.coreSettled) ||
+    page.jevTasks.length > 0 ||
+    page.jevRunning > 0 ||
+    page.diffsAwaited > 0
+  if (awaited) {
+    removeDiffstat()
+    return
+  }
+  const all = sumLines(open)
+  const out = sumLines(hidden)
+  renderDiffstat({ additions: all.additions - out.additions, deletions: all.deletions - out.deletions })
+}
+
 const diffsReadTogether = 10
 
 // GitHub leaves some diffs, at times all of them, out of the page; its own request for them brings the rest.
@@ -955,10 +991,15 @@ const requestDiffs = (page: PageState, pullRequest: string, range: string, paths
   wanted.forEach((path) => page.diffsRequested.add(path))
   const starts = Array.from({ length: Math.ceil(wanted.length / diffsReadTogether) }, (_, index) => index * diffsReadTogether)
   starts.forEach((start) => {
-    void readDiffEntries(pullRequest, wanted.slice(start, start + diffsReadTogether), range).then((diffs) => {
-      diffs.forEach((lines, path) => page.diffs.set(path, lines))
-      if (page === state.page) schedule()
-    })
+    page.diffsAwaited += 1
+    void readDiffEntries(pullRequest, wanted.slice(start, start + diffsReadTogether), range)
+      .then((diffs) => {
+        diffs.forEach((lines, path) => page.diffs.set(path, lines))
+      })
+      .finally(() => {
+        page.diffsAwaited -= 1
+        if (page === state.page) schedule()
+      })
   })
 }
 
@@ -993,6 +1034,7 @@ const prepare = async (pullRequest: string) => {
       open.map(({ path }) => path),
     )
   describeCopiedRuns(open, settings.catalogue)
+  showLinesLeft(open, opened, settings.catalogue, model)
 }
 
 const noteNavigation = () => {

@@ -119,6 +119,8 @@ GitHub's counter in the pull request's header, such as "+853 -824", counts every
 
 - A file the arrangement folds counts for nothing. Of an open file, the added and deleted lines behind bars are taken out (`hiddenLines` in `src/linefolds.ts`): a row changed on both sides is one line deleted and one added. A bar the reviewer opened by hand still counts as skimmed.
 - A file shown without its bars, because it was opened by hand or for the intent with every change hidden, counts in full. So does a file whose diff is not on the page, or is shown in unified view, where no bars are placed.
+- GitHub's count in the brackets keeps its green and red, in normal weight; the lines left are bold.
+- The other pages of the pull request (Conversation, Commits, Checks) show the same counter, with a valid key only, since without one nothing is read there. The count is worked out from the copied diffs (`hiddenInCopy` in `src/copied.ts`): the same bars, and a hunk that only moves lines hidden whole. It is shown once nothing that changes it is outstanding: the focus, the scores, the copied diffs and every description asked for. A file found there to hide every change is noted as skimmed, as Files changed would note it. Hunk labels loaded from a file on the options page are not counted there.
 - GitHub's two numbers are not edited. They are hidden by the stylesheet while the extension's element stands before them, and the squares after them stay as they are. When nothing is skimmed, with "Show all", and before the page is drawn, GitHub's counter is left alone.
 
 ## File panel by category

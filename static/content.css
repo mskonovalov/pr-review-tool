@@ -285,6 +285,10 @@
   color: var(--fgColor-muted, #59636e);
 }
 
+.prr-diffstat-all > span {
+  font-weight: 400;
+}
+
 :has(> .prr-diffstat) > span[aria-hidden='true'] {
   display: none;
 }
