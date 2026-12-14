@@ -1,4 +1,4 @@
-import { isRecord, readJson } from './choices.ts'
+import { changesRouteOf, isRecord, readJson } from './choices.ts'
 import {
   formatHunkRows,
   parseComparison,
@@ -9,7 +9,13 @@ import {
 } from './hunks.ts'
 import type { DiffRow } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
-import { diffEntryPath, parseCommitRange, parseDiffEntryRange, type CommitRange } from './semantic.ts'
+import {
+  diffEntryPath,
+  parseCommitRange,
+  parseDiffEntryRange,
+  parseDiffRange,
+  type CommitRange,
+} from './semantic.ts'
 import { parseHeadBranch } from './ticket.ts'
 
 export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
@@ -195,8 +201,8 @@ const parseListedFile = (value: unknown): ListedFile[] => {
 
 // A list with a file that cannot be read, or one the page will not show whole, is no list: the page would not be arranged either.
 export const parseFileList = (value: unknown): ListedFile[] | undefined => {
-  const route = isRecord(value) && isRecord(value.payload) ? value.payload.pullRequestsChangesRoute : undefined
-  if (!isRecord(route) || !Array.isArray(route.diffSummaries) || route.virtualizeDiffEntries === true) return undefined
+  const route = changesRouteOf(value)
+  if (route === undefined || !Array.isArray(route.diffSummaries) || route.virtualizeDiffEntries === true) return undefined
   const files = route.diffSummaries.flatMap(parseListedFile)
   return files.length === route.diffSummaries.length ? files : undefined
 }
@@ -209,10 +215,11 @@ export const readFileList = (root: Document): ListedFile[] | undefined => {
 // GitHub leaves the diffs, and the commits with them, out of the page data when it expects the browser to hold them already.
 export const readCommitRangeOf = async (root: Document, pullRequest: string): Promise<CommitRange | undefined> => {
   const inData = readCommitRange(root)
-  const head = readComparison(root)?.head
+  const data = root.querySelector(selectors.embeddedData)?.textContent
+  const range = data === undefined ? undefined : parseDiffRange(readJson(data))
   const first = readFileList(root)?.[0]
-  if (inData !== undefined || head === undefined || first === undefined) return inData
-  const response = await fetch(diffEntryPath(pullRequest, first.path, head), {
+  if (inData !== undefined || range === undefined || first === undefined) return inData
+  const response = await fetch(diffEntryPath(pullRequest, first.path, range), {
     headers: { 'x-requested-with': 'XMLHttpRequest' },
   })
   return response.ok ? parseDiffEntryRange(readJson(await response.text())) : undefined

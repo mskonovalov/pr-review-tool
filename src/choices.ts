@@ -27,6 +27,15 @@ export const pullRequestOf = (pathname: string) => pullRequestPagePath.exec(path
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+// The whole pull request and a view of some of its commits come as two routes of the same shape.
+export const changesRouteOf = (value: unknown) => {
+  const payload = isRecord(value) ? value.payload : undefined
+  const route = isRecord(payload)
+    ? (payload.pullRequestsChangesRoute ?? payload.pullRequestsChangesWithRangeRoute)
+    : undefined
+  return isRecord(route) ? route : undefined
+}
+
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 

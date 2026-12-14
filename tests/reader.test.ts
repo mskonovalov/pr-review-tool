@@ -54,3 +54,8 @@ test('reads no file list when a file is of an unknown kind, the list is virtuali
   assert.equal(parseFileList(pageData({ diffSummaries: [known], virtualizeDiffEntries: true })), undefined)
   assert.equal(parseFileList({ payload: {} }), undefined)
 })
+
+test('reads the files of a view of some commits, which comes as a route of its own', () => {
+  const data = { payload: { pullRequestsChangesWithRangeRoute: { diffSummaries: [summary('src/a.ts', 'MODIFIED', 3, 1)] } } }
+  assert.deepEqual(parseFileList(data), [{ path: 'src/a.ts', status: 'modified', additions: 3, deletions: 1 }])
+})

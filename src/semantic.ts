@@ -1,4 +1,4 @@
-import { isRecord } from './choices.ts'
+import { changesRouteOf, isRecord } from './choices.ts'
 import type { Move } from './moves.ts'
 
 export const changeTypes = ['added', 'modified', 'deleted', 'moved', 'renamed', 'reordered'] as const
@@ -63,14 +63,25 @@ const parseDiffContent = (value: unknown): CommitRange | undefined => {
 }
 
 export const parseCommitRange = (value: unknown): CommitRange | undefined => {
-  const route = isRecord(value) && isRecord(value.payload) ? value.payload.pullRequestsChangesRoute : undefined
-  const contents = isRecord(route) && Array.isArray(route.diffContents) ? route.diffContents : []
+  const route = changesRouteOf(value)
+  const contents = route !== undefined && Array.isArray(route.diffContents) ? route.diffContents : []
   return contents.map(parseDiffContent)[0]
 }
 
-// GitHub's own request for the diff of one file of the whole pull request; its path is encoded twice, as GitHub does.
-export const diffEntryPath = (pullRequest: string, path: string, head: string) => {
-  const query = new URLSearchParams({ paths: encodeURIComponent(path), w: '0', range: head })
+// How GitHub's request for a diff names the commits shown: the head alone from the pull request's base, both ends otherwise.
+export const parseDiffRange = (value: unknown): string | undefined => {
+  const comparison = changesRouteOf(value)?.comparison
+  const fullDiff = isRecord(comparison) ? comparison.fullDiff : undefined
+  const shown = isRecord(comparison) && isRecord(comparison.selectedRange) ? comparison.selectedRange : fullDiff
+  if (!isRecord(fullDiff) || !isRecord(shown)) return undefined
+  const { baseOid, headOid } = shown
+  if (typeof baseOid !== 'string' || typeof headOid !== 'string') return undefined
+  return baseOid === fullDiff.baseOid ? headOid : `${baseOid}..${headOid}`
+}
+
+// GitHub's own request for the diff of one file; its path is encoded twice, as GitHub does.
+export const diffEntryPath = (pullRequest: string, path: string, range: string) => {
+  const query = new URLSearchParams({ paths: encodeURIComponent(path), w: '0', range })
   return `${pullRequest}/page_data/diff_entries?${query.toString()}`
 }
 

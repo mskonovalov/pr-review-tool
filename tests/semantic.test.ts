@@ -6,6 +6,7 @@ import {
   isParsed,
   parseCommitRange,
   parseDiffEntryRange,
+  parseDiffRange,
   parseSemanticChanges,
   rawFilePath,
 } from '../src/semantic.ts'
@@ -123,6 +124,24 @@ test('reads the commits of the diff shown from the embedded page data', () => {
   assert.deepEqual(parseCommitRange(data), { before, after })
   assert.equal(parseCommitRange({ payload: { pullRequestsChangesRoute: { diffContents: [] } } }), undefined)
   assert.equal(parseCommitRange({ payload: {} }), undefined)
+})
+
+test('reads the commits of a view of some commits, which comes as a route of its own', () => {
+  const data = { payload: { pullRequestsChangesWithRangeRoute: { diffContents: [{ oldCommitOid: before, newCommitOid: after }] } } }
+  assert.deepEqual(parseCommitRange(data), { before, after })
+})
+
+test('names the commits shown as GitHub does: the head alone from the base of the pull request, both ends otherwise', () => {
+  const base = 'c732677'.padEnd(40, '0')
+  const middle = '9a8d1a9'.padEnd(40, '0')
+  const route = (selectedRange: object | null) => ({
+    comparison: { fullDiff: { baseOid: base, headOid: after }, selectedRange, viewing: 'FULL' },
+  })
+  assert.equal(parseDiffRange({ payload: { pullRequestsChangesRoute: route(null) } }), after)
+  const ranged = (selectedRange: object) => ({ payload: { pullRequestsChangesWithRangeRoute: route(selectedRange) } })
+  assert.equal(parseDiffRange(ranged({ baseOid: middle, headOid: after })), `${middle}..${after}`)
+  assert.equal(parseDiffRange(ranged({ baseOid: base, headOid: middle })), middle)
+  assert.equal(parseDiffRange({ payload: {} }), undefined)
 })
 
 test('reads the commits from the diff of one file when the page data holds no diffs', () => {
