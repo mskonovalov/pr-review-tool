@@ -265,3 +265,26 @@
   font-size: 12px;
   text-overflow: ellipsis;
 }
+
+.prr-diffstat {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.prr-diffstat-added {
+  color: var(--fgColor-success, #1a7f37);
+  font-weight: 600;
+}
+
+.prr-diffstat-deleted {
+  color: var(--fgColor-danger, #d1242f);
+  font-weight: 600;
+}
+
+.prr-diffstat-all {
+  color: var(--fgColor-muted, #59636e);
+}
+
+:has(> .prr-diffstat) > span[aria-hidden='true'] {
+  display: none;
+}

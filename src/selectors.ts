@@ -34,6 +34,7 @@ export const selectors = {
   twoSidedRow:
     'tr:has(> td[data-diff-cell="line-number"][data-diff-side="left"]):has(> td[data-diff-cell="line-number"][data-diff-side="right"])',
   pullRequestTitle: '[data-component="PageHeader"] h1',
+  pullRequestLineCounts: '[data-component="PageHeader"] .sr-only',
   pullRequestDescription: 'section[data-hpc] .markdown-body',
   embeddedData: 'react-app[app-name="repo"] script[type="application/json"][data-target="react-app.embeddedData"]',
   statusIcon: {

@@ -10,6 +10,7 @@ What the extension relies on, as observed on 30 November 2026 in a signed-in Chr
 
 ## Pull request title
 
+- The pull request's line counter is inside `[data-component="PageHeader"]`, in an element with a generated class name. Its children are two `span[aria-hidden="true"]` ("+264" and "-143"), a `.sr-only` `span` reading "Lines changed: 264 additions & 143 deletions", and a `div` of five squares (seen on #23877 on 15 December 2026). The extension finds the counter by that hidden text. The Conversation page has the same counter.
 - The page's only `h1` sits inside `[data-component="PageHeader"]`. It holds the title in a `span` and, in a `.sr-only` `span`, " - #<number>" (seen on a private pull request on 1 December 2026).
 
 ## Pull request description

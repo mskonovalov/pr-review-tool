@@ -113,6 +113,14 @@ The semantic diff matches parts within one file, so a part moved to another file
 - Without a key this happens only to a file whose runs are all moved code. With a key it happens once Jev has answered for the file's last run, so the file folds some seconds after the page loads, or at once when the answers are stored.
 - A file the reviewer opened by hand is never left with every change hidden. Opening a file folded this way shows every change in it: its bars are removed and do not come back on that page. The same happens to a file that was folded for another reason, such as a `skim` group, and opened by hand, once its last run is hidden; it is not folded again.
 
+## Lines left to read
+
+GitHub's counter in the pull request's header, such as "+853 -824", counts every changed line. The extension puts before it the lines left once what it skims is taken out, and GitHub's own count in brackets: "+96 -23 (+264 -143)" (`src/diffstat.ts`).
+
+- A file the arrangement folds counts for nothing. Of an open file, the added and deleted lines behind bars are taken out (`hiddenLines` in `src/linefolds.ts`): a row changed on both sides is one line deleted and one added. A bar the reviewer opened by hand still counts as skimmed.
+- A file shown without its bars, because it was opened by hand or for the intent with every change hidden, counts in full. So does a file whose diff is not on the page, or is shown in unified view, where no bars are placed.
+- GitHub's two numbers are not edited. They are hidden by the stylesheet while the extension's element stands before them, and the squares after them stay as they are. When nothing is skimmed, with "Show all", and before the page is drawn, GitHub's counter is left alone.
+
 ## File panel by category
 
 An icon button at the end of GitHub's file filter row, above the tree, switches the panel between the tree and a list of files by group. The choice is stored once for the browser and applies to every pull request.

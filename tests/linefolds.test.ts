@@ -3,8 +3,10 @@ import { test } from 'node:test'
 import {
   changedRuns,
   foldSummary,
+  hiddenLines,
   isRunFolded,
   lineFolds,
+  sumLines,
   withContext,
   type DescribedRun,
   type DiffRow,
@@ -118,4 +120,32 @@ test('a file whose every run is hidden gets a summary of what hid them, and any 
     'imports 1 · comments only 1 · moved code 1',
   )
   assert.equal(foldSummary([hunkHeader, context(1, 1)], [], noHunkReason), undefined)
+})
+
+test('counts the added and deleted lines behind bars and in skimmed hunks, a row changed on both sides as one of each', () => {
+  const moved: MovedLines[] = [{ side: 'after', start: 2, end: 3, other: 'src/a.ts' }]
+  const rows = [
+    hunkHeader,
+    context(1, 1),
+    changed(undefined, 2),
+    changed(undefined, 3),
+    changed(2, 4),
+    changed(3, undefined),
+    hunkHeader,
+    changed(10, 11),
+    context(11, 12),
+  ]
+  const folds = lineFolds(rows, moved)
+  assert.deepEqual(hiddenLines(rows, folds, () => false), { additions: 2, deletions: 0 })
+  assert.deepEqual(hiddenLines(rows, folds, (row) => rows.indexOf(row) > 6), { additions: 3, deletions: 1 })
+  assert.deepEqual(hiddenLines(rows, [], () => false), { additions: 0, deletions: 0 })
+})
+
+test('adds line counts up', () => {
+  const counts = [
+    { additions: 3, deletions: 1 },
+    { additions: 10, deletions: 0 },
+  ]
+  assert.deepEqual(sumLines(counts), { additions: 13, deletions: 1 })
+  assert.deepEqual(sumLines([]), { additions: 0, deletions: 0 })
 })

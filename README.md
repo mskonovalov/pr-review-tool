@@ -31,6 +31,7 @@ GitHub keeps ownership of comments, suggestions and viewed marks. A "Show all" s
 - **Groups and folds files.** Each changed file gets a group (infra, production, tests, docs, tooling, generated) and a priority of `review` or `skim`. The `skim` files are folded. Every label can be changed per file from its header, and the path rules and the catalogue of descriptions from the options page.
 - **Orders by focus.** A toolbar holds the pull request's focus (`feature/fix`, `refactor`, `docs`, `tests`), which decides the order of the groups.
 - **Lists what changed.** Under each open file: the functions, classes and other named parts that changed, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
+- **Counts what is left to read.** The line counter in the pull request's header shows the added and deleted lines that are not skimmed, with GitHub's own count in brackets: "+96 -23 (+264 -143)".
 - **Hides moved and deleted code.** Code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class, sit behind a bar.
 
 Files that need no close reading are folded, with their labels still in reach:

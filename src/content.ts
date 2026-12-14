@@ -10,6 +10,7 @@ import {
   type Focus,
   type LabelledFile,
 } from './focus.ts'
+import { removeDiffstat, renderDiffstat } from './diffstat.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
 import {
   formatHunkHeader,
@@ -63,8 +64,10 @@ import { applyLineFolds, foldableRows, removeLineFolds } from './linefold.ts'
 import {
   changedRuns,
   foldSummary,
+  hiddenLines,
   isRunFolded,
   lineFolds,
+  sumLines,
   withContext,
   type DescribedRun,
   type LinePart,
@@ -331,6 +334,7 @@ const clearEffects = () => {
   removeHunkFolds()
   removeLineFolds()
   removeTreeView()
+  removeDiffstat()
   removeToolbar()
   removeSignInPrompt()
   colorStyle.remove()
@@ -847,6 +851,19 @@ const arrangePage = (
   else applyLineFolds(barred, partsOf, state.page.expandedHunks, expandHunk)
   if (plain) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
+  const hiddenIn = (file: PageFile) => {
+    const rows = foldableRows(file.block)
+    const skimmed = new Set(
+      readHunks(file.block).flatMap((hunk) => (skimLabel(file.path, hunk.range) === undefined ? [] : hunk.lineRows)),
+    )
+    return hiddenLines(rows, lineFolds(rows, partsOf(file)), ({ row }) => skimmed.has(row))
+  }
+  if (plain) removeDiffstat()
+  else {
+    const shown = sumLines(files.filter((file) => !folds.has(file.block.id)))
+    const hidden = sumLines(barred.map(hiddenIn))
+    renderDiffstat({ additions: shown.additions - hidden.additions, deletions: shown.deletions - hidden.deletions })
+  }
   const commitsAwaited = state.page.commitsRequested && !state.page.commitsRead
   const filesAwaited = range === undefined ? commitsAwaited : !changesRead(state.page, files)
   const answersAwaited =

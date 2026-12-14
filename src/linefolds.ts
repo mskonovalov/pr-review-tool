@@ -121,6 +121,30 @@ export const withContext = (rows: DiffRow[], { first, last }: Run) => {
   return { first: Math.max(start, first - contextRows), last: Math.min(end - 1, last + contextRows) }
 }
 
+export type LineCounts = { additions: number; deletions: number }
+
+export const sumLines = (counts: LineCounts[]): LineCounts => ({
+  additions: counts.reduce((sum, { additions }) => sum + additions, 0),
+  deletions: counts.reduce((sum, { deletions }) => sum + deletions, 0),
+})
+
+// A row changed on both sides is a line deleted and a line added.
+export const hiddenLines = <R extends DiffRow>(
+  rows: R[],
+  folds: LineFold[],
+  inSkimmedHunk: (row: R) => boolean,
+): LineCounts => {
+  const hidden = rows.filter(
+    (row, index) =>
+      row.changed &&
+      (inSkimmedHunk(row) || folds.some((fold) => fold.first <= index && index < fold.first + fold.rows)),
+  )
+  return {
+    additions: hidden.filter(({ right }) => right !== undefined).length,
+    deletions: hidden.filter(({ left }) => left !== undefined).length,
+  }
+}
+
 export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
   Array.from({ length: last - first + 1 }, (_, offset) => first + offset).every((index) =>
     folds.some((fold) => fold.first <= index && index < fold.first + fold.rows),

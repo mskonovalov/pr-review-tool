@@ -8,7 +8,7 @@ import {
   type HunkRange,
   type HunkRow,
 } from './hunks.ts'
-import { diffRowOf, type DiffRow } from './linefolds.ts'
+import { diffRowOf, type DiffRow, type LineCounts } from './linefolds.ts'
 import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
 import {
   diffEntryPath,
@@ -37,8 +37,6 @@ export type PageRead =
   | { kind: 'ready'; list: Element; files: ChangedFile[] }
   | { kind: 'virtualized' }
   | { kind: 'incomplete' }
-
-type LineCounts = { additions: number; deletions: number }
 
 const toCount = (digits: string) => Number(digits.replaceAll(',', ''))
 
@@ -151,6 +149,13 @@ export const readDiffRows = (block: Element): PageDiffRow[] => {
   const readable = table.querySelector(selectors.splitRow) !== null || table.querySelector(selectors.twoSidedRow) === null
   return readable ? [...table.rows].map(readDiffRow) : []
 }
+
+// The counter is the element around the hidden text that spells the counts out.
+export const readPullRequestCounter = (root: Document) =>
+  [...root.querySelectorAll(selectors.pullRequestLineCounts)].flatMap((spelled) => {
+    const counts = parseLineCounts(spelled.textContent)
+    return counts === undefined || spelled.parentElement === null ? [] : [{ counter: spelled.parentElement, counts }]
+  })[0]
 
 export const readTitle = (root: Document) => root.querySelector(selectors.pullRequestTitle)?.textContent ?? ''
 
