@@ -21,7 +21,15 @@ import {
   type HunkLabels,
   type HunkRange,
 } from './hunks.ts'
-import { chatPath, chatText, intentRequest, parseIntent } from './intent.ts'
+import {
+  chatPath,
+  chatText,
+  intentRequest,
+  keptIntentRequest,
+  parseIntent,
+  parseKeptIntent,
+  type KeptIntent,
+} from './intent.ts'
 import {
   coreRequest,
   generatedRequest,
@@ -446,17 +454,34 @@ const askJevWhetherCore = async (page: PageState, intent: string, file: Labelled
   if (score !== undefined) page.coreScores.set(file.path, score)
 }
 
+const intentWithTicket = ({ intent, ticket }: KeptIntent) => `${intent} (with ticket ${ticket})`
+
 const askForIntent = async (page: PageState, pullRequest: string, model: string) => {
   try {
     const title = readTitle(document)
-    const [{ description, branch }, server] = await Promise.all([conversationOf(page, pullRequest), ticketServerOf()])
+    const server = ticketServerOf()
+    const { description, branch } = await conversationOf(page, pullRequest)
+    const ids = ticketIds(title, branch, description)
+    const key = await jevAnswerKey(keptIntentRequest(model, title, description, ids))
+    const kept = ids.length === 0 ? undefined : parseKeptIntent(await loadJevAnswer(key))
+    if (kept !== undefined) {
+      page.intentNote = intentWithTicket(kept)
+      return kept.intent
+    }
     // Without the ticket the intent comes from the title and the description alone.
-    const ticket = await askForTicket(server, ticketIds(title, branch, description)).catch(() => undefined)
+    const ticket = await askForTicket(await server, ids).catch(() => undefined)
     const request = intentRequest(model, title, description, ticket)
     const answer = await askStored(chatPath, JSON.stringify(request), chatText)
     const intent = parseIntent(answer.body)
     if (intent === undefined) throw new Error(`HTTP ${String(answer.status)}`)
-    page.intentNote = ticket === undefined ? intent : `${intent} (with ticket ${ticket.id})`
+    if (ticket === undefined) {
+      page.intentNote = intent
+      return intent
+    }
+    // A ticket that could not be read may be readable on the next visit, so only an intent made with it is kept under its id.
+    const made = { intent, ticket: ticket.id }
+    await saveJevAnswer(key, JSON.stringify(made)).catch(() => undefined)
+    page.intentNote = intentWithTicket(made)
     return intent
   } catch (error) {
     page.intentNote = `Intent not found: ${error instanceof Error ? error.message : String(error)}`

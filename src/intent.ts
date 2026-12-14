@@ -37,6 +37,19 @@ const chunkText = (line: string) => {
 
 export const chatText = (stream: string) => stream.split('\n').flatMap(chunkText).join('')
 
+export type KeptIntent = { intent: string; ticket: string }
+
+// What an intent made with a ticket is kept under: the ticket's id stands in for its text, so that it is found again without reading the ticket.
+export const keptIntentRequest = (model: string, title: string, description: string, tickets: string[]) =>
+  JSON.stringify({ request: intentRequest(model, title, description, undefined), tickets })
+
+export const parseKeptIntent = (text: string | undefined): KeptIntent | undefined => {
+  const kept = text === undefined ? undefined : readJson(text)
+  return isRecord(kept) && typeof kept.intent === 'string' && typeof kept.ticket === 'string'
+    ? { intent: kept.intent, ticket: kept.ticket }
+    : undefined
+}
+
 export const parseIntent = (text: string) => {
   const answer = readJson(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
   return isRecord(answer) && typeof answer.intent === 'string' ? answer.intent.trim() : undefined

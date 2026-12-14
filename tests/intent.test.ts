@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatText, intentRequest, parseIntent } from '../src/intent.ts'
+import { chatText, intentRequest, keptIntentRequest, parseIntent, parseKeptIntent } from '../src/intent.ts'
 
 test('the model is given the title and the whole description, and nothing of the files', () => {
   const description = 'It fixes padding of empty strings. '.repeat(200)
@@ -41,4 +41,20 @@ test('reads the intent the model gave, with or without text around the JSON', ()
   assert.equal(parseIntent('{"change": "Updates left-pad."}'), undefined)
   assert.equal(parseIntent('I cannot tell.'), undefined)
   assert.equal(parseIntent(''), undefined)
+})
+
+test('an intent made with a ticket is kept under the ticket ids, the model, the title and the description', () => {
+  const kept = keptIntentRequest('chatter', 'Retry uploads (ABC-12)', 'Uploads fail on slow links.', ['ABC-12'])
+  assert.equal(kept, keptIntentRequest('chatter', 'Retry uploads (ABC-12)', 'Uploads fail on slow links.', ['ABC-12']))
+  assert.notEqual(kept, keptIntentRequest('chatter', 'Retry uploads (ABC-12)', 'Uploads fail on slow links.', ['ABC-13']))
+  assert.notEqual(kept, keptIntentRequest('other', 'Retry uploads (ABC-12)', 'Uploads fail on slow links.', ['ABC-12']))
+  assert.notEqual(kept, keptIntentRequest('chatter', 'Retry uploads (ABC-12)', 'Uploads fail everywhere.', ['ABC-12']))
+})
+
+test('a kept intent is read back with the ticket it was made with, and anything else is not one', () => {
+  const kept = { intent: 'Retry uploads that fail.', ticket: 'ABC-12' }
+  assert.deepEqual(parseKeptIntent(JSON.stringify(kept)), kept)
+  assert.equal(parseKeptIntent(JSON.stringify({ intent: 'Retry uploads that fail.' })), undefined)
+  assert.equal(parseKeptIntent('Retry uploads that fail.'), undefined)
+  assert.equal(parseKeptIntent(undefined), undefined)
 })
