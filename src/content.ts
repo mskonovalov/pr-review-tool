@@ -25,6 +25,7 @@ import {
   chatPath,
   chatText,
   intentRequest,
+  keptIntentAgeMs,
   keptIntentRequest,
   parseIntent,
   parseKeptIntent,
@@ -102,6 +103,7 @@ import {
   loadGatewayModel,
   loadHunkLabels,
   loadJevAnswer,
+  loadRecentJevAnswer,
   loadSettings,
   loadTreeByCategory,
   onStoredChange,
@@ -478,7 +480,7 @@ const askForIntent = async (page: PageState, pullRequest: string, model: string)
     const { description, branch } = await conversationOf(page, pullRequest)
     const ids = ticketIds(title, branch, description)
     const key = await jevAnswerKey(keptIntentRequest(model, title, description, ids))
-    const kept = ids.length === 0 ? undefined : parseKeptIntent(await loadJevAnswer(key))
+    const kept = ids.length === 0 ? undefined : parseKeptIntent(await loadRecentJevAnswer(key, keptIntentAgeMs))
     if (kept !== undefined) {
       page.intentNote = intentWithTicket(kept)
       return kept.intent

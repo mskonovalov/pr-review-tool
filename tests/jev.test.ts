@@ -10,6 +10,7 @@ import {
   runRequest,
   jevAnswerKey,
   oldAnswerKeys,
+  recentAnswer,
   parseCore,
   parseGenerated,
   parseGoal,
@@ -215,6 +216,14 @@ test('an answer is stored under a digest of its request, so the same request fin
   assert.match(key, /^jevAnswer:[0-9a-f]{64}$/)
   assert.equal(await jevAnswerKey('{"state":"File: src/upload.ts"}'), key)
   assert.notEqual(await jevAnswerKey('{"state":"File: src/retry.ts"}'), key)
+})
+
+test('a stored answer is recent until it is older than the age given', () => {
+  const minute = 60 * 1000
+  const now = 100 * minute
+  assert.equal(recentAnswer({ at: now - 9 * minute, body: 'kept' }, now, 10 * minute), 'kept')
+  assert.equal(recentAnswer({ at: now - 11 * minute, body: 'kept' }, now, 10 * minute), undefined)
+  assert.equal(recentAnswer(undefined, now, 10 * minute), undefined)
 })
 
 test('stored answers older than fourteen days, and unreadable ones, are the ones to remove', () => {

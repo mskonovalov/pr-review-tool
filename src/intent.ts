@@ -39,6 +39,9 @@ export const chatText = (stream: string) => stream.split('\n').flatMap(chunkText
 
 export type KeptIntent = { intent: string; ticket: string }
 
+// The ticket may be edited, and under its id that does not show: after this long it is read again.
+export const keptIntentAgeMs = 10 * 60 * 1000
+
 // What an intent made with a ticket is kept under: the ticket's id stands in for its text, so that it is found again without reading the ticket.
 export const keptIntentRequest = (model: string, title: string, description: string, tickets: string[]) =>
   JSON.stringify({ request: intentRequest(model, title, description, undefined), tickets })

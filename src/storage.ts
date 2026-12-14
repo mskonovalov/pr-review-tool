@@ -1,7 +1,7 @@
 import { choicesKeyPrefix, defaultSettings, parsePullRequestChoices, parseSettings, type Choices, type Settings } from './choices.ts'
 import { parseGatewayToken, type GatewayToken } from './gateway.ts'
 import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from './hunks.ts'
-import { jevAnswerKeyPrefix, oldAnswerKeys, parseStoredAnswer } from './jev.ts'
+import { jevAnswerKeyPrefix, oldAnswerKeys, parseStoredAnswer, recentAnswer } from './jev.ts'
 import type { Choice } from './labels.ts'
 
 const settingsKey = 'settings'
@@ -88,6 +88,9 @@ export const clearGatewayToken = () => chrome.storage.session.remove(gatewayToke
 
 export const loadJevAnswer = async (key: string) =>
   parseStoredAnswer((await chrome.storage.local.get(key))[key])?.body
+
+export const loadRecentJevAnswer = async (key: string, maxAgeMs: number) =>
+  recentAnswer(parseStoredAnswer((await chrome.storage.local.get(key))[key]), Date.now(), maxAgeMs)
 
 export const saveJevAnswer = (key: string, body: string) =>
   chrome.storage.local.set({ [key]: { at: Date.now(), body } })

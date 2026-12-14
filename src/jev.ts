@@ -212,6 +212,9 @@ export const parseStoredAnswer = (value: unknown): StoredAnswer | undefined =>
     ? { at: value.at, body: value.body }
     : undefined
 
+export const recentAnswer = (stored: StoredAnswer | undefined, now: number, maxAgeMs: number) =>
+  stored !== undefined && now - stored.at <= maxAgeMs ? stored.body : undefined
+
 export const oldAnswerKeys = (stored: Record<string, unknown>, now: number) =>
   Object.entries(stored)
     .filter(([key]) => key.startsWith(jevAnswerKeyPrefix))
