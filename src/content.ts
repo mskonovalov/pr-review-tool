@@ -590,14 +590,14 @@ const askJevForRun = async (
   path: string,
   range: HunkRange,
   body: string,
-  diff: string,
+  lines: string,
   catalogue: Description[],
 ) => {
   const answer = await askJevInTurn(body)
   const described = parseRunAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
   if (run === undefined) return
-  const detail = run.description === renameLabel ? renameDetail(diff) : undefined
+  const detail = run.description === renameLabel ? renameDetail(lines) : undefined
   const named = detail === undefined ? run : { ...run, detail }
   page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), named])
 }
@@ -697,11 +697,12 @@ const askAboutRun = (
   range: HunkRange,
   header: string,
   diff: string,
+  lines: string,
   catalogue: Description[],
 ) => {
   const body = JSON.stringify(runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue))
   page.jevTasks.push(() =>
-    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, diff, catalogue),
+    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, lines, catalogue),
   )
 }
 
@@ -721,7 +722,9 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
         const { header, diff } = readRowsAsDiff(rows, context.first, context.last)
         const hunk = parseHunkHeader(header)
         if (hunk !== undefined && page.foundHunkLabels.has(hunkKey(file.path, hunk))) return
-        askAboutRun(page, title, file, run.range, header, diff, catalogue)
+        // Jev is given the lines around the run too, and those can hold the changed lines of the next run.
+        const lines = readRowsAsDiff(rows, run.first, run.last).diff
+        askAboutRun(page, title, file, run.range, header, diff, lines, catalogue)
       })
     })
   runJevTasks(page)
@@ -742,7 +745,8 @@ const describeCopiedRuns = (files: LabelledFile[], catalogue: Description[]) => 
       page.runsRequested.add(key)
       const context = withContext(rows, run)
       const { header, diff } = copiedDiff(rows, context.first, context.last)
-      askAboutRun(page, title, file, run.range, header, diff, catalogue)
+      const lines = copiedDiff(rows, run.first, run.last).diff
+      askAboutRun(page, title, file, run.range, header, diff, lines, catalogue)
     })
   })
   runJevTasks(page)
@@ -848,18 +852,21 @@ const arrangePage = (
   }
   if (!state.page.showAll) findSkimmedFiles(unfolded, partsOf, skimLabel)
   // A file opened by hand or for the intent is there to be read, so it is never left with everything behind bars.
-  const barred = unfolded.filter(
-    (file) =>
-      !state.page.skimmedFiles.has(file.path) ||
-      !(state.page.expandedByUser.has(file.block.id) || opened.includes(file.path)),
-  )
+  const shownWhole = (file: PageFile) =>
+    state.page.skimmedFiles.has(file.path) &&
+    (state.page.expandedByUser.has(file.block.id) || opened.includes(file.path))
+  const barred = unfolded.filter((file) => !shownWhole(file))
   if (plain) removeHunkFolds()
   else applyHunkFolds(barred, skimLabel, state.page.expandedHunks, expandHunk)
   if (plain) removeLineFolds()
   else applyLineFolds(barred, partsOf, state.page.expandedHunks, expandHunk)
   if (plain) removeTreeView()
   else applyTreeView(files, treeByCategory, state.page.toggledCategories, treeViewHandlers)
+  const movesSkimmed = (settings.catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim') === 'skim'
   const hiddenIn = (file: PageFile) => {
+    // A file the page shows no rows of, such as one marked as viewed, is counted from its copied diff if there is one.
+    if (file.collapsed || !file.loaded)
+      return hiddenInCopy(copiedRows(state.page.diffs.get(file.path) ?? []), partsOf(file), movesSkimmed).lines
     const rows = foldableRows(file.block)
     const skimmed = new Set(
       readHunks(file.block).flatMap((hunk) => (skimLabel(file.path, hunk.range) === undefined ? [] : hunk.lineRows)),
@@ -868,8 +875,9 @@ const arrangePage = (
   }
   if (plain) removeDiffstat()
   else {
-    const shown = sumLines(files.filter((file) => !folds.has(file.block.id)))
-    const hidden = sumLines(barred.map(hiddenIn))
+    const kept = files.filter((file) => !folds.has(file.block.id))
+    const shown = sumLines(kept)
+    const hidden = sumLines(kept.filter((file) => !shownWhole(file)).map(hiddenIn))
     renderDiffstat({ additions: shown.additions - hidden.additions, deletions: shown.deletions - hidden.deletions })
   }
   const commitsAwaited = state.page.commitsRequested && !state.page.commitsRead
