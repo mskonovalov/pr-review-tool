@@ -81,7 +81,7 @@ Under the header of each unfolded file whose diff GitHub has loaded, the extensi
 
 ## Line bars
 
-In an unfolded file, some diff rows are replaced by a bar that says why they are hidden: a part moved to or from another file, the body of a deleted part, or a run of changed lines that Jev described (see the sections below). Clicking a bar shows the rows again. The extension itself does not tell imports or comments from code; that is left to Jev, so it happens only with a valid key.
+In an unfolded file, some diff rows are replaced by a bar that says why they are hidden: a part moved to or from another file, a block of lines moved within the file, the body of a deleted part, or a run of changed lines that Jev described (see the sections below). Clicking a bar shows the rows again. The extension itself does not tell imports or comments from code; that is left to Jev, so it happens only with a valid key.
 
 - A row is hidden only when every changed line on it, old and new, belongs to what the bar names. Changed blank lines that follow such rows are hidden with them; a blank line is read from the row's text on the page.
 - When every changed line of a hunk is hidden behind such bars, the hunk's unchanged lines are hidden with them, so the hunk shows only its header and the bars. A hunk with any other change keeps its unchanged lines.
@@ -99,6 +99,18 @@ The semantic diff matches parts within one file, so a part moved to another file
 - A part is paired once. Top-level code is never paired.
 - In both files' lists the pair shows as `⇄ name (to file)` and `⇄ name (from file)` in place of the `−` and `+` entries; hovering shows the full path and whether it was edited.
 - The rows of a part moved unchanged are hidden behind a bar: "… moved from path, unchanged …" in the file it went to and "… moved to path …" in the file it left. A row is hidden only when every line on it belongs to a moved part. An edited part keeps its rows.
+
+## Moved blocks of lines
+
+A line diff shows lines moved within a file as removed in one place and added in another, and the semantic diff says only that the part around them was modified. The extension pairs such lines itself, from the rows of the diff, signed in or not.
+
+- A block is a run of consecutive removed lines that comes back, in the same order and with the same indentation, as consecutive added lines elsewhere in the same file.
+- A block needs at least three lines that hold a letter or a digit, with at least 20 letters and digits between them, so closing brackets, blank lines and short lists of names are not paired.
+- Lines indented differently are not paired: they were changed where they are, as when a condition is put around them.
+- Lines are paired once, the longest block first. Of two copies of what was removed, the first is the move and the other stays shown as new code.
+- Both places are hidden behind a bar: "… moved to line N …" where the lines were, and "… moved from line N, unchanged …" where they are now. A row is hidden only when every changed line on it belongs to the block, so in split view a moved line that shares its row with another removed line stays shown.
+- The blocks are "moved code" and are hidden only while that description is `skim`.
+- A hunk that is a move within itself is left to its own bar, which covers the whole hunk (see "Lines left to read").
 
 ## Deleted parts
 
@@ -221,7 +233,7 @@ Jev describes each change on its own, so in a pull request whose point is a depe
 ## Descriptions of changed lines from Jev
 
 - A diff, for Jev, is a run of consecutive changed lines. With a valid key, the extension asks Jev about each run in every file that is not folded, once per page and run, eight requests at a time. A parsed file's runs are asked about once its semantic changes are read.
-- A run that is already hidden without Jev is not asked about: a part moved to another file, a deleted body, and the runs of a hunk that is a move within itself.
+- A run that is already hidden without Jev is not asked about: a part moved to another file, a block of lines moved within the file, a deleted body, and the runs of a hunk that is a move within itself.
 - Jev is given the title, the file with its group, line counts and semantic changes, the hunk's header and the run with up to three unchanged lines of its hunk on each side, read from the page's rows (cut to 20,000 characters). It chooses one description from the catalogue. The two file-status descriptions and "moved code" are not offered: Jev sees one run, so it can only guess that deleted lines went elsewhere. A description added by the reviewer is offered with its label as its definition; the built-in ones have a definition in `src/jev.ts`.
 - A run can hold an import change next to a comment change, which is neither "imports" nor "comments only". The catalogue's "imports and comments" is for that run. A catalogue saved without that entry still gets it offered to Jev while it has both "imports" and "comments only", and it is then `skim` when both of those are.
 - A run is hidden when the description Jev chose is `skim` and the descriptions that are `skim` reach a probability of 0.8 together. The sum is used because Jev can be split between two `skim` descriptions. It hides behind its own bar, of the kind used for moved parts, which reads for example "… wiring · Jev 0.99 …"; a click shows that run only. When every run of a hunk is hidden, the hunk's unchanged lines are hidden with them.

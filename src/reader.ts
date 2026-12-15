@@ -130,7 +130,7 @@ const readHunkRow = (row: Element): HunkRow => ({
 
 export const readHunkRows = (rows: Element[]): HunkRow[] => rows.map(readHunkRow)
 
-export type PageDiffRow = DiffRow & { row: Element }
+export type PageDiffRow = DiffRow & { row: Element; texts: HunkRow }
 
 const lineNumberOf = (row: Element, side: 'left' | 'right') => {
   const digits = row.querySelector(selectors.lineNumberCell[side])?.getAttribute('data-line-number') ?? undefined
@@ -138,8 +138,10 @@ const lineNumberOf = (row: Element, side: 'left' | 'right') => {
 }
 
 const readDiffRow = (row: Element): PageDiffRow => {
-  if (!row.matches(selectors.lineRow)) return { row, left: undefined, right: undefined, changed: false, blank: false }
-  return { row, ...diffRowOf(lineNumberOf(row, 'left'), lineNumberOf(row, 'right'), readHunkRow(row)) }
+  const noLine = { left: undefined, right: undefined, changed: false, blank: false }
+  if (!row.matches(selectors.lineRow)) return { row, texts: { left: undefined, right: undefined }, ...noLine }
+  const texts = readHunkRow(row)
+  return { row, texts, ...diffRowOf(lineNumberOf(row, 'left'), lineNumberOf(row, 'right'), texts) }
 }
 
 export const readDiffRows = (block: Element): PageDiffRow[] => {

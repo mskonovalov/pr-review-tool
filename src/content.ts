@@ -1,4 +1,5 @@
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
+import { movedBlocks, type TextRow } from './blocks.ts'
 import { readChanges, readText, type ReadChanges } from './changes.ts'
 import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
 import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, type DiffLine } from './copied.ts'
@@ -71,6 +72,7 @@ import {
   withContext,
   type DescribedRun,
   type LinePart,
+  type MovedLines,
 } from './linefolds.ts'
 import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
 import { problemNote } from './problems.ts'
@@ -668,6 +670,9 @@ const findSkimmedFiles = (
     })
 }
 
+const blockMoves = (rows: TextRow[], catalogue: Description[]) =>
+  (catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim') === 'skim' ? movedBlocks(rows) : []
+
 const findMovedHunks = (files: PageFile[], catalogue: Description[]) => {
   const page = state.page
   const movedPriority = catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim'
@@ -728,7 +733,7 @@ const describeCopiedRuns = (files: LabelledFile[], catalogue: Description[]) => 
   files.forEach((file) => {
     const rows = copiedRows(page.diffs.get(file.path) ?? [])
     const bodies = deletedBodies(page.semanticChanges.get(file.path) ?? [], page.moves)
-    const folds = lineFolds(rows, [...movedLines(page.moves, file.path), ...bodies])
+    const folds = lineFolds(rows, [...movedLines(page.moves, file.path), ...bodies, ...blockMoves(rows, catalogue)])
     changedRuns(rows).forEach((run) => {
       const key = hunkKey(file.path, run.range)
       // A hunk that only moves lines is left to the page, which hides it whole.
@@ -821,9 +826,20 @@ const arrangePage = (
   const unfolded = files.filter((file) => !isFolded(file))
   if (!state.page.showAll) findMovedHunks(unfolded, settings.catalogue)
   const bodiesOf = (path: string) => deletedBodies(state.page.semanticChanges.get(path) ?? [], state.page.moves)
+  const blocks = new Map<string, MovedLines[]>()
+  const blocksOf = (file: PageFile) => {
+    const known = blocks.get(file.path)
+    if (known !== undefined) return known
+    const shown = !file.collapsed && file.loaded
+    const rows = shown ? foldableRows(file.block) : copiedRows(state.page.diffs.get(file.path) ?? [])
+    const found = blockMoves(rows, settings.catalogue)
+    blocks.set(file.path, found)
+    return found
+  }
   const partsOf = (file: PageFile): LinePart[] => [
     ...movedLines(state.page.moves, file.path),
     ...bodiesOf(file.path),
+    ...blocksOf(file),
     ...(state.page.describedRuns.get(file.path) ?? []),
   ]
   if (!state.page.showAll && state.page.signedIn === true) describeRuns(unfolded, settings.catalogue, partsOf)
@@ -959,12 +975,14 @@ const showLinesLeft = (open: LabelledFile[], opened: string[], catalogue: Descri
   const movesSkimmed = (catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim') === 'skim'
   const skimmedBefore = page.skimmedFiles.size
   const hidden = open.map((file) => {
+    const rows = copiedRows(page.diffs.get(file.path) ?? [])
     const parts = [
       ...movedLines(page.moves, file.path),
       ...deletedBodies(page.semanticChanges.get(file.path) ?? [], page.moves),
+      ...blockMoves(rows, catalogue),
       ...(page.describedRuns.get(file.path) ?? []),
     ]
-    const { lines, summary } = hiddenInCopy(copiedRows(page.diffs.get(file.path) ?? []), parts, movesSkimmed)
+    const { lines, summary } = hiddenInCopy(rows, parts, movesSkimmed)
     if (summary !== undefined && !page.skimmedFiles.has(file.path)) page.skimmedFiles.set(file.path, summary)
     // A file opened for the intent is shown whole when every change in it would be hidden.
     return summary !== undefined && opened.includes(file.path) ? { additions: 0, deletions: 0 } : lines

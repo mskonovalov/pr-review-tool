@@ -32,7 +32,7 @@ GitHub keeps ownership of comments, suggestions and viewed marks. A "Show all" s
 - **Orders by focus.** A toolbar holds the pull request's focus (`feature/fix`, `refactor`, `docs`, `tests`), which decides the order of the groups.
 - **Lists what changed.** Under each open file: the functions, classes and other named parts that changed, for TypeScript, JavaScript, Python, Go, Bash and Terraform.
 - **Counts what is left to read.** The line counter in the pull request's header shows the added and deleted lines that are not skimmed, with GitHub's own count in brackets: "+96 -23 (+264 -143)". When signed in, the pull request's other pages show it too.
-- **Hides moved and deleted code.** Code that was moved unchanged, to another file or within a hunk, and the body of a deleted function or class, sit behind a bar.
+- **Hides moved and deleted code.** Code that was moved unchanged, to another file or within its file, and the body of a deleted function or class, sit behind a bar.
 
 Files that need no close reading are folded, with their labels still in reach:
 
