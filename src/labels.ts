@@ -142,7 +142,6 @@ export const defaultPathRules: PathRules = {
 }
 
 export const movedCodeLabel = 'moved code'
-export const renameLabel = 'rename or signature'
 const deletedFileLabel = 'file deleted'
 const renamedFileLabel = 'file renamed'
 
@@ -153,7 +152,7 @@ export const catalogue: Description[] = [
   { label: 'wiring', priority: 'skim' },
   { label: 'type declarations', priority: 'skim' },
   { label: movedCodeLabel, priority: 'skim' },
-  { label: renameLabel, priority: 'skim' },
+  { label: 'rename or signature', priority: 'skim' },
   { label: 'dead code removal', priority: 'skim' },
   { label: deletedFileLabel, priority: 'skim' },
   { label: renamedFileLabel, priority: 'skim' },

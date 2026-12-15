@@ -21,7 +21,6 @@ export type DescribedRun = {
   before: LineRange | undefined
   after: LineRange | undefined
   description: string
-  detail?: string
   reason: string
 }
 
@@ -152,7 +151,7 @@ export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
   )
 
 const foldName = (part: LinePart) => {
-  if ('description' in part) return part.detail ?? part.description
+  if ('description' in part) return part.description
   return 'deleted' in part ? 'deleted body' : 'moved code'
 }
 

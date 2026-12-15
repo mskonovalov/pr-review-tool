@@ -11,7 +11,7 @@ const lineStyle = document.createElement('style')
 
 const barText = (part: LinePart) => {
   if ('deleted' in part) return `… deleted body of ${part.deleted} …`
-  if ('description' in part) return `… ${part.detail ?? part.description} · ${part.reason} …`
+  if ('description' in part) return `… ${part.description} · ${part.reason} …`
   return part.side === 'after' ? `… moved from ${part.other}, unchanged …` : `… moved to ${part.other} …`
 }
 

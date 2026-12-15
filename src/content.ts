@@ -53,7 +53,6 @@ import {
   groups,
   labelsFor,
   movedCodeLabel,
-  renameLabel,
   type Choice,
   type ChosenColors,
   type Description,
@@ -96,7 +95,6 @@ import {
   type ChangedFile,
   type ListedFile,
 } from './reader.ts'
-import { renameDetail } from './rename.ts'
 import { observedAttributes } from './selectors.ts'
 import {
   describeChanges,
@@ -590,16 +588,12 @@ const askJevForRun = async (
   path: string,
   range: HunkRange,
   body: string,
-  lines: string,
   catalogue: Description[],
 ) => {
   const answer = await askJevInTurn(body)
   const described = parseRunAnswer(readJson(answer.body), catalogue)
   const run = described === undefined ? undefined : describedRun(range, described)
-  if (run === undefined) return
-  const detail = run.description === renameLabel ? renameDetail(lines) : undefined
-  const named = detail === undefined ? run : { ...run, detail }
-  page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), named])
+  if (run !== undefined) page.describedRuns.set(path, [...(page.describedRuns.get(path) ?? []), run])
 }
 
 const runJevTasks = (page: PageState) => {
@@ -697,12 +691,11 @@ const askAboutRun = (
   range: HunkRange,
   header: string,
   diff: string,
-  lines: string,
   catalogue: Description[],
 ) => {
   const body = JSON.stringify(runRequest(title, file, page.changes.get(file.path) ?? [], header, diff, catalogue))
   page.jevTasks.push(() =>
-    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, lines, catalogue),
+    page.generatedFiles.has(file.path) ? Promise.resolve() : askJevForRun(page, file.path, range, body, catalogue),
   )
 }
 
@@ -722,9 +715,7 @@ const describeRuns = (files: PageFile[], catalogue: Description[], partsOf: (fil
         const { header, diff } = readRowsAsDiff(rows, context.first, context.last)
         const hunk = parseHunkHeader(header)
         if (hunk !== undefined && page.foundHunkLabels.has(hunkKey(file.path, hunk))) return
-        // Jev is given the lines around the run too, and those can hold the changed lines of the next run.
-        const lines = readRowsAsDiff(rows, run.first, run.last).diff
-        askAboutRun(page, title, file, run.range, header, diff, lines, catalogue)
+        askAboutRun(page, title, file, run.range, header, diff, catalogue)
       })
     })
   runJevTasks(page)
@@ -745,8 +736,7 @@ const describeCopiedRuns = (files: LabelledFile[], catalogue: Description[]) => 
       page.runsRequested.add(key)
       const context = withContext(rows, run)
       const { header, diff } = copiedDiff(rows, context.first, context.last)
-      const lines = copiedDiff(rows, run.first, run.last).diff
-      askAboutRun(page, title, file, run.range, header, diff, lines, catalogue)
+      askAboutRun(page, title, file, run.range, header, diff, catalogue)
     })
   })
   runJevTasks(page)

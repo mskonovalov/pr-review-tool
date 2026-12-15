@@ -149,19 +149,3 @@ test('adds line counts up', () => {
   assert.deepEqual(sumLines(counts), { additions: 13, deletions: 1 })
   assert.deepEqual(sumLines([]), { additions: 0, deletions: 0 })
 })
-
-test('a file summed up names what its renames rename, and counts the runs that say the same', () => {
-  const renamed = (line: number, detail?: string): DescribedRun => ({
-    before: { start: line, end: line },
-    after: { start: line, end: line },
-    description: 'rename or signature',
-    ...(detail === undefined ? {} : { detail }),
-    reason: 'Jev 0.95',
-  })
-  const rows = [hunkHeader, changed(1, 1), context(2, 2), changed(3, 3), context(4, 4), changed(5, 5)]
-  const parts = [renamed(1, 'rename destroy → close'), renamed(3, 'rename destroy → close'), renamed(5)]
-  assert.equal(
-    foldSummary(rows, lineFolds(rows, parts), () => undefined),
-    'rename destroy → close 2 · rename or signature 1',
-  )
-})
