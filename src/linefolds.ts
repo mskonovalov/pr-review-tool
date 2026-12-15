@@ -152,7 +152,7 @@ export const isRunFolded = ({ first, last }: Run, folds: LineFold[]) =>
   )
 
 const foldName = (part: LinePart) => {
-  if ('description' in part) return part.description
+  if ('description' in part) return part.detail ?? part.description
   return 'deleted' in part ? 'deleted body' : 'moved code'
 }
 

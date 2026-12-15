@@ -228,7 +228,7 @@ Jev describes each change on its own, so in a pull request whose point is a depe
 - The bar of a run described as "rename or signature" says what was renamed or re-signed, when the run's own lines show it (`src/rename.ts`), in place of the description: "… const rename NAME_1 → NAME_2 · Jev 0.93 …", "… function rename funcA → func2 · …", "… signature of send · …".
   - It is a rename when the removed and the added lines are the same but for names, and each old name always gives way to the same new one. The word before "rename" is what declares the new name in the run (`const`, `let`, `var`, `function`, `class`, `interface`, `type`, `enum`); a rename seen only where the name is used has none. Two renames are named and the rest counted.
   - It is a signature change when both sides declare a function, method or arrow function of the same name and the two declarations differ.
-  - Otherwise, as for a call site given another argument, the bar keeps the description. The file's summary counts the run under "rename or signature" either way.
+  - Otherwise, as for a call site given another argument, the bar keeps the description. The summary of a file whose changes are all hidden names them the same way: "all changes skimmed: rename destroy → close 2 · rename or signature 1".
 - A run Jev could not describe, or one below 0.8, stays shown.
 
 ## Stored answers from Jev
