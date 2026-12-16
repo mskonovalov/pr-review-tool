@@ -1,10 +1,11 @@
 import type { Section } from '../../logic/focus.ts'
-import { groupColor, groupName, groups, priorities, type Choice, type Description, type FileLabels } from '../../logic/labels.ts'
+import { groupColor, groupName, groups, priorities, type Choice, type Description } from '../../logic/labels.ts'
+import type { FilePlan } from '../../logic/plan.ts'
 import type { ChangedFile } from '../input/reader.ts'
 import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from '../selectors.ts'
 import type { ChangeItem } from '../../logic/semantic.ts'
 
-export type PageFile = ChangedFile & FileLabels
+export type PageFile = ChangedFile & FilePlan
 
 const headingClass = 'prr-heading'
 const controlsClass = 'prr-labels'
@@ -36,9 +37,9 @@ const fileRules = (file: PageFile, order: number, folded: boolean) => {
   ]
 }
 
-const setFileStyles = (placed: Placed[], isFolded: (file: PageFile) => boolean) => {
+const setFileStyles = (placed: Placed[]) => {
   const css = placed
-    .flatMap((item) => ('file' in item ? fileRules(item.file, item.order, isFolded(item.file)) : []))
+    .flatMap((item) => ('file' in item ? fileRules(item.file, item.order, item.file.folded) : []))
     .join('\n')
   if (!orderStyle.isConnected) document.head.append(orderStyle)
   if (orderStyle.textContent !== css) orderStyle.textContent = css
@@ -143,14 +144,7 @@ const createControls = (file: PageFile, onChoice: OnChoice): Controls => {
   return parts
 }
 
-const setControls = (
-  file: PageFile,
-  folded: boolean,
-  catalogue: Description[],
-  changes: ChangeItem[],
-  reason: string,
-  onChoice: OnChoice,
-) => {
+const setControls = (file: PageFile, catalogue: Description[], onChoice: OnChoice) => {
   const last = file.header.lastElementChild
   const parts = (last === null ? undefined : controls.get(last)) ?? createControls(file, onChoice)
   setOptions(parts.description, [
@@ -160,28 +154,24 @@ const setControls = (
   parts.group.value = file.group
   parts.description.value = file.description?.label ?? ''
   parts.priority.value = file.priority
-  const lines = folded ? `+${String(file.additions)} −${String(file.deletions)}` : ''
+  const lines = file.folded ? `+${String(file.additions)} −${String(file.deletions)}` : ''
   if (parts.lines.textContent !== lines) parts.lines.textContent = lines
-  if (parts.reason.textContent !== reason) parts.reason.textContent = reason
-  setChanges(parts.changes, changes)
+  if (parts.reason.textContent !== file.note) parts.reason.textContent = file.note
+  setChanges(parts.changes, file.changes)
 }
 
 export const applyLayout = (
   list: Element,
   sections: Section<PageFile>[],
   firstOrder: number,
-  isFolded: (file: PageFile) => boolean,
   catalogue: Description[],
-  changesOf: (file: PageFile) => ChangeItem[],
-  reasonOf: (file: PageFile) => string,
   onChoice: OnChoice,
 ) => {
   const placed = place(sections, firstOrder)
-  setFileStyles(placed, isFolded)
+  setFileStyles(placed)
   setHeadings(list, placed)
   placed.forEach((item) => {
-    if ('file' in item)
-      setControls(item.file, isFolded(item.file), catalogue, changesOf(item.file), reasonOf(item.file), onChoice)
+    if ('file' in item) setControls(item.file, catalogue, onChoice)
   })
 }
 

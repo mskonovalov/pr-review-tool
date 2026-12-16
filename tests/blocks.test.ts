@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { movedBlocks } from '../src/logic/blocks.ts'
-import { copiedRows, type DiffLine } from '../src/logic/copied.ts'
+import { copiedRows, type DiffLine } from '../src/github/input/copied.ts'
 import { lineFolds } from '../src/logic/linefolds.ts'
 
 type Read = { left: number; right: number; lines: DiffLine[] }

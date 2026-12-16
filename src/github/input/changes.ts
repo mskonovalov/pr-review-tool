@@ -21,21 +21,19 @@ const readVersions = async (pullRequest: string, range: CommitRange, file: Liste
     : [{ path: file.path, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) }]
 }
 
-const diffInWorker = (files: FileChange[]) =>
-  new Promise<string>((resolve) => {
-    const port = chrome.runtime.connect()
-    port.onMessage.addListener((result: string) => {
-      port.disconnect()
-      resolve(result)
-    })
-    port.postMessage(files)
-  })
+// The semantic diff of some files, as the JSON text the differ gives.
+export type Differ = (files: FileChange[]) => Promise<string>
 
 export type ReadChanges = { changes: Map<string, SemanticChange[]>; unread: string[] }
 
-const readVersionsOf = async (pullRequest: string, range: CommitRange, files: ListedFile[]): Promise<ReadChanges> => {
+const readVersionsOf = async (
+  pullRequest: string,
+  range: CommitRange,
+  files: ListedFile[],
+  diff: Differ,
+): Promise<ReadChanges> => {
   const versions = (await Promise.all(files.map((file) => readVersions(pullRequest, range, file)))).flat()
-  const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diffInWorker(versions))) ?? [])
+  const changes = versions.length === 0 ? [] : (parseSemanticChanges(readJson(await diff(versions))) ?? [])
   return {
     changes: new Map(files.map((file) => [file.path, changes.filter((change) => change.path === file.path)])),
     unread: files
@@ -45,8 +43,13 @@ const readVersionsOf = async (pullRequest: string, range: CommitRange, files: Li
 }
 
 // A read that fails altogether leaves its files unread and named as such, not the page waiting for them.
-export const readChanges = (pullRequest: string, range: CommitRange, files: ListedFile[]): Promise<ReadChanges> =>
-  readVersionsOf(pullRequest, range, files).catch(() => ({
+export const readChanges = (
+  pullRequest: string,
+  range: CommitRange,
+  files: ListedFile[],
+  diff: Differ,
+): Promise<ReadChanges> =>
+  readVersionsOf(pullRequest, range, files, diff).catch(() => ({
     changes: new Map(files.map((file) => [file.path, []])),
     unread: files.map(({ path }) => path),
   }))

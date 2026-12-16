@@ -98,7 +98,12 @@ Open the extension's options page, enter the gateway's URL and choose "Sign in".
 
 ## Layout
 
-- `src/`: the extension. `content.ts` runs on the page, `background.ts` is the worker, `options.ts` is the options page.
+- `src/logic/`: what to show and what to hide. It takes a pull request as plain data (`pullrequest.ts`: title, description, files, each file's diff rows and semantic changes) and returns a plan (`plan.ts`: sections, folded files, hidden lines and hunks, each with its reason). `review.ts` is the entry. It imports nothing from the other folders and touches no page, no network and no browser API.
+- `src/llm/`: the language models. `logic/models.ts` is the interface the logic asks through; `llm/models.ts` answers it through a gateway, and a test answers it with plain functions.
+- `src/github/input/`: reads GitHub: the page, its data, the diffs and the files. `source.ts` gathers what was read into the pull request the logic takes.
+- `src/github/view/`: draws a plan on GitHub's page. `draw.ts` is the entry.
+- `src/extension/`: the Chrome extension around them. `content.ts` runs on the page and passes what the input read to the logic and the plan to the view; `background.ts` is the worker, `options.ts` is the options page with the settings, and the sign-in and the storage are here.
+- `eslint.config.js` keeps each folder to the imports of its layer.
 - `static/`: the manifest, the stylesheet and the options page.
 - `sem-diff/`: the Rust crate that wraps [sem](https://github.com/Ataraxy-Labs/sem), and its build as WebAssembly in `out/`.
 - `scripts/`: the builds and the browser checks.

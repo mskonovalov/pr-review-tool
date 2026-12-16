@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, parseDiffEntries, type DiffLine } from '../src/logic/copied.ts'
-import { changedRuns, withContext, type DeletedBody, type DescribedRun } from '../src/logic/linefolds.ts'
+import { copiedRows, parseDiffEntries, type DiffLine } from '../src/github/input/copied.ts'
+import { isMoveWithinHunk } from '../src/logic/hunks.ts'
+import { changedRuns, withContext, type DescribedRun } from '../src/logic/linefolds.ts'
+import type { Row } from '../src/logic/pullrequest.ts'
+import { hiddenInRows, hunksOf, rowsDiff } from '../src/logic/rows.ts'
 
 const line = (type: DiffLine['type'], text: string, left: number | undefined, right: number): DiffLine => ({
   type,
@@ -69,7 +72,7 @@ test('finds the same runs, and words them as a diff, as from the rows of the pag
   const [first] = runs
   assert.ok(first !== undefined)
   const context = withContext(rows, first)
-  assert.deepEqual(copiedDiff(rows, context.first, context.last), {
+  assert.deepEqual(rowsDiff(rows, context.first, context.last), {
     header: '@@ -1,5 +1,6 @@ export const load = () => {',
     diff: [' const x = 1', "-import a from 'a'", "-import b from 'b'", "+import a from './a'", ' ', '+', '+const y = 2'].join(
       '\n',
@@ -84,8 +87,9 @@ test('sees a hunk that only moves lines within itself', () => {
     line('CONTEXT', ' const b = 2', 2, 1),
     line('ADDITION', '+const a = 1', 2, 2),
   ])
-  assert.equal(isCopiedMove(moved, 1), true)
-  assert.equal(isCopiedMove(copiedRows(edited), 2), false)
+  const movesWithin = (rows: Row[]) => hunksOf(rows).map(({ lines }) => isMoveWithinHunk(lines.map(({ texts }) => texts)))
+  assert.deepEqual(movesWithin(moved), [true])
+  assert.deepEqual(movesWithin(copiedRows(edited)), [false])
 })
 
 test('reads the diffs of the files whose lines were sent and are all of a known kind', () => {
@@ -133,23 +137,25 @@ const comments: DescribedRun = {
 
 test('counts the lines Files changed hides in a file, and sums the file up only when that is every change', () => {
   const rows = copiedRows(edited)
-  assert.deepEqual(hiddenInCopy(rows, [imports], true), { lines: { additions: 1, deletions: 2 }, summary: undefined })
-  assert.deepEqual(hiddenInCopy(rows, [imports, comments], true), {
+  const none = () => undefined
+  assert.deepEqual(hiddenInRows(rows, [imports], none), { lines: { additions: 1, deletions: 2 }, summary: undefined })
+  assert.deepEqual(hiddenInRows(rows, [imports, comments], none), {
     lines: { additions: 3, deletions: 2 },
     summary: 'imports 1 · comments only 1',
   })
-  assert.deepEqual(hiddenInCopy(rows, [], true), { lines: { additions: 0, deletions: 0 }, summary: undefined })
+  assert.deepEqual(hiddenInRows(rows, [], none), { lines: { additions: 0, deletions: 0 }, summary: undefined })
 })
 
-test('hides a hunk that only moves lines when moved code is skimmed, unless it holds a deleted body', () => {
+test('hides the lines of a hunk that is skimmed whole and sums the file up by its description', () => {
   const moved = copiedRows([
     line('HUNK', '@@ -1,2 +1,2 @@', 0, 0),
     line('DELETION', '-const a = 1', 1, 0),
     line('CONTEXT', ' const b = 2', 2, 1),
     line('ADDITION', '+const a = 1', 2, 2),
   ])
-  assert.deepEqual(hiddenInCopy(moved, [], true), { lines: { additions: 1, deletions: 1 }, summary: 'moved code 2' })
-  assert.deepEqual(hiddenInCopy(moved, [], false), { lines: { additions: 0, deletions: 0 }, summary: undefined })
-  const body: DeletedBody = { side: 'before', start: 1, end: 1, deleted: 'a' }
-  assert.deepEqual(hiddenInCopy(moved, [body], true), { lines: { additions: 0, deletions: 1 }, summary: undefined })
+  assert.deepEqual(hiddenInRows(moved, [], () => 'moved code'), {
+    lines: { additions: 1, deletions: 1 },
+    summary: 'moved code 2',
+  })
+  assert.deepEqual(hiddenInRows(moved, [], () => undefined), { lines: { additions: 0, deletions: 0 }, summary: undefined })
 })

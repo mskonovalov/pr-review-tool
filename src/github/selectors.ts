@@ -55,6 +55,8 @@ export const observedAttributes = ['data-testid', 'role', 'id', 'aria-label', 'a
 
 export const collapsedAction = 'shared.file_header.expand'
 
+export const lineBarClass = 'prr-line-bar'
+
 export const fileBlockSelector = (pathDigest: string) => `:scope > * > [role="region"][id="diff-${pathDigest}"]`
 
 export const fileWrapperSelector = (blockId: string) =>

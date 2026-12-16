@@ -9,11 +9,11 @@ import {
   parseHeadBranch,
 } from './pagedata.ts'
 import { isRecord, readJson } from '../../logic/json.ts'
-import { parseDiffEntries, type DiffLine } from '../../logic/copied.ts'
-import { formatHunkRows, parseHunkHeader, type Comparison, type HunkRange, type HunkRow } from '../../logic/hunks.ts'
+import { parseDiffEntries, type DiffLine } from './copied.ts'
+import { parseHunkHeader, type Comparison, type HunkRange, type HunkRow } from '../../logic/hunks.ts'
 import { diffRowOf, type DiffRow, type LineCounts } from '../../logic/linefolds.ts'
-import { fileStatuses, type FileStatus, type ListedFile } from '../../logic/pullrequest.ts'
-import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from '../selectors.ts'
+import { fileStatuses, type FileStatus, type ListedFile, type Row } from '../../logic/pullrequest.ts'
+import { collapsedAction, fileBlockSelector, lineBarClass, lineCountsPattern, selectors } from '../selectors.ts'
 
 export type ChangedFile = ListedFile & {
   block: Element
@@ -118,8 +118,6 @@ const readHunkRow = (row: Element): HunkRow => ({
   right: row.querySelector(selectors.textCell.right)?.textContent,
 })
 
-export const readHunkRows = (rows: Element[]): HunkRow[] => rows.map(readHunkRow)
-
 export type PageDiffRow = DiffRow & { row: Element; texts: HunkRow }
 
 const lineNumberOf = (row: Element, side: 'left' | 'right') => {
@@ -141,6 +139,19 @@ export const readDiffRows = (block: Element): PageDiffRow[] => {
   const readable = table.querySelector(selectors.splitRow) !== null || table.querySelector(selectors.twoSidedRow) === null
   return readable ? [...table.rows].map(readDiffRow) : []
 }
+
+export const foldableRows = (block: Element): PageDiffRow[] =>
+  readDiffRows(block).filter(({ row }) => !row.classList.contains(lineBarClass))
+
+export const readRows = (block: Element): Row[] =>
+  foldableRows(block).map(({ row, left, right, changed, blank, texts }) => ({
+    left,
+    right,
+    changed,
+    blank,
+    texts,
+    header: row.matches(selectors.hunkHeaderRow) ? row.textContent : undefined,
+  }))
 
 // The counter is the element around the hidden text that spells the counts out.
 export const readPullRequestCounter = (root: Document) =>
@@ -232,14 +243,4 @@ export const readDiffEntries = async (pullRequest: string, paths: string[], rang
     headers: { 'x-requested-with': 'XMLHttpRequest' },
   })
   return parseDiffEntries(response.ok ? readJson(await response.text()) : undefined)
-}
-
-export const readRowsAsDiff = (rows: PageDiffRow[], first: number, last: number) => ({
-  header: rows.slice(0, first).findLast(({ row }) => row.matches(selectors.hunkHeaderRow))?.row.textContent ?? '',
-  diff: formatHunkRows(readHunkRows(rows.slice(first, last + 1).map(({ row }) => row))),
-})
-
-export const readHunkRangeAt = (rows: PageDiffRow[], index: number) => {
-  const header = rows.slice(0, index).findLast(({ row }) => row.matches(selectors.hunkHeaderRow))?.row.textContent
-  return header === undefined ? undefined : parseHunkHeader(header)
 }

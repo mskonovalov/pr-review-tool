@@ -1,11 +1,32 @@
-import type { Focus } from './focus.ts'
+import type { Focus, LabelledFile } from './focus.ts'
 import type { HunkRange } from './hunks.ts'
 import type { Description } from './labels.ts'
 import type { DescribedRun } from './linefolds.ts'
+import type { ChangeItem } from './semantic.ts'
 
 export type Goal = { focus: Focus; confidence: number }
 
 export type RunAnswer = { description: Description; skim: number }
+
+export type Intent = { intent: string; ticket: string | undefined }
+
+// The questions put to language models. Each rejects when the model gives no answer.
+export type Models = {
+  intent: (title: string, description: string, branch: string) => Promise<Intent>
+  goal: (title: string, description: string, files: LabelledFile[], changes: Map<string, ChangeItem[]>) => Promise<Goal>
+  // Undefined when the answer cannot be read.
+  core: (intent: string, file: LabelledFile, changes: ChangeItem[]) => Promise<number | undefined>
+  // Undefined when the answer cannot be read.
+  run: (
+    title: string,
+    file: LabelledFile,
+    changes: ChangeItem[],
+    header: string,
+    diff: string,
+    catalogue: Description[],
+  ) => Promise<RunAnswer | undefined>
+  generated: (path: string, text: string) => Promise<boolean>
+}
 
 const minGoalConfidence = 0.5
 const minSkimProbability = 0.8

@@ -1,7 +1,6 @@
 import { focuses, type Focus } from '../../logic/focus.ts'
-import { groupColor, groupName, groups, type Group } from '../../logic/labels.ts'
-
-export type GroupCount = { group: Group; files: number; folded: number }
+import { groupColor, groupName, groups } from '../../logic/labels.ts'
+import type { GroupCount } from '../../logic/plan.ts'
 
 export type ToolbarState = {
   focus: Focus

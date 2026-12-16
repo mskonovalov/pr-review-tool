@@ -1,4 +1,4 @@
-import { formatHunkHeader, type HunkLabel, type HunkRange } from '../../logic/hunks.ts'
+import { formatHunkHeader, type HunkLabel } from '../../logic/hunks.ts'
 import type { PageFile } from './layout.ts'
 import { readHunks, type PageHunk } from '../input/reader.ts'
 import { hunkRowsSelector, selectors } from '../selectors.ts'
@@ -38,19 +38,15 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   fold.hunk.header.after(bar)
 }
 
-export const applyHunkFolds = (
-  files: PageFile[],
-  skimLabel: (path: string, range: HunkRange) => HunkLabel | undefined,
-  expandedHunks: Set<string>,
-  onExpand: (key: string) => void,
-) => {
-  const folds = files.flatMap((file) =>
-    readHunks(file.block).flatMap((hunk): Fold[] => {
-      const label = skimLabel(file.path, hunk.range)
+export const applyHunkFolds = (files: PageFile[], expandedHunks: Set<string>, onExpand: (key: string) => void) => {
+  const folds = files.flatMap((file) => {
+    const labels = new Map(file.hunks.map((label) => [formatHunkHeader(label.range), label]))
+    return readHunks(file.block).flatMap((hunk): Fold[] => {
+      const label = labels.get(formatHunkHeader(hunk.range))
       const key = `${file.block.id} ${formatHunkHeader(hunk.range)}`
       return label === undefined || expandedHunks.has(key) ? [] : [{ file, hunk, label, key }]
-    }),
-  )
+    })
+  })
   const keys = new Set(folds.map(({ key }) => key))
   document.querySelectorAll(`tr.${barClass}`).forEach((bar) => {
     const placed = bar.previousElementSibling?.matches(selectors.hunkHeaderRow) === true
