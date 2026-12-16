@@ -4,12 +4,12 @@ import {
   parseCatalogue,
   parseChoices,
   parseGlobLines,
-  readJson,
   type Settings,
-} from './choices.ts'
+} from '../logic/choices.ts'
+import { readJson } from '../logic/json.ts'
 import { parseMcpServers, parseModels, type GatewayToken } from './gateway.ts'
-import { parseHunkLabels } from './hunks.ts'
-import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from './labels.ts'
+import { parseHunkLabels } from '../logic/hunks.ts'
+import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from '../logic/labels.ts'
 import { callGateway, gatewayToken, signIn, signOut } from './signin.ts'
 import {
   clearHunkLabels,

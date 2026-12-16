@@ -9,7 +9,7 @@ import {
   resolvePriority,
   ruleGroups,
   type RuleGroup,
-} from '../src/labels.ts'
+} from '../src/logic/labels.ts'
 
 const group = (path: string) => groupFor(path, defaultPathRules, ruleGroups)
 

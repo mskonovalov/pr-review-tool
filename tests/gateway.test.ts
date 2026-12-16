@@ -13,7 +13,7 @@ import {
   parseRefusal,
   parseTokenResponse,
   randomText,
-} from '../src/gateway.ts'
+} from '../src/extension/gateway.ts'
 
 const gateway = 'https://gateway.example'
 

@@ -1,4 +1,4 @@
-import { isRecord } from './choices.ts'
+import { isRecord } from '../logic/json.ts'
 
 export type GatewayAuth = { authorize: string; token: string; register: string; revoke: string; resource: string }
 

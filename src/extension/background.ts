@@ -1,4 +1,4 @@
-import { $init, diff, type FileChange } from '../sem-diff/out/sem_diff.js'
+import { $init, diff, type FileChange } from '../../sem-diff/out/sem_diff.js'
 import { gatewayPort, signedInPort, signInPort, type GatewayRequest } from './gateway.ts'
 import { answerGatewayRequest, hasValidToken, signInWithSavedUrl } from './signin.ts'
 import { removeOldJevAnswers } from './storage.ts'

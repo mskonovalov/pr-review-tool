@@ -1,13 +1,8 @@
-import { isRecord } from './choices.ts'
-import { focuses, type Focus, type LabelledFile } from './focus.ts'
-import type { HunkRange } from './hunks.ts'
-import { groupName, movedCodeLabel, statusLabels, type Description } from './labels.ts'
-import type { DescribedRun } from './linefolds.ts'
-import type { ChangeItem } from './semantic.ts'
-
-export type Goal = { focus: Focus; confidence: number }
-
-export type RunAnswer = { description: Description; skim: number }
+import { isRecord } from '../logic/json.ts'
+import { focuses, type Focus, type LabelledFile } from '../logic/focus.ts'
+import { groupName, movedCodeLabel, statusLabels, type Description } from '../logic/labels.ts'
+import type { Goal, RunAnswer } from '../logic/models.ts'
+import type { ChangeItem } from '../logic/semantic.ts'
 
 export type StoredAnswer = { at: number; body: string }
 
@@ -17,8 +12,6 @@ export const jevAnswerKeyPrefix = 'jevAnswer:'
 const maxAnswerAgeMs = 14 * 24 * 60 * 60 * 1000
 
 const jevModel = 'jev-1.14.0'
-const minGoalConfidence = 0.5
-const minSkimProbability = 0.8
 const maxRunLength = 20_000
 const minGeneratedProbability = 0.8
 const headLines = 40
@@ -70,13 +63,6 @@ export const parseGoal = (value: unknown): Goal | undefined => {
   if (!isRecord(goal)) return undefined
   const focus = focuses.find((candidate) => candidate === goal.choice)
   return focus !== undefined && typeof goal.confidence === 'number' ? { focus, confidence: goal.confidence } : undefined
-}
-
-export const trustedFocus = ({ focus, confidence }: Goal) => (confidence >= minGoalConfidence ? focus : undefined)
-
-export const goalNote = (goal: Goal) => {
-  const answer = `${goal.focus} ${goal.confidence.toFixed(2)}`
-  return trustedFocus(goal) === undefined ? `Jev: unsure (${answer})` : `Jev: ${answer}`
 }
 
 const definitions: Record<string, string> = {
@@ -154,20 +140,6 @@ export const parseRunAnswer = (value: unknown, catalogue: Description[]): RunAns
     .reduce<number>((sum, probability) => (typeof probability === 'number' ? sum + probability : sum), 0)
   return description === undefined ? undefined : { description, skim }
 }
-
-const lineRange = (start: number, length: number) =>
-  length === 0 ? undefined : { start, end: start + length - 1 }
-
-// Jev can be split between two descriptions that are both skimmed, so what counts is the probability of all of those together.
-export const describedRun = (range: HunkRange, { description, skim }: RunAnswer): DescribedRun | undefined =>
-  description.priority === 'skim' && skim >= minSkimProbability
-    ? {
-        before: lineRange(range.oldStart, range.oldLength),
-        after: lineRange(range.newStart, range.newLength),
-        description: description.label,
-        reason: `Jev ${skim.toFixed(2)}`,
-      }
-    : undefined
 
 export const generatedRequest = (path: string, content: string) => ({
   model: jevModel,

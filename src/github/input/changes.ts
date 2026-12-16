@@ -1,7 +1,8 @@
-import type { FileChange } from '../sem-diff/out/sem_diff.js'
-import { readJson } from './choices.ts'
-import type { ListedFile } from './reader.ts'
-import { parseSemanticChanges, rawFilePath, type CommitRange, type SemanticChange } from './semantic.ts'
+import type { FileChange } from '../../../sem-diff/out/sem_diff.js'
+import { readJson } from '../../logic/json.ts'
+import type { ListedFile } from '../../logic/pullrequest.ts'
+import { parseSemanticChanges, type SemanticChange } from '../../logic/semantic.ts'
+import { rawFilePath, type CommitRange } from './pagedata.ts'
 
 export const readText = async (url: string) => {
   const response = await fetch(url)

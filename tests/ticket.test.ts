@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseHeadBranch, parseTicket, parseTicketServer, ticketIds, ticketRequest } from '../src/ticket.ts'
+import { parseTicket, parseTicketServer, ticketIds, ticketRequest } from '../src/llm/ticket.ts'
+import { parseHeadBranch } from '../src/github/input/pagedata.ts'
 
 test("reads the pull request's branch from the embedded page data", () => {
   const data = { payload: { pullRequestsLayoutRoute: { pullRequest: { baseBranch: 'main', headBranch: 'sam/abc-12-pad' } } } }

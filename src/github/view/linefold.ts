@@ -1,8 +1,8 @@
-import { formatHunkHeader, type HunkRange } from './hunks.ts'
+import { formatHunkHeader, type HunkRange } from '../../logic/hunks.ts'
 import type { PageFile } from './layout.ts'
-import { lineFolds, type LinePart } from './linefolds.ts'
-import { readDiffRows, type PageDiffRow } from './reader.ts'
-import { hunkRowsSelector } from './selectors.ts'
+import { lineFolds, type LinePart } from '../../logic/linefolds.ts'
+import { readDiffRows, type PageDiffRow } from '../input/reader.ts'
+import { hunkRowsSelector } from '../selectors.ts'
 
 const barClass = 'prr-line-bar'
 const keyAttribute = 'data-prr-lines'

@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { describeChanges, isParsed, parseSemanticChanges } from '../src/logic/semantic.ts'
 import {
-  describeChanges,
   diffEntryPath,
-  isParsed,
   parseCommitRange,
   parseDiffEntryRange,
   parseDiffRange,
-  parseSemanticChanges,
   rawFilePath,
-} from '../src/semantic.ts'
+} from '../src/github/input/pagedata.ts'
 
 const before = 'e16ca5a'.padEnd(40, '0')
 const after = 'd54aeb3'.padEnd(40, '0')

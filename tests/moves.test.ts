@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { deletedBodies, movedLines, pairMoves } from '../src/moves.ts'
-import type { ChangeType, SemanticChange } from '../src/semantic.ts'
+import { deletedBodies, movedLines, pairMoves } from '../src/logic/moves.ts'
+import type { ChangeType, SemanticChange } from '../src/logic/semantic.ts'
 
 const part = (path: string, changeType: ChangeType, name: string, content: string): SemanticChange => ({
   path,

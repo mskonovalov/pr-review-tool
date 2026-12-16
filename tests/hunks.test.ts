@@ -3,13 +3,13 @@ import { test } from 'node:test'
 import {
   formatHunkRows,
   isMoveWithinHunk,
-  parseComparison,
   parseHunkHeader,
   parseHunkLabels,
   serialiseHunkLabels,
   skimLabelFor,
-} from '../src/hunks.ts'
-import { hunkRowsSelector } from '../src/selectors.ts'
+} from '../src/logic/hunks.ts'
+import { parseComparison } from '../src/github/input/pagedata.ts'
+import { hunkRowsSelector } from '../src/github/selectors.ts'
 
 const base = 'e16ca5a'.padEnd(40, '0')
 const head = 'd54aeb3'.padEnd(40, '0')

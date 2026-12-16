@@ -8,10 +8,10 @@ const semDiff = 'sem-diff/out'
 await rm('dist', { recursive: true, force: true })
 await build({
   entryPoints: [
-    'src/content.ts',
-    'src/options.ts',
-    'src/background.ts',
-    ...(dev ? ['src/dev-background.ts', 'src/dev-ping.ts'] : []),
+    'src/extension/content.ts',
+    'src/extension/options.ts',
+    'src/extension/background.ts',
+    ...(dev ? ['src/extension/dev-background.ts', 'src/extension/dev-ping.ts'] : []),
   ],
   bundle: true,
   format: 'iife',

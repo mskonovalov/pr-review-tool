@@ -6,10 +6,9 @@ import {
   parseChoices,
   parsePullRequestChoices,
   parseSettings,
-  pullRequestKey,
-  pullRequestOf,
-} from '../src/choices.ts'
-import { labelsFor } from '../src/labels.ts'
+} from '../src/logic/choices.ts'
+import { pullRequestKey, pullRequestOf } from '../src/github/selectors.ts'
+import { labelsFor } from '../src/logic/labels.ts'
 
 test('keys choices by repository and pull request', () => {
   assert.equal(pullRequestKey('/vitejs/vite/pull/24206/changes'), '/vitejs/vite/pull/24206')

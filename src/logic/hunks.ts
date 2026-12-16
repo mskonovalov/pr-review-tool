@@ -1,6 +1,5 @@
-import { isRecord } from './choices.ts'
+import { isRecord } from './json.ts'
 import { movedCodeLabel, priorities, type Priority } from './labels.ts'
-import { hunkHeaderPattern } from './selectors.ts'
 
 export type HunkRange = { oldStart: number; oldLength: number; newStart: number; newLength: number }
 
@@ -26,6 +25,8 @@ export const formatHunkRows = (rows: HunkRow[]) =>
       return [...removed, ...rows.slice(runStart, index + 1).flatMap(({ right }) => (right === undefined ? [] : [right]))]
     })
     .join('\n')
+
+const hunkHeaderPattern = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 const rangeLength = (digits: string | undefined) => (digits === undefined ? 1 : Number(digits))
 
@@ -83,15 +84,6 @@ export const parseHunkLabels = (value: unknown): HunkLabels | undefined => {
     hunks.every((hunk) => hunk !== undefined)
     ? { base, head, hunks }
     : undefined
-}
-
-export const parseComparison = (value: unknown): Comparison | undefined => {
-  const route = isRecord(value) && isRecord(value.payload) ? value.payload.pullRequestsChangesRoute : undefined
-  const comparison = isRecord(route) ? route.comparison : undefined
-  const fullDiff = isRecord(comparison) ? comparison.fullDiff : undefined
-  if (!isRecord(fullDiff)) return undefined
-  const { baseOid, headOid } = fullDiff
-  return typeof baseOid === 'string' && typeof headOid === 'string' ? { base: baseOid, head: headOid } : undefined
 }
 
 const changedLines = (lines: (string | undefined)[]) =>

@@ -1,4 +1,4 @@
-import { isRecord, readJson } from './choices.ts'
+import { isRecord, readJson } from '../logic/json.ts'
 import type { Ticket } from './ticket.ts'
 
 export const chatPath = '/v1/chat/completions'

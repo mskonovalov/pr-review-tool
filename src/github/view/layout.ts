@@ -1,8 +1,8 @@
-import type { Section } from './focus.ts'
-import { groupColor, groupName, groups, priorities, type Choice, type Description, type FileLabels } from './labels.ts'
-import type { ChangedFile } from './reader.ts'
-import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from './selectors.ts'
-import type { ChangeItem } from './semantic.ts'
+import type { Section } from '../../logic/focus.ts'
+import { groupColor, groupName, groups, priorities, type Choice, type Description, type FileLabels } from '../../logic/labels.ts'
+import type { ChangedFile } from '../input/reader.ts'
+import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from '../selectors.ts'
+import type { ChangeItem } from '../../logic/semantic.ts'
 
 export type PageFile = ChangedFile & FileLabels
 

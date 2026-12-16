@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrange, defaultFocus, intentDecision, openedByIntent, type LabelledFile } from '../src/focus.ts'
-import { catalogue, type Group, type Priority } from '../src/labels.ts'
+import { arrange, defaultFocus, intentDecision, openedByIntent, type LabelledFile } from '../src/logic/focus.ts'
+import { catalogue, type Group, type Priority } from '../src/logic/labels.ts'
 
 const file = (path: string, group: Group, priority: Priority, lines = 1, label?: string): LabelledFile => ({
   path,

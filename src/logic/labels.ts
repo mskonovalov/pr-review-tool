@@ -1,5 +1,5 @@
 import type { Focus } from './focus.ts'
-import type { FileStatus } from './reader.ts'
+import type { FileStatus } from './pullrequest.ts'
 
 export const groups = [
   'infra',

@@ -1,29 +1,19 @@
-import { changesRouteOf, isRecord, readJson } from './choices.ts'
-import { parseDiffEntries, type DiffLine } from './copied.ts'
 import {
-  formatHunkRows,
+  changesRouteOf,
   parseComparison,
-  parseHunkHeader,
-  type Comparison,
-  type HunkRange,
-  type HunkRow,
-} from './hunks.ts'
-import { diffRowOf, type DiffRow, type LineCounts } from './linefolds.ts'
-import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from './selectors.ts'
-import {
   diffEntryPath,
   parseCommitRange,
   parseDiffEntryRange,
   parseDiffRange,
   type CommitRange,
-} from './semantic.ts'
-import { parseHeadBranch } from './ticket.ts'
-
-export const fileStatuses = ['added', 'modified', 'renamed', 'removed'] as const
-
-export type FileStatus = (typeof fileStatuses)[number]
-
-export type ListedFile = { path: string; status: FileStatus; additions: number; deletions: number }
+  parseHeadBranch,
+} from './pagedata.ts'
+import { isRecord, readJson } from '../../logic/json.ts'
+import { parseDiffEntries, type DiffLine } from '../../logic/copied.ts'
+import { formatHunkRows, parseHunkHeader, type Comparison, type HunkRange, type HunkRow } from '../../logic/hunks.ts'
+import { diffRowOf, type DiffRow, type LineCounts } from '../../logic/linefolds.ts'
+import { fileStatuses, type FileStatus, type ListedFile } from '../../logic/pullrequest.ts'
+import { collapsedAction, fileBlockSelector, lineCountsPattern, selectors } from '../selectors.ts'
 
 export type ChangedFile = ListedFile & {
   block: Element

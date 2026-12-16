@@ -1,7 +1,7 @@
-import { formatHunkHeader, type HunkLabel, type HunkRange } from './hunks.ts'
+import { formatHunkHeader, type HunkLabel, type HunkRange } from '../../logic/hunks.ts'
 import type { PageFile } from './layout.ts'
-import { readHunks, type PageHunk } from './reader.ts'
-import { hunkRowsSelector, selectors } from './selectors.ts'
+import { readHunks, type PageHunk } from '../input/reader.ts'
+import { hunkRowsSelector, selectors } from '../selectors.ts'
 
 const barClass = 'prr-hunk-bar'
 const keyAttribute = 'data-prr-hunk'

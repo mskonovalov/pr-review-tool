@@ -1,9 +1,13 @@
-import type { HunkRange } from './hunks.ts'
-import type { FileStatus } from './reader.ts'
+import type { HunkRange } from '../logic/hunks.ts'
+import type { FileStatus } from '../logic/pullrequest.ts'
 
 export const changesPath = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(\/|$)/
 
 export const pullRequestPagePath = /^\/[^/]+\/[^/]+\/pull\/\d+(?=\/|$)/
+
+export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
+
+export const pullRequestOf = (pathname: string) => pullRequestPagePath.exec(pathname)?.[0]
 
 export const selectors = {
   progressiveList: '[data-testid="progressive-diffs-list"]',
@@ -61,8 +65,6 @@ const quoted = (text: string) => `"${text.replaceAll('\\', '\\\\').replaceAll('"
 export const treeFileSelector = (path: string) => `${selectors.fileTree} [role="treeitem"][id=${quoted(path)}]`
 
 export const fileHeaderSelector = (blockId: string) => `[id="${blockId}"] > ${selectors.fileHeader}`
-
-export const hunkHeaderPattern = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 const lineNumbers = (start: number, length: number) => Array.from({ length }, (_, index) => start + index)
 

@@ -11,7 +11,7 @@ import {
   type DescribedRun,
   type DiffRow,
   type MovedLines,
-} from '../src/linefolds.ts'
+} from '../src/logic/linefolds.ts'
 
 const context = (left: number, right: number): DiffRow => ({ left, right, changed: false, blank: false })
 const changed = (left: number | undefined, right: number | undefined): DiffRow => ({ left, right, changed: true, blank: false })

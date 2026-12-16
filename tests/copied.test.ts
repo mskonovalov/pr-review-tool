@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, parseDiffEntries, type DiffLine } from '../src/copied.ts'
-import { changedRuns, withContext, type DeletedBody, type DescribedRun } from '../src/linefolds.ts'
+import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, parseDiffEntries, type DiffLine } from '../src/logic/copied.ts'
+import { changedRuns, withContext, type DeletedBody, type DescribedRun } from '../src/logic/linefolds.ts'
 
 const line = (type: DiffLine['type'], text: string, left: number | undefined, right: number): DiffLine => ({
   type,

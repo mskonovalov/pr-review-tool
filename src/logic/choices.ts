@@ -1,3 +1,4 @@
+import { isRecord } from './json.ts'
 import {
   catalogue,
   defaultPathRules,
@@ -10,7 +11,6 @@ import {
   type PathRules,
   type RuleGroup,
 } from './labels.ts'
-import { changesPath, pullRequestPagePath } from './selectors.ts'
 
 export type Choices = Record<string, Record<string, Choice>>
 
@@ -19,22 +19,6 @@ export type Settings = { pathRules: PathRules; ruleOrder: RuleGroup[]; colors: C
 export const defaultSettings: Settings = { pathRules: defaultPathRules, ruleOrder: [...ruleGroups], colors: {}, catalogue }
 
 export const choicesKeyPrefix = 'choices '
-
-export const pullRequestKey = (pathname: string) => changesPath.exec(pathname)?.[0].replace(/\/changes\/?$/, '')
-
-export const pullRequestOf = (pathname: string) => pullRequestPagePath.exec(pathname)?.[0]
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-// The whole pull request and a view of some of its commits come as two routes of the same shape.
-export const changesRouteOf = (value: unknown) => {
-  const payload = isRecord(value) ? value.payload : undefined
-  const route = isRecord(payload)
-    ? (payload.pullRequestsChangesRoute ?? payload.pullRequestsChangesWithRangeRoute)
-    : undefined
-  return isRecord(route) ? route : undefined
-}
 
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
@@ -137,14 +121,6 @@ export const parseSettings = (value: unknown): Settings | undefined => {
     distinctLabels(descriptions)
     ? { pathRules, ruleOrder, colors, catalogue: descriptions }
     : undefined
-}
-
-export const readJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
 }
 
 export const parseGlobLines = (text: string) =>

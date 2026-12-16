@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { chromium } from 'playwright-core'
-import { codeChallenge } from '../src/gateway.ts'
+import { codeChallenge } from '../src/extension/gateway.ts'
 
 const extensionPath = resolve('dist')
 const pullRequestUrl = 'https://github.com/vitejs/vite/pull/24206/changes'

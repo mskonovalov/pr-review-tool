@@ -1,18 +1,13 @@
-import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from './banner.ts'
-import { movedBlocks, type TextRow } from './blocks.ts'
-import { readChanges, readText, type ReadChanges } from './changes.ts'
-import { pullRequestKey, pullRequestOf, readJson, type Settings } from './choices.ts'
-import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, type DiffLine } from './copied.ts'
-import {
-  arrange,
-  defaultFocus,
-  intentDecision,
-  openedByIntent,
-  type Focus,
-  type LabelledFile,
-} from './focus.ts'
-import { removeDiffstat, renderDiffstat } from './diffstat.ts'
-import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
+import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from '../github/view/banner.ts'
+import { movedBlocks, type TextRow } from '../logic/blocks.ts'
+import { readChanges, readText, type ReadChanges } from '../github/input/changes.ts'
+import { type Settings } from '../logic/choices.ts'
+import { pullRequestKey, pullRequestOf, observedAttributes } from '../github/selectors.ts'
+import { readJson } from '../logic/json.ts'
+import { copiedDiff, copiedRows, hiddenInCopy, isCopiedMove, type DiffLine } from '../logic/copied.ts'
+import { arrange, defaultFocus, intentDecision, openedByIntent, type Focus, type LabelledFile } from '../logic/focus.ts'
+import { removeDiffstat, renderDiffstat } from '../github/view/diffstat.ts'
+import { applyHunkFolds, removeHunkFolds } from '../github/view/hunkfold.ts'
 import {
   formatHunkHeader,
   isMoveWithinHunk,
@@ -23,7 +18,7 @@ import {
   type HunkLabel,
   type HunkLabels,
   type HunkRange,
-} from './hunks.ts'
+} from '../logic/hunks.ts'
 import {
   chatPath,
   chatText,
@@ -33,13 +28,11 @@ import {
   parseIntent,
   parseKeptIntent,
   type KeptIntent,
-} from './intent.ts'
+} from '../llm/intent.ts'
 import {
   coreRequest,
   generatedRequest,
-  goalNote,
   goalRequest,
-  describedRun,
   runRequest,
   jevAnswerKey,
   jevPath,
@@ -47,8 +40,8 @@ import {
   parseGenerated,
   parseGoal,
   parseRunAnswer,
-  trustedFocus,
-} from './jev.ts'
+} from '../llm/jev.ts'
+import { goalNote, describedRun, trustedFocus } from '../logic/models.ts'
 import {
   colorRules,
   groups,
@@ -59,9 +52,9 @@ import {
   type Description,
   type FileLabels,
   type Group,
-} from './labels.ts'
-import { applyLayout, removeLayout, type PageFile } from './layout.ts'
-import { applyLineFolds, foldableRows, removeLineFolds } from './linefold.ts'
+} from '../logic/labels.ts'
+import { applyLayout, removeLayout, type PageFile } from '../github/view/layout.ts'
+import { applyLineFolds, foldableRows, removeLineFolds } from '../github/view/linefold.ts'
 import {
   changedRuns,
   foldSummary,
@@ -73,9 +66,9 @@ import {
   type DescribedRun,
   type LinePart,
   type MovedLines,
-} from './linefolds.ts'
-import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
-import { problemNote } from './problems.ts'
+} from '../logic/linefolds.ts'
+import { deletedBodies, movedLines, pairMoves, type Move } from '../logic/moves.ts'
+import { problemNote } from '../logic/problems.ts'
 import {
   collapseControl,
   readCommitRange,
@@ -95,17 +88,10 @@ import {
   readRowsAsDiff,
   readTitle,
   type ChangedFile,
-  type ListedFile,
-} from './reader.ts'
-import { observedAttributes } from './selectors.ts'
-import {
-  describeChanges,
-  isParsed,
-  rawFilePath,
-  type ChangeItem,
-  type CommitRange,
-  type SemanticChange,
-} from './semantic.ts'
+} from '../github/input/reader.ts'
+import { type ListedFile } from '../logic/pullrequest.ts'
+import { describeChanges, isParsed, type ChangeItem, type SemanticChange } from '../logic/semantic.ts'
+import { rawFilePath, type CommitRange } from '../github/input/pagedata.ts'
 import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
@@ -120,9 +106,9 @@ import {
   saveJevAnswer,
   saveTreeByCategory,
 } from './storage.ts'
-import { mcpServersPath, mcpToolPath, parseTicket, parseTicketServer, ticketIds, ticketRequest } from './ticket.ts'
-import { removeToolbar, renderToolbar } from './toolbar.ts'
-import { applyTreeView, removeTreeView } from './treeview.ts'
+import { mcpServersPath, mcpToolPath, parseTicket, parseTicketServer, ticketIds, ticketRequest } from '../llm/ticket.ts'
+import { removeToolbar, renderToolbar } from '../github/view/toolbar.ts'
+import { applyTreeView, removeTreeView } from '../github/view/treeview.ts'
 
 const recognitionDeadlineMs = 10_000
 const revealDeadlineMs = 10_000

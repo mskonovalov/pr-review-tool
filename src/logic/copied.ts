@@ -1,4 +1,4 @@
-import { isRecord } from './choices.ts'
+import { isRecord } from './json.ts'
 import { formatHunkRows, isMoveWithinHunk, parseHunkHeader, type HunkRow } from './hunks.ts'
 import { movedCodeLabel } from './labels.ts'
 import {
