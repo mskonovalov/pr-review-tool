@@ -20,19 +20,18 @@ import {
   requestList,
   type Read,
 } from '../github/input/source.ts'
-import { observedAttributes, pullRequestKey, pullRequestOf } from '../github/selectors.ts'
+import { observedAttributes, pullRequestKey, pullRequestOf } from '../github/page/selectors.ts'
 import { removeBanner, removeSignInPrompt, showBanner, showSignInPrompt } from '../github/view/banner.ts'
 import { removeDiffstat, renderDiffstat } from '../github/view/diffstat.ts'
 import { clearDrawing, drawPlan, pageFiles, type DrawHandlers } from '../github/view/draw.ts'
 import { applyFolds, newFolds, observeFolds, restoreFolds, type Folds } from '../github/view/folds.ts'
-import type { Settings } from '../logic/choices.ts'
-import type { Focus } from '../logic/focus.ts'
-import type { Comparison, HunkLabels } from '../logic/hunks.ts'
-import type { Choice, Group } from '../logic/labels.ts'
-import type { PullRequest } from '../logic/pullrequest.ts'
-import { startReview, type Review } from '../logic/review.ts'
-import { isParsed } from '../logic/semantic.ts'
-import { gatewayModels } from '../llm/models.ts'
+import type { Settings } from '../core/choices.ts'
+import type { Focus, Choice, Group } from '../contract/vocabulary.ts'
+import type { HunkLabels } from '../core/hunks.ts'
+import type { Plan } from '../contract/plan.ts'
+import type { Comparison, PullRequest } from '../contract/pullrequest.ts'
+import { startReview, type Review } from '../core/review.ts'
+import { gatewayModels } from '../core/models/gateway.ts'
 import { callGateway, isSignedIn, signInThroughWorker } from './signin.ts'
 import {
   loadChoices,
@@ -230,6 +229,17 @@ const commitsOf = (page: PageState, range: CommitRange | undefined): PullRequest
   return page.commitsRequested && !page.commitsRead ? 'reading' : 'unread'
 }
 
+const filesAt = (plan: Plan, paths: string[]) =>
+  paths.flatMap((path) => plan.files.filter((file) => file.path === path))
+
+// What the plan wants read next, of the pull request at these commits.
+const readWanted = ({ read, changed }: PageState, pullRequest: string, range: CommitRange, plan: Plan) => {
+  const { conversation, changes, texts } = plan.wanted
+  if (conversation) requestConversation(read, pullRequest, changed)
+  requestChanges(read, pullRequest, range, filesAt(plan, changes), diffInWorker, changed)
+  requestTexts(read, pullRequest, range, filesAt(plan, texts), changed)
+}
+
 const arrangePage = (
   list: Element,
   changedFiles: ChangedFile[],
@@ -237,7 +247,7 @@ const arrangePage = (
 ) => {
   if (range !== undefined) answersFor(location.pathname, range)
   const page = state.page
-  const { read, review, changed, revealed } = page
+  const { read, review, revealed } = page
   const reviewer = { focus: page.focus, showAll: page.showAll, ...observeFolds(page.folds, changedFiles) }
   const shown = changedFiles.map((file) => ({
     ...file,
@@ -248,25 +258,8 @@ const arrangePage = (
     { settings, choices, hunkLabels, comparison, asking: page.signedIn, withIntent: model !== '' },
     reviewer,
   )
-  if (range !== undefined && !page.showAll)
-    requestChanges(
-      read,
-      pullRequest,
-      range,
-      [...plan.files.filter(({ folded }) => !folded), ...plan.files.filter(({ folded }) => folded)],
-      diffInWorker,
-      changed,
-    )
+  if (range !== undefined) readWanted(page, pullRequest, range, plan)
   requestSignedIn()
-  if (plan.wanted.conversation) requestConversation(read, pullRequest, changed)
-  if (range !== undefined)
-    requestTexts(
-      read,
-      pullRequest,
-      range,
-      plan.files.filter(({ path }) => plan.wanted.texts.includes(path)),
-      changed,
-    )
   const files = pageFiles(changedFiles, plan)
   // Nothing is folded before the page is revealed.
   if (revealed) applyFolds(page.folds, files)
@@ -332,36 +325,19 @@ const prepare = async (pullRequest: string) => {
   if (list === undefined) return
   answersFor(`${pullRequest}/changes`, list.range)
   const { read, review, changed } = state.page
-  const known = pullRequestRead(
-    read,
-    readTitle(document),
-    'read',
-    list.files.map((file) => ({ ...file, rows: undefined })),
-  )
   const plan = review.plan(
-    known,
+    pullRequestRead(
+      read,
+      readTitle(document),
+      'read',
+      list.files.map((file) => ({ ...file, rows: undefined })),
+    ),
     { settings, choices, hunkLabels: undefined, comparison: undefined, asking: true, withIntent: model !== '' },
     { focus: undefined, showAll: false, opened: new Set(), closed: new Set() },
   )
-  requestChanges(read, pullRequest, list.range, list.files, diffInWorker, changed)
-  if (plan.wanted.conversation) requestConversation(read, pullRequest, changed)
-  requestTexts(
-    read,
-    pullRequest,
-    list.range,
-    list.files.filter(({ path }) => plan.wanted.texts.includes(path)),
-    changed,
-  )
-  // Lines are described once the moves between files are known, in the files Files changed will show open.
-  if (!known.files.every((file) => !isParsed(file.path) || file.changes !== undefined)) return
-  if (list.diffRange !== undefined)
-    requestDiffs(
-      read,
-      pullRequest,
-      list.diffRange,
-      plan.files.flatMap(({ path, folded }) => (folded ? [] : [path])),
-      changed,
-    )
+  readWanted(state.page, pullRequest, list.range, plan)
+  // This page shows no diff, so the diffs of the files Files changed will show open are asked of GitHub.
+  if (list.diffRange !== undefined) requestDiffs(read, pullRequest, list.diffRange, plan.wanted.diffs, changed)
   // The count Files changed will show, once nothing that changes it is outstanding.
   if (plan.waiting || read.diffsAwaited > 0) removeDiffstat()
   else renderDiffstat(plan.linesLeft)

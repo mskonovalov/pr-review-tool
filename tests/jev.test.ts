@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LabelledFile } from '../src/logic/focus.ts'
+import type { LabelledFile, ChangeItem } from '../src/contract/plan.ts'
 import {
   coreRequest,
   generatedRequest,
@@ -13,10 +13,10 @@ import {
   parseGenerated,
   parseGoal,
   parseRunAnswer,
-} from '../src/llm/jev.ts'
-import { describedRun, goalNote, trustedFocus, type RunAnswer } from '../src/logic/models.ts'
-import { catalogue, type Description } from '../src/logic/labels.ts'
-import type { ChangeItem } from '../src/logic/semantic.ts'
+} from '../src/core/models/jev.ts'
+import { describedRun, goalNote, trustedFocus, type RunAnswer } from '../src/core/models/models.ts'
+import { catalogue } from '../src/core/labels.ts'
+import type { Description } from '../src/contract/vocabulary.ts'
 
 const guide: LabelledFile = {
   path: 'docs/guide.md',

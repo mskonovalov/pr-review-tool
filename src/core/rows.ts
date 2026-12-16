@@ -1,6 +1,16 @@
-import { formatHunkRows, parseHunkHeader, type HunkRange } from './hunks.ts'
-import { foldSummary, hiddenLines, lineFolds, type LinePart } from './linefolds.ts'
-import type { Row } from './pullrequest.ts'
+import { parseHunkHeader, type HunkRange } from '../contract/hunk.ts'
+import type { PageRow } from '../contract/pullrequest.ts'
+import { formatHunkRows } from './hunks.ts'
+import { diffRowOf, foldSummary, hiddenLines, lineFolds, type DiffRow, type LinePart } from './linefolds.ts'
+
+export type Row = PageRow & DiffRow
+
+// A row that is no line, such as a hunk's header, changes nothing.
+export const rowsOf = (rows: PageRow[]): Row[] =>
+  rows.map((row) => {
+    const isLine = row.left !== undefined || row.right !== undefined
+    return { ...row, ...(isLine ? diffRowOf(row.left, row.right, row.texts) : { changed: false, blank: false }) }
+  })
 
 export const rowsDiff = (rows: Row[], first: number, last: number) => ({
   header: rows.slice(0, first).findLast(({ header }) => header !== undefined)?.header ?? '',

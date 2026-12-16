@@ -1,16 +1,6 @@
-import { isRecord } from './json.ts'
-import {
-  catalogue,
-  defaultPathRules,
-  groups,
-  priorities,
-  ruleGroups,
-  type Choice,
-  type ChosenColors,
-  type Description,
-  type PathRules,
-  type RuleGroup,
-} from './labels.ts'
+import { isRecord } from '../contract/json.ts'
+import { catalogue, defaultPathRules, ruleGroups, type PathRules, type RuleGroup } from './labels.ts'
+import { groups, priorities, type Choice, type ChosenColors, type Description } from '../contract/vocabulary.ts'
 
 export type Choices = Record<string, Record<string, Choice>>
 

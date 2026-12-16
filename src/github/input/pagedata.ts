@@ -1,5 +1,5 @@
-import type { Comparison } from '../../logic/hunks.ts'
-import { isRecord } from '../../logic/json.ts'
+import type { Comparison } from '../../contract/pullrequest.ts'
+import { isRecord } from '../../contract/json.ts'
 
 export type CommitRange = { before: string; after: string }
 

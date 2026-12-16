@@ -1,25 +1,22 @@
-import { formatHunkHeader, type HunkLabel } from '../../logic/hunks.ts'
+import { formatHunkHeader } from '../../contract/hunk.ts'
+import { readHunks, type PageHunk } from '../page/dom.ts'
+import { hunkRowsSelector, selectors } from '../page/selectors.ts'
 import type { PageFile } from './layout.ts'
-import { readHunks, type PageHunk } from '../input/reader.ts'
-import { hunkRowsSelector, selectors } from '../selectors.ts'
 
 const barClass = 'prr-hunk-bar'
 const keyAttribute = 'data-prr-hunk'
 
 const hunkStyle = document.createElement('style')
 
-type Fold = { file: PageFile; hunk: PageHunk; label: HunkLabel; key: string }
+type Fold = { file: PageFile; hunk: PageHunk; text: string; key: string }
 
 const barSelector = (key: string) => `tr.${barClass}[${keyAttribute}="${key}"]`
-
-const barText = ({ label, hunk }: Fold) =>
-  `${label.description}: ${label.reason} · ${String(hunk.rows)} lines hidden · Show`
 
 const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   const next = fold.hunk.header.nextElementSibling
   const existing = next?.matches(barSelector(fold.key)) === true ? next.querySelector('button') : null
   if (existing !== null) {
-    if (existing.textContent !== barText(fold)) existing.textContent = barText(fold)
+    if (existing.textContent !== fold.text) existing.textContent = fold.text
     return
   }
   const bar = document.createElement('tr')
@@ -29,7 +26,7 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   cell.colSpan = 4
   const button = document.createElement('button')
   button.type = 'button'
-  button.textContent = barText(fold)
+  button.textContent = fold.text
   button.addEventListener('click', () => {
     onExpand(fold.key)
   })
@@ -40,11 +37,15 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
 
 export const applyHunkFolds = (files: PageFile[], expandedHunks: Set<string>, onExpand: (key: string) => void) => {
   const folds = files.flatMap((file) => {
-    const labels = new Map(file.hunks.map((label) => [formatHunkHeader(label.range), label]))
+    const texts = new Map(
+      file.bars.flatMap(({ kind, range, text }): [string, string][] =>
+        kind === 'hunk' ? [[formatHunkHeader(range), text]] : [],
+      ),
+    )
     return readHunks(file.block).flatMap((hunk): Fold[] => {
-      const label = labels.get(formatHunkHeader(hunk.range))
+      const text = texts.get(formatHunkHeader(hunk.range))
       const key = `${file.block.id} ${formatHunkHeader(hunk.range)}`
-      return label === undefined || expandedHunks.has(key) ? [] : [{ file, hunk, label, key }]
+      return text === undefined || expandedHunks.has(key) ? [] : [{ file, hunk, text, key }]
     })
   })
   const keys = new Set(folds.map(({ key }) => key))

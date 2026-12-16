@@ -1,4 +1,5 @@
-import type { HunkRange, HunkRow } from './hunks.ts'
+import type { LineCounts } from '../contract/pullrequest.ts'
+import type { HunkRange, HunkRow } from '../contract/hunk.ts'
 
 export type DiffRow = { left: number | undefined; right: number | undefined; changed: boolean; blank: boolean }
 
@@ -120,8 +121,6 @@ export const withContext = (rows: DiffRow[], { first, last }: Run) => {
   const { start, end } = hunkOf(rows, first)
   return { first: Math.max(start, first - contextRows), last: Math.min(end - 1, last + contextRows) }
 }
-
-export type LineCounts = { additions: number; deletions: number }
 
 export const sumLines = (counts: LineCounts[]): LineCounts => ({
   additions: counts.reduce((sum, { additions }) => sum + additions, 0),

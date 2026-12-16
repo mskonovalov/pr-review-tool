@@ -1,73 +1,6 @@
-import type { Focus } from './focus.ts'
-import type { FileStatus } from './pullrequest.ts'
-
-export const groups = [
-  'infra',
-  'infra tests',
-  'production',
-  'e2e/integration tests',
-  'unit tests',
-  'docs',
-  'tooling',
-  'generated',
-] as const
-
-export type Group = (typeof groups)[number]
-
-const groupNames: Record<Group, string> = {
-  infra: 'Infra',
-  'infra tests': 'Infra tests',
-  production: 'Production',
-  'e2e/integration tests': 'E2E / integration tests',
-  'unit tests': 'Unit tests',
-  docs: 'Docs',
-  tooling: 'Tooling',
-  generated: 'Generated',
-}
-
-export const groupName = (group: Group) => groupNames[group]
-
-export const defaultColors: Record<Group, string> = {
-  infra: '#8250df',
-  'infra tests': '#9a6700',
-  production: '#0969da',
-  'e2e/integration tests': '#bc4c00',
-  'unit tests': '#9a6700',
-  docs: '#1a7f37',
-  tooling: '#bf3989',
-  generated: '#59636e',
-}
-
-const themeColors: Record<Group, string> = {
-  infra: '--fgColor-done',
-  'infra tests': '--fgColor-attention',
-  production: '--fgColor-accent',
-  'e2e/integration tests': '--fgColor-severe',
-  'unit tests': '--fgColor-attention',
-  docs: '--fgColor-success',
-  tooling: '--fgColor-sponsors',
-  generated: '--fgColor-muted',
-}
-
-export type ChosenColors = Partial<Record<Group, string>>
-
-const colorVariable = (group: Group) => `--prr-group-${String(groups.indexOf(group))}`
-
-export const groupColor = (group: Group) => `var(${colorVariable(group)})`
-
-const colorValue = (group: Group, chosen: ChosenColors) =>
-  chosen[group] ?? `var(${themeColors[group]}, ${defaultColors[group]})`
-
-export const colorRules = (chosen: ChosenColors) =>
-  `:root { ${groups.map((group) => `${colorVariable(group)}: ${colorValue(group, chosen)};`).join(' ')} }`
-
-export const priorities = ['review', 'skim'] as const
-
-export type Priority = (typeof priorities)[number]
-
-export type Description = { label: string; priority: Priority }
-
-export type FileLabels = { group: Group; description: Description | undefined; priority: Priority }
+import type { FileLabels } from '../contract/plan.ts'
+import type { FileStatus } from '../contract/pullrequest.ts'
+import type { Choice, Description, Focus, Group, Priority } from '../contract/vocabulary.ts'
 
 export const ruleGroups = ['generated', 'tooling', 'infra', 'e2e/integration tests', 'unit tests', 'docs'] as const
 
@@ -199,8 +132,6 @@ export const resolvePriority = (
   storedPriority: Priority | undefined,
   aboutDocs: boolean,
 ): Priority => storedPriority ?? description?.priority ?? groupPriority(group, aboutDocs)
-
-export type Choice = { group?: Group; description?: string; priority?: Priority }
 
 export type StoredLabels = {
   choices: Record<string, Choice>

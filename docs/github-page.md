@@ -1,6 +1,6 @@
 # GitHub's Files changed page
 
-What the extension relies on, as observed on 30 November 2026 in a signed-in Chrome on public pull requests in `vitejs/vite` (#24206: 12 files, #8478: 93, #16129: 121, #12165: 143, #16471: 165). Every selector the extension uses lives in `src/github/selectors.ts`.
+What the extension relies on, as observed on 30 November 2026 in a signed-in Chrome on public pull requests in `vitejs/vite` (#24206: 12 files, #8478: 93, #16129: 121, #12165: 143, #16471: 165). Every selector the extension uses lives in `src/github/page/selectors.ts`.
 
 ## Which page is served
 

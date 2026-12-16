@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { copiedRows, parseDiffEntries, type DiffLine } from '../src/github/input/copied.ts'
-import { isMoveWithinHunk } from '../src/logic/hunks.ts'
-import { changedRuns, withContext, type DescribedRun } from '../src/logic/linefolds.ts'
-import type { Row } from '../src/logic/pullrequest.ts'
-import { hiddenInRows, hunksOf, rowsDiff } from '../src/logic/rows.ts'
+import { isMoveWithinHunk } from '../src/core/hunks.ts'
+import { changedRuns, withContext, type DescribedRun } from '../src/core/linefolds.ts'
+import { hiddenInRows, hunksOf, rowsDiff, rowsOf, type Row } from '../src/core/rows.ts'
 
 const line = (type: DiffLine['type'], text: string, left: number | undefined, right: number): DiffLine => ({
   type,
@@ -12,6 +11,8 @@ const line = (type: DiffLine['type'], text: string, left: number | undefined, ri
   left,
   right,
 })
+
+const rowsFrom = (lines: DiffLine[]) => rowsOf(copiedRows(lines))
 
 const edited = [
   line('HUNK', '@@ -1,5 +1,6 @@ export const load = () => {', 0, 0),
@@ -27,7 +28,7 @@ const edited = [
 
 test('lays the lines of a diff out in the rows of the split view', () => {
   assert.deepEqual(
-    copiedRows(edited).map(({ left, right, changed, blank, header }) => ({ left, right, changed, blank, header })),
+    rowsFrom(edited).map(({ left, right, changed, blank, header }) => ({ left, right, changed, blank, header })),
     [
       { left: undefined, right: undefined, changed: false, blank: false, header: '@@ -1,5 +1,6 @@ export const load = () => {' },
       { left: 1, right: 1, changed: false, blank: false, header: undefined },
@@ -42,7 +43,7 @@ test('lays the lines of a diff out in the rows of the split view', () => {
 })
 
 test('pairs the removed and added lines of each change of a run that has several', () => {
-  const rows = copiedRows([
+  const rows = rowsFrom([
     line('DELETION', '-a', 1, 0),
     line('ADDITION', '+b', 1, 1),
     line('DELETION', '-c', 2, 1),
@@ -60,7 +61,7 @@ test('pairs the removed and added lines of each change of a run that has several
 })
 
 test('finds the same runs, and words them as a diff, as from the rows of the page', () => {
-  const rows = copiedRows(edited)
+  const rows = rowsFrom(edited)
   const runs = changedRuns(rows)
   assert.deepEqual(
     runs.map(({ range }) => range),
@@ -81,7 +82,7 @@ test('finds the same runs, and words them as a diff, as from the rows of the pag
 })
 
 test('sees a hunk that only moves lines within itself', () => {
-  const moved = copiedRows([
+  const moved = rowsFrom([
     line('HUNK', '@@ -1,2 +1,2 @@', 0, 0),
     line('DELETION', '-const a = 1', 1, 0),
     line('CONTEXT', ' const b = 2', 2, 1),
@@ -89,7 +90,7 @@ test('sees a hunk that only moves lines within itself', () => {
   ])
   const movesWithin = (rows: Row[]) => hunksOf(rows).map(({ lines }) => isMoveWithinHunk(lines.map(({ texts }) => texts)))
   assert.deepEqual(movesWithin(moved), [true])
-  assert.deepEqual(movesWithin(copiedRows(edited)), [false])
+  assert.deepEqual(movesWithin(rowsFrom(edited)), [false])
 })
 
 test('reads the diffs of the files whose lines were sent and are all of a known kind', () => {
@@ -114,7 +115,7 @@ test('reads an added file, whose lines have no number on the left', () => {
       ],
     },
   ]
-  const rows = copiedRows(parseDiffEntries(entries).get('src/new.ts') ?? [])
+  const rows = rowsFrom(parseDiffEntries(entries).get('src/new.ts') ?? [])
   assert.deepEqual(
     changedRuns(rows).map(({ range }) => range),
     [{ oldStart: 0, oldLength: 0, newStart: 1, newLength: 2 }],
@@ -136,7 +137,7 @@ const comments: DescribedRun = {
 }
 
 test('counts the lines Files changed hides in a file, and sums the file up only when that is every change', () => {
-  const rows = copiedRows(edited)
+  const rows = rowsFrom(edited)
   const none = () => undefined
   assert.deepEqual(hiddenInRows(rows, [imports], none), { lines: { additions: 1, deletions: 2 }, summary: undefined })
   assert.deepEqual(hiddenInRows(rows, [imports, comments], none), {
@@ -147,7 +148,7 @@ test('counts the lines Files changed hides in a file, and sums the file up only 
 })
 
 test('hides the lines of a hunk that is skimmed whole and sums the file up by its description', () => {
-  const moved = copiedRows([
+  const moved = rowsFrom([
     line('HUNK', '@@ -1,2 +1,2 @@', 0, 0),
     line('DELETION', '-const a = 1', 1, 0),
     line('CONTEXT', ' const b = 2', 2, 1),

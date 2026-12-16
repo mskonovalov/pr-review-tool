@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { categories } from '../src/logic/categories.ts'
-import type { FileLabels, Group, Priority } from '../src/logic/labels.ts'
+import { categories } from '../src/github/view/categories.ts'
+import type { FileLabels } from '../src/contract/plan.ts'
+import type { Group, Priority } from '../src/contract/vocabulary.ts'
 
 const file = (path: string, group: Group, priority: Priority): FileLabels & { path: string } => ({
   path,

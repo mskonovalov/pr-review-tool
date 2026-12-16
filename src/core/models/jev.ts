@@ -1,8 +1,9 @@
-import { isRecord } from '../logic/json.ts'
-import { focuses, type Focus, type LabelledFile } from '../logic/focus.ts'
-import { groupName, movedCodeLabel, statusLabels, type Description } from '../logic/labels.ts'
-import type { Goal, RunAnswer } from '../logic/models.ts'
-import type { ChangeItem } from '../logic/semantic.ts'
+import { isRecord } from '../../contract/json.ts'
+import { focuses, type Focus, groupName, type Description } from '../../contract/vocabulary.ts'
+import type { LabelledFile } from '../../contract/plan.ts'
+import { movedCodeLabel, statusLabels } from '../labels.ts'
+import type { Goal, RunAnswer } from './models.ts'
+import type { ChangeItem } from '../../contract/plan.ts'
 
 export type StoredAnswer = { at: number; body: string }
 

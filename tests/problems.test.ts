@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { problemNote } from '../src/logic/problems.ts'
+import { problemNote } from '../src/core/problems.ts'
 
 test('nothing is said when everything was read and answered', () => {
   assert.equal(problemNote({ commitsUnread: false, unreadFiles: 0, unanswered: 0 }), '')

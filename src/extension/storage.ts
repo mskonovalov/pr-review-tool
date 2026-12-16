@@ -1,8 +1,15 @@
-import { choicesKeyPrefix, defaultSettings, parsePullRequestChoices, parseSettings, type Choices, type Settings } from '../logic/choices.ts'
+import {
+  choicesKeyPrefix,
+  defaultSettings,
+  parsePullRequestChoices,
+  parseSettings,
+  type Choices,
+  type Settings,
+} from '../core/choices.ts'
 import { parseGatewayToken, type GatewayToken } from './gateway.ts'
-import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from '../logic/hunks.ts'
-import { jevAnswerKeyPrefix, oldAnswerKeys, parseStoredAnswer, recentAnswer } from '../llm/jev.ts'
-import type { Choice } from '../logic/labels.ts'
+import { parseHunkLabels, serialiseHunkLabels, type HunkLabels } from '../core/hunks.ts'
+import { jevAnswerKeyPrefix, oldAnswerKeys, parseStoredAnswer, recentAnswer } from '../core/models/jev.ts'
+import type { Choice } from '../contract/vocabulary.ts'
 
 const settingsKey = 'settings'
 const hunkLabelsKey = 'hunkLabels'

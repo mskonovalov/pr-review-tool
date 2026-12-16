@@ -1,11 +1,19 @@
-import type { Section } from '../../logic/focus.ts'
-import { groupColor, groupName, groups, priorities, type Choice, type Description } from '../../logic/labels.ts'
-import type { FilePlan } from '../../logic/plan.ts'
-import type { ChangedFile } from '../input/reader.ts'
-import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from '../selectors.ts'
-import type { ChangeItem } from '../../logic/semantic.ts'
+import type { Section, FilePlan, ChangeItem } from '../../contract/plan.ts'
+import { groupColor } from './colors.ts'
+import { groupName, groups, priorities, type Choice, type Description } from '../../contract/vocabulary.ts'
+import { fileHeaderSelector, fileWrapperSelector, treeFileSelector } from '../page/selectors.ts'
 
-export type PageFile = ChangedFile & FilePlan
+// What the view needs of a file on the page.
+export type ShownFile = {
+  path: string
+  block: Element
+  header: Element
+  collapseButton: HTMLButtonElement
+  collapsed: boolean
+  loaded: boolean
+}
+
+export type PageFile = ShownFile & FilePlan
 
 const headingClass = 'prr-heading'
 const controlsClass = 'prr-labels'

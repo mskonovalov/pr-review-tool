@@ -1,18 +1,14 @@
+import { formatHunkHeader, parseHunkHeader, type HunkRange } from '../contract/hunk.ts'
+import type { ChangeItem, FileLabels, FilePlan, Plan } from '../contract/plan.ts'
+import type { Conversation, PullRequest, ReviewFile } from '../contract/pullrequest.ts'
+import { groups, type Choice, type Description, type Focus } from '../contract/vocabulary.ts'
+import { hunkBars, lineBars } from './bars.ts'
 import { movedBlocks } from './blocks.ts'
 import type { Settings } from './choices.ts'
-import { arrange, defaultFocus, intentDecision, openedByIntent, type Focus } from './focus.ts'
-import {
-  formatHunkHeader,
-  isMoveWithinHunk,
-  movedHunkLabel,
-  parseHunkHeader,
-  skimLabelFor,
-  type Comparison,
-  type HunkLabel,
-  type HunkLabels,
-  type HunkRange,
-} from './hunks.ts'
-import { groups, labelsFor, movedCodeLabel, type Choice, type Description, type FileLabels } from './labels.ts'
+import { arrange, defaultFocus, intentDecision, openedByIntent } from './focus.ts'
+import { isMoveWithinHunk, movedHunkLabel, skimLabelFor, type HunkLabel, type HunkLabels } from './hunks.ts'
+import type { Comparison } from '../contract/pullrequest.ts'
+import { labelsFor, movedCodeLabel } from './labels.ts'
 import {
   changedRuns,
   isRunFolded,
@@ -24,13 +20,11 @@ import {
   type LinePart,
   type MovedLines,
 } from './linefolds.ts'
-import { describedRun, goalNote, trustedFocus, type Models } from './models.ts'
+import { describedRun, goalNote, trustedFocus, type Models } from './models/models.ts'
 import { deletedBodies, movedLines, pairMoves, type Move } from './moves.ts'
-import type { FilePlan, Plan } from './plan.ts'
 import { problemNote } from './problems.ts'
-import type { Conversation, PullRequest, ReviewFile } from './pullrequest.ts'
-import { hiddenInRows, hunksOf, rowsDiff } from './rows.ts'
-import { describeChanges, isParsed, type ChangeItem } from './semantic.ts'
+import { hiddenInRows, hunksOf, rowsDiff, rowsOf, type Row } from './rows.ts'
+import { describeChanges, isParsed } from './semantic.ts'
 
 const askedTogether = 16
 
@@ -49,7 +43,9 @@ export type Context = {
 
 type Task = () => Promise<void>
 
-type Labelled = ReviewFile & FileLabels
+type ReadFile = Omit<ReviewFile, 'rows'> & { rows: Row[] | undefined }
+
+type Labelled = ReadFile & FileLabels
 
 type Answers = {
   read: number
@@ -107,7 +103,7 @@ const reasonOf = (error: unknown) => (error instanceof Error ? error.message : S
 
 const hunkKey = (path: string, range: HunkRange) => `${path} ${formatHunkHeader(range)}`
 
-const changesRead = (files: ReviewFile[]) => files.every((file) => !isParsed(file.path) || file.changes !== undefined)
+const changesRead = (files: ReadFile[]) => files.every((file) => !isParsed(file.path) || file.changes !== undefined)
 
 // Answers are for one pair of commits: a view of other commits needs a review of its own.
 export const startReview = (models: Models, onChange: () => void) => {
@@ -213,7 +209,7 @@ export const startReview = (models: Models, onChange: () => void) => {
     return { ...group, ...skim, ...intent, ...choice }
   }
 
-  const labelled = (files: ReviewFile[], opened: string[], { settings, choices }: Context, title: string) => {
+  const labelled = (files: ReadFile[], opened: string[], { settings, choices }: Context, title: string) => {
     const found = Object.fromEntries(
       [...answers.generatedFiles, ...answers.skimmedFiles.keys(), ...opened].map((path) => [
         path,
@@ -283,7 +279,11 @@ export const startReview = (models: Models, onChange: () => void) => {
     const { title, conversation } = pullRequest
     const { catalogue } = context.settings
     const skimmedBefore = answers.skimmedFiles.size
-    const read = pullRequest.files.filter((file) => file.changes !== undefined)
+    const known: ReadFile[] = pullRequest.files.map((file) => ({
+      ...file,
+      rows: file.rows === undefined ? undefined : rowsOf(file.rows),
+    }))
+    const read = known.filter((file) => file.changes !== undefined)
     if (read.length !== answers.read) {
       answers.read = read.length
       answers.moves = pairMoves(read.flatMap((file) => file.changes ?? []))
@@ -295,9 +295,9 @@ export const startReview = (models: Models, onChange: () => void) => {
     if (intentAsked && conversation !== undefined) answers.intent ??= askForIntent(title, conversation)
     // Until the scores are in, nothing is opened for the intent, so that no file is opened and then folded again.
     const intentKnown = context.asking !== undefined && (!intentAsked || answers.coreSettled)
-    const judged = labelled(pullRequest.files, [], context, title)
+    const judged = labelled(known, [], context, title)
     const opened = intentKnown ? openedByIntent(judged, answers.coreScores) : []
-    const files = labelled(pullRequest.files, opened, context, title)
+    const files = labelled(known, opened, context, title)
     const focus = reviewer.focus ?? answers.goal ?? defaultFocus(files)
     const sections = reviewer.showAll ? [] : arrange(files, focus)
     const arranged = new Set(sections.flatMap(({ entries }) => entries.flatMap(({ file, fold }) => (fold ? [file.path] : []))))
@@ -319,11 +319,14 @@ export const startReview = (models: Models, onChange: () => void) => {
       void askForGoal(title, conversation.description, files)
     }
     const unfolded = files.filter((file) => !isFolded(file))
-    // A file is described once its own changes are read: they say which of its lines moved to or from another file.
-    const described = unfolded.filter(
-      (file) => file.rows !== undefined && (!isParsed(file.path) || file.changes !== undefined) && groupKnown(file),
-    )
-    if (!reviewer.showAll) findMovedHunks(described, catalogue)
+    if (!reviewer.showAll)
+      findMovedHunks(
+        unfolded.filter((file) => file.rows !== undefined && (!isParsed(file.path) || file.changes !== undefined)),
+        catalogue,
+      )
+    // A question about a run names the parts that moved between files, so it waits until every file is read: asked earlier, the same run would be worded differently from one visit to the next.
+    const movesKnown = filesRead || !readable
+    const described = unfolded.filter((file) => file.rows !== undefined && movesKnown && groupKnown(file))
     const movesSkimmed = (catalogue.find(({ label }) => label === movedCodeLabel)?.priority ?? 'skim') === 'skim'
     const bodies = new Map<string, DeletedBody[]>()
     const bodiesOf = (file: Labelled) => {
@@ -397,12 +400,11 @@ export const startReview = (models: Models, onChange: () => void) => {
           ...(score === undefined ? [] : [`intent ${score.toFixed(2)}`]),
           ...(summary === undefined ? [] : [`all changes skimmed: ${summary}`]),
         ].join(' · '),
-        parts: barred ? partsOf(file) : [],
-        hunks: barred
-          ? hunksOf(file.rows ?? []).flatMap(({ range }) => {
-              const label = skimLabel(file, range)
-              return label === undefined ? [] : [label]
-            })
+        bars: barred
+          ? [
+              ...hunkBars(file.rows ?? [], (range) => skimLabel(file, range)),
+              ...lineBars(file.rows ?? [], partsOf(file)),
+            ]
           : [],
       }
     })
@@ -449,7 +451,18 @@ export const startReview = (models: Models, onChange: () => void) => {
         unreadFiles: pullRequest.files.filter(({ unread }) => unread).length,
         unanswered: answers.unanswered,
       }),
-      wanted: { conversation: asking && conversation === undefined, texts },
+      wanted: {
+        conversation: asking && conversation === undefined,
+        // The files shown open are read first.
+        changes:
+          reviewer.showAll || !readable
+            ? []
+            : [...unfolded, ...files.filter(isFolded)]
+                .filter((file) => isParsed(file.path) && file.changes === undefined)
+                .map(({ path }) => path),
+        texts,
+        diffs: movesKnown ? unfolded.flatMap(({ path, rows }) => (rows === undefined ? [path] : [])) : [],
+      },
     }
   }
 

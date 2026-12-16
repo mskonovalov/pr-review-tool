@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chatText, intentRequest, keptIntentRequest, parseIntent, parseKeptIntent } from '../src/llm/intent.ts'
+import { chatText, intentRequest, keptIntentRequest, parseIntent, parseKeptIntent } from '../src/core/models/intent.ts'
 
 test('the model is given the title and the whole description, and nothing of the files', () => {
   const description = 'It fixes padding of empty strings. '.repeat(200)

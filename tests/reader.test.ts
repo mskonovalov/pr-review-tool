@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseFileList, parseLineCounts } from '../src/github/input/reader.ts'
-import { changesPath } from '../src/github/selectors.ts'
+import { parseFileList } from '../src/github/input/reader.ts'
+import { parseLineCounts } from '../src/github/page/dom.ts'
+import { changesPath } from '../src/github/page/selectors.ts'
 
 test('parses plural and singular line counts', () => {
   assert.deepEqual(parseLineCounts('Lines changed: 46 additions & 3 deletions'), { additions: 46, deletions: 3 })

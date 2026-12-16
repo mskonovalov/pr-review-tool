@@ -1,56 +1,6 @@
-import { isRecord } from './json.ts'
+import type { ChangeItem, ChangeKind } from '../contract/plan.ts'
+import type { SemanticChange } from '../contract/pullrequest.ts'
 import type { Move } from './moves.ts'
-
-export const changeTypes = ['added', 'modified', 'deleted', 'moved', 'renamed', 'reordered'] as const
-
-export type ChangeType = (typeof changeTypes)[number]
-
-export type SemanticChange = {
-  path: string
-  changeType: ChangeType
-  entityType: string
-  name: string
-  oldName: string | undefined
-  startLine: number
-  endLine: number
-  cosmetic: boolean
-  content: string
-}
-
-export type ChangeKind = ChangeType | 'cosmetic'
-
-export type ChangeItem = { kind: ChangeKind; text: string; title: string }
-
-const parseChange = (value: unknown): SemanticChange | undefined => {
-  if (!isRecord(value)) return undefined
-  const { filePath, entityType, entityName, parentName, oldEntityName, startLine, endLine } = value
-  const changeType = changeTypes.find((candidate) => candidate === value.changeType)
-  const content = changeType === 'deleted' ? value.beforeContent : value.afterContent
-  return typeof filePath === 'string' &&
-    typeof entityType === 'string' &&
-    typeof entityName === 'string' &&
-    typeof startLine === 'number' &&
-    typeof endLine === 'number' &&
-    changeType !== undefined
-    ? {
-        path: filePath,
-        changeType,
-        entityType,
-        name: typeof parentName === 'string' ? `${parentName}.${entityName}` : entityName,
-        oldName: typeof oldEntityName === 'string' ? oldEntityName : undefined,
-        startLine,
-        endLine,
-        cosmetic: value.structuralChange === false,
-        content: typeof content === 'string' ? content : '',
-      }
-    : undefined
-}
-
-export const parseSemanticChanges = (value: unknown): SemanticChange[] | undefined => {
-  if (!isRecord(value) || !Array.isArray(value.changes)) return undefined
-  const changes = value.changes.map(parseChange)
-  return changes.every((change) => change !== undefined) ? changes : undefined
-}
 
 const parsedExtensions = '.ts .mts .cts .tsx .js .jsx .mjs .cjs .es6 .py .pyi .go .sh .hcl .tf .tfvars'.split(' ')
 

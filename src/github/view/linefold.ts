@@ -1,25 +1,13 @@
-import { formatHunkHeader, type HunkRange } from '../../logic/hunks.ts'
+import { formatHunkHeader, type HunkRange } from '../../contract/hunk.ts'
+import { foldableRows, type PageDiffRow } from '../page/dom.ts'
+import { hunkRowsSelector, lineBarClass } from '../page/selectors.ts'
 import type { PageFile } from './layout.ts'
-import { lineFolds, type LinePart } from '../../logic/linefolds.ts'
-import { foldableRows } from '../input/reader.ts'
-import { hunkRowsSelector, lineBarClass } from '../selectors.ts'
 
 const keyAttribute = 'data-prr-lines'
 
 const lineStyle = document.createElement('style')
 
-const barText = (part: LinePart) => {
-  if ('deleted' in part) return `… deleted body of ${part.deleted} …`
-  if ('description' in part) return `… ${part.description} · ${part.reason} …`
-  return part.side === 'after' ? `… moved from ${part.other}, unchanged …` : `… moved to ${part.other} …`
-}
-
-const keyWord = (part: LinePart) => {
-  if ('description' in part) return 'run'
-  return 'deleted' in part ? 'deleted' : 'moved'
-}
-
-type Fold = { blockId: string; key: string; first: Element; text: string; rows: number; range: HunkRange }
+type Fold = { blockId: string; key: string; first: Element; text: string; title: string; range: HunkRange }
 
 const barSelector = (key: string) => `tr.${lineBarClass}[${keyAttribute}="${key}"]`
 
@@ -33,7 +21,7 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   const button = document.createElement('button')
   button.type = 'button'
   button.textContent = fold.text
-  button.title = `${String(fold.rows)} ${fold.rows === 1 ? 'line' : 'lines'} hidden · Show`
+  button.title = fold.title
   button.addEventListener('click', () => {
     onExpand(fold.key)
   })
@@ -42,19 +30,24 @@ const setBar = (fold: Fold, onExpand: (key: string) => void) => {
   fold.first.before(bar)
 }
 
-const foldsOf = (file: PageFile, parts: LinePart[], expanded: Set<string>): Fold[] => {
+const isWithin = (line: number | undefined, start: number, length: number) =>
+  line !== undefined && line >= start && line < start + length
+
+// Line numbers only grow down a diff, so the first row with a line of the range is the first row the bar hides.
+const firstRow = (rows: PageDiffRow[], { oldStart, oldLength, newStart, newLength }: HunkRange) =>
+  rows.find(({ left, right }) => isWithin(left, oldStart, oldLength) || isWithin(right, newStart, newLength))?.row
+
+const foldsOf = (file: PageFile, expanded: Set<string>): Fold[] => {
   const rows = foldableRows(file.block)
-  return lineFolds(rows, parts).flatMap(({ part, first, rows: size, range }) => {
-    const key = `${file.block.id} ${keyWord(part)} ${formatHunkHeader(range)}`
-    const row = rows[first]?.row
-    return row === undefined || expanded.has(key)
-      ? []
-      : [{ blockId: file.block.id, key, first: row, text: barText(part), rows: size, range }]
+  return file.bars.flatMap(({ kind, range, text, title }) => {
+    const key = `${file.block.id} ${kind} ${formatHunkHeader(range)}`
+    const first = kind === 'hunk' ? undefined : firstRow(rows, range)
+    return first === undefined || expanded.has(key) ? [] : [{ blockId: file.block.id, key, first, text, title, range }]
   })
 }
 
 export const applyLineFolds = (files: PageFile[], expanded: Set<string>, onExpand: (key: string) => void) => {
-  const folds = files.flatMap((file) => foldsOf(file, file.parts, expanded))
+  const folds = files.flatMap((file) => foldsOf(file, expanded))
   const firstRows = new Map(folds.map(({ key, first }) => [key, first]))
   document.querySelectorAll(`tr.${lineBarClass}`).forEach((bar) => {
     const first = firstRows.get(bar.getAttribute(keyAttribute) ?? '')

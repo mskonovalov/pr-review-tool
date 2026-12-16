@@ -1,7 +1,6 @@
-import type { HunkRow } from '../../logic/hunks.ts'
-import { isRecord } from '../../logic/json.ts'
-import { diffRowOf } from '../../logic/linefolds.ts'
-import type { Row } from '../../logic/pullrequest.ts'
+import type { HunkRow } from '../../contract/hunk.ts'
+import { isRecord } from '../../contract/json.ts'
+import type { PageRow } from '../../contract/pullrequest.ts'
 
 type LineType = 'HUNK' | 'CONTEXT' | 'ADDITION' | 'DELETION'
 
@@ -31,17 +30,16 @@ const parseDiffEntry = (value: unknown): [string, DiffLine[]][] => {
 export const parseDiffEntries = (value: unknown): Map<string, DiffLine[]> =>
   new Map((Array.isArray(value) ? value : []).flatMap(parseDiffEntry))
 
-const headerRow = (header: string): Row => ({
+const headerRow = (header: string): PageRow => ({
   left: undefined,
   right: undefined,
-  changed: false,
-  blank: false,
   header,
   texts: { left: undefined, right: undefined },
 })
 
-const lineRow = (left: number | undefined, right: number | undefined, texts: HunkRow): Row => ({
-  ...diffRowOf(left, right, texts),
+const lineRow = (left: number | undefined, right: number | undefined, texts: HunkRow): PageRow => ({
+  left,
+  right,
   header: undefined,
   texts,
 })
@@ -54,7 +52,7 @@ const pairedRows = (removed: DiffLine[], added: DiffLine[]) =>
     lineRow(removed[index]?.left, added[index]?.right, { left: removed[index]?.text, right: added[index]?.text }),
   )
 
-const changedRows = (block: DiffLine[]): Row[] => {
+const changedRows = (block: DiffLine[]): PageRow[] => {
   const next = block.findIndex((line, index) => line.type === 'DELETION' && block[index - 1]?.type === 'ADDITION')
   const first = next === -1 ? block : block.slice(0, next)
   const rows = pairedRows(
@@ -64,7 +62,7 @@ const changedRows = (block: DiffLine[]): Row[] => {
   return next === -1 ? rows : [...rows, ...changedRows(block.slice(next))]
 }
 
-export const copiedRows = (lines: DiffLine[]): Row[] =>
+export const copiedRows = (lines: DiffLine[]): PageRow[] =>
   lines.flatMap((line, index) => {
     if (line.type === 'HUNK') return [headerRow(line.text)]
     // An unchanged line's text has no marker on the page.

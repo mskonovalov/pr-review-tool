@@ -1,15 +1,5 @@
-import { groupName, groups, type FileLabels, type Group, type Priority } from './labels.ts'
-
-export const focuses = ['feature/fix', 'refactor', 'docs', 'tests'] as const
-
-export type Focus = (typeof focuses)[number]
-
-export type LabelledFile = FileLabels & { path: string; additions: number; deletions: number }
-
-export type Section<F extends LabelledFile> = {
-  heading: string
-  entries: { file: F; fold: boolean }[]
-}
+import type { LabelledFile, Section } from '../contract/plan.ts'
+import { groupName, groups, type Focus, type Group, type Priority } from '../contract/vocabulary.ts'
 
 type Slot = { heading: string; promoted: boolean; matches: (file: LabelledFile) => boolean }
 

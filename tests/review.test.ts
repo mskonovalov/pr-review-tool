@@ -1,29 +1,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultSettings } from '../src/logic/choices.ts'
-import { diffRowOf } from '../src/logic/linefolds.ts'
-import type { Description } from '../src/logic/labels.ts'
-import type { Models } from '../src/logic/models.ts'
-import type { Plan } from '../src/logic/plan.ts'
-import type { PullRequest, ReviewFile, Row } from '../src/logic/pullrequest.ts'
-import { startReview, type Context, type Reviewer } from '../src/logic/review.ts'
-import type { SemanticChange } from '../src/logic/semantic.ts'
+import type { Plan } from '../src/contract/plan.ts'
+import type { PageRow, PullRequest, ReviewFile, SemanticChange } from '../src/contract/pullrequest.ts'
+import type { Description } from '../src/contract/vocabulary.ts'
+import { defaultSettings } from '../src/core/choices.ts'
+import type { Models } from '../src/core/models/models.ts'
+import { startReview, type Context, type Reviewer } from '../src/core/review.ts'
 
-const header = (text: string): Row => ({
+const header = (text: string): PageRow => ({
   left: undefined,
   right: undefined,
-  changed: false,
-  blank: false,
   header: text,
   texts: { left: undefined, right: undefined },
 })
 
-const line = (left: number | undefined, right: number | undefined, before?: string, after?: string): Row => {
-  const texts = { left: before, right: after }
-  return { ...diffRowOf(left, right, texts), header: undefined, texts }
-}
+const line = (left: number | undefined, right: number | undefined, before?: string, after?: string): PageRow => ({
+  left,
+  right,
+  header: undefined,
+  texts: { left: before, right: after },
+})
 
-const file = (path: string, additions: number, deletions: number, rows: Row[] | undefined): ReviewFile => ({
+const file = (path: string, additions: number, deletions: number, rows: PageRow[] | undefined): ReviewFile => ({
   path,
   status: 'modified',
   additions,
@@ -88,11 +86,11 @@ test('without a model, files are grouped by path and the groups to skim are fold
   const review = startReview(silent, () => undefined)
   const plan = review.plan(pullRequest([upload, guide, lock]), context(false), reviewer)
   assert.deepEqual(
-    plan.files.map(({ path, group, priority, fold, parts }) => ({ path, group, priority, fold, parts })),
+    plan.files.map(({ path, group, priority, fold, bars }) => ({ path, group, priority, fold, bars })),
     [
-      { path: 'src/upload.ts', group: 'production', priority: 'review', fold: false, parts: [] },
-      { path: 'docs/guide.md', group: 'docs', priority: 'skim', fold: true, parts: [] },
-      { path: 'package-lock.json', group: 'generated', priority: 'skim', fold: true, parts: [] },
+      { path: 'src/upload.ts', group: 'production', priority: 'review', fold: false, bars: [] },
+      { path: 'docs/guide.md', group: 'docs', priority: 'skim', fold: true, bars: [] },
+      { path: 'package-lock.json', group: 'generated', priority: 'skim', fold: true, bars: [] },
     ],
   )
   assert.deepEqual(
@@ -102,7 +100,7 @@ test('without a model, files are grouped by path and the groups to skim are fold
   assert.equal(plan.focus, 'feature/fix')
   assert.equal(plan.waiting, false)
   assert.deepEqual(plan.linesLeft, { additions: 2, deletions: 1 })
-  assert.deepEqual(plan.wanted, { conversation: false, texts: [] })
+  assert.deepEqual(plan.wanted, { conversation: false, changes: [], texts: [], diffs: [] })
 })
 
 test('asks the models through their interface and plans from what they answer', async () => {
@@ -141,11 +139,18 @@ test('asks the models through their interface and plans from what they answer', 
   assert.equal(plan.problem, '')
   const [code, docs, generated] = plan.files
   assert.deepEqual(
-    { note: code?.note, folded: code?.folded, parts: code?.parts },
+    { note: code?.note, folded: code?.folded, bars: code?.bars },
     {
       note: 'intent 0.90',
       folded: false,
-      parts: [{ before: { start: 2, end: 2 }, after: { start: 2, end: 2 }, description: 'imports', reason: 'Jev 0.95' }],
+      bars: [
+        {
+          kind: 'run',
+          range: { oldStart: 2, oldLength: 1, newStart: 2, newLength: 1 },
+          text: '… imports · Jev 0.95 …',
+          title: '1 line hidden · Show',
+        },
+      ],
     },
   )
   assert.deepEqual([docs?.folded, generated?.folded], [true, true])
@@ -205,8 +210,8 @@ test('hides a hunk that only moves lines when moved code is skimmed, unless it h
   const skimming = startReview(silent, () => undefined)
   const first = skimming.plan(moved, context(false), reviewer)
   assert.deepEqual(
-    first.files[0]?.hunks.map(({ description, reason }) => ({ description, reason })),
-    [{ description: 'moved code', reason: 'the same lines, moved within this hunk' }],
+    first.files[0]?.bars.map(({ kind, text }) => ({ kind, text })),
+    [{ kind: 'hunk', text: 'moved code: the same lines, moved within this hunk · 9 lines hidden · Show' }],
   )
   const skimmed = await settled(() => skimming.plan(moved, context(false), reviewer))
   assert.deepEqual(
@@ -224,10 +229,10 @@ test('hides a hunk that only moves lines when moved code is skimmed, unless it h
   const reading = startReview(silent, () => undefined)
   const read = await settled(() => reading.plan(moved, context(false, { ...defaultSettings, catalogue: reviewed }), reviewer))
   assert.deepEqual(
-    read.files.map(({ hunks, fold }) => ({ hunks, fold })),
+    read.files.map(({ bars, fold }) => ({ bars, fold })),
     [
-      { hunks: [], fold: false },
-      { hunks: [], fold: false },
+      { bars: [], fold: false },
+      { bars: [], fold: false },
     ],
   )
 
@@ -246,10 +251,16 @@ test('hides a hunk that only moves lines when moved code is skimmed, unless it h
   const keeping = startReview(silent, () => undefined)
   const holding = await settled(() => keeping.plan(withBody, context(false), reviewer))
   assert.deepEqual(
-    holding.files.map(({ hunks, parts }) => ({ hunks, parts })),
+    holding.files.map(({ bars }) => bars.map(({ kind, range, text }) => ({ kind, range, text }))),
     [
-      { hunks: [], parts: [{ side: 'before', start: 2, end: 3, deleted: 'a' }] },
-      { hunks: [], parts: [] },
+      [
+        {
+          kind: 'deleted',
+          range: { oldStart: 2, oldLength: 2, newStart: 0, newLength: 0 },
+          text: '… deleted body of a …',
+        },
+      ],
+      [],
     ],
   )
   assert.deepEqual(holding.linesLeft, { additions: 6, deletions: 3 })

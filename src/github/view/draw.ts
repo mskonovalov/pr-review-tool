@@ -1,10 +1,10 @@
-import type { Focus } from '../../logic/focus.ts'
-import { colorRules, type ChosenColors, type Description, type Group } from '../../logic/labels.ts'
-import type { Plan } from '../../logic/plan.ts'
-import type { ChangedFile } from '../input/reader.ts'
+import type { Focus } from '../../contract/vocabulary.ts'
+import { colorRules } from './colors.ts'
+import type { ChosenColors, Description, Group } from '../../contract/vocabulary.ts'
+import type { Plan } from '../../contract/plan.ts'
 import { removeDiffstat, renderDiffstat } from './diffstat.ts'
 import { applyHunkFolds, removeHunkFolds } from './hunkfold.ts'
-import { applyLayout, removeLayout, type OnChoice, type PageFile } from './layout.ts'
+import { applyLayout, removeLayout, type OnChoice, type PageFile, type ShownFile } from './layout.ts'
 import { applyLineFolds, removeLineFolds } from './linefold.ts'
 import { removeToolbar, renderToolbar, type ToolbarState } from './toolbar.ts'
 import { applyTreeView, removeTreeView, type TreeViewHandlers } from './treeview.ts'
@@ -36,7 +36,7 @@ const setColors = (chosen: ChosenColors) => {
   if (colorStyle.textContent !== css) colorStyle.textContent = css
 }
 
-export const pageFiles = (files: ChangedFile[], plan: Plan): PageFile[] => {
+export const pageFiles = (files: ShownFile[], plan: Plan): PageFile[] => {
   const planned = new Map(plan.files.map((file) => [file.path, file]))
   return files.flatMap((file) => {
     const entry = planned.get(file.path)
@@ -61,14 +61,14 @@ export const drawPlan = (list: Element, files: PageFile[], plan: Plan, drawing: 
   if (plain) removeHunkFolds()
   else
     applyHunkFolds(
-      files.filter(({ hunks }) => hunks.length > 0),
+      files.filter(({ bars }) => bars.length > 0),
       drawing.expandedHunks,
       handlers.onExpand,
     )
   if (plain) removeLineFolds()
   else
     applyLineFolds(
-      files.filter(({ parts }) => parts.length > 0),
+      files.filter(({ bars }) => bars.length > 0),
       drawing.expandedHunks,
       handlers.onExpand,
     )

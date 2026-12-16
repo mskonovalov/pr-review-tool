@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseTicket, parseTicketServer, ticketIds, ticketRequest } from '../src/llm/ticket.ts'
+import { parseTicket, parseTicketServer, ticketIds, ticketRequest } from '../src/core/models/ticket.ts'
 import { parseHeadBranch } from '../src/github/input/pagedata.ts'
 
 test("reads the pull request's branch from the embedded page data", () => {

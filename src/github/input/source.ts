@@ -1,5 +1,4 @@
-import type { Conversation, ListedFile, PullRequest, Row } from '../../logic/pullrequest.ts'
-import { isParsed, type SemanticChange } from '../../logic/semantic.ts'
+import type { Conversation, ListedFile, PageRow, PullRequest, SemanticChange } from '../../contract/pullrequest.ts'
 import { readChanges, readText, type Differ } from './changes.ts'
 import { copiedRows } from './copied.ts'
 import { rawFilePath, type CommitRange } from './pagedata.ts'
@@ -24,7 +23,7 @@ export type Read = {
   shown: Map<string, CommitRange>
   listRequested: boolean
   list: { files: ListedFile[]; range: CommitRange; diffRange: string | undefined } | undefined
-  copies: Map<string, Row[]>
+  copies: Map<string, PageRow[]>
   diffsRequested: Set<string>
   diffsAwaited: number
   changesRequested: Set<string>
@@ -82,7 +81,7 @@ export const requestChanges = (
   diff: Differ,
   onChange: () => void,
 ) => {
-  const wanted = files.filter((file) => isParsed(file.path) && !read.changesRequested.has(file.path))
+  const wanted = files.filter((file) => !read.changesRequested.has(file.path))
   if (wanted.length === 0) return
   wanted.forEach((file) => {
     read.changesRequested.add(file.path)
@@ -173,7 +172,7 @@ export const pullRequestRead = (
   read: Read,
   title: string,
   commits: PullRequest['commits'],
-  files: (ListedFile & { rows: Row[] | undefined })[],
+  files: (ListedFile & { rows: PageRow[] | undefined })[],
 ): PullRequest => ({
   title,
   conversation: read.conversation,

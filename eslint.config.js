@@ -22,49 +22,22 @@ export default defineConfig(
       ],
     },
   },
-  // Each folder of src may import only what stands below it, so that the logic can be run and tested with no browser, no GitHub and no model.
-  {
-    files: ['src/logic/**'],
+  // The parts know the contract and nothing of each other; docs/architecture.md says why.
+  ...[
+    { files: 'src/contract/**', others: 'core|github|extension|sem-diff', globals: ['document', 'window', 'location', 'chrome', 'fetch'] },
+    { files: 'src/core/**', others: 'github|extension|sem-diff', globals: ['document', 'window', 'location', 'chrome', 'fetch'] },
+    { files: 'src/github/page/**', others: 'core|input|view|extension', globals: ['chrome'] },
+    { files: 'src/github/input/**', others: 'core|view|extension', globals: ['chrome'] },
+    { files: 'src/github/view/**', others: 'core|input|extension', globals: ['chrome'] },
+  ].map(({ files, others, globals }) => ({
+    files: [files],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '/(llm|github|extension|sem-diff)/', message: 'src/logic imports only from src/logic.' }] },
+        { patterns: [{ regex: `/(${others})/`, message: `${files} imports nothing from ${others.replaceAll('|', ', ')}.` }] },
       ],
-      'no-restricted-globals': ['error', 'document', 'window', 'location', 'chrome', 'fetch'],
+      'no-restricted-globals': ['error', ...globals],
     },
-  },
-  {
-    files: ['src/llm/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ regex: '/(github|extension|sem-diff)/', message: 'src/llm imports only from src/llm and src/logic.' }] },
-      ],
-      'no-restricted-globals': ['error', 'document', 'window', 'location', 'chrome', 'fetch'],
-    },
-  },
-  {
-    files: ['src/github/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ regex: '/(llm|extension)/', message: 'src/github imports only from src/github and src/logic.' }] },
-      ],
-      'no-restricted-globals': ['error', 'chrome'],
-    },
-  },
-  {
-    files: ['src/github/input/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { regex: '/(llm|extension|view)/', message: 'What reads GitHub imports nothing of what draws on it.' },
-          ],
-        },
-      ],
-    },
-  },
+  })),
   { files: ['**/*.js'], extends: [tseslint.configs.disableTypeChecked] },
 )

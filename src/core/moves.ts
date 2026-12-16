@@ -1,5 +1,6 @@
 import type { DeletedBody, MovedLines } from './linefolds.ts'
-import { topLevel, unparsedChunk, type ChangeType, type SemanticChange } from './semantic.ts'
+import { topLevel, unparsedChunk } from './semantic.ts'
+import type { ChangeType, SemanticChange } from '../contract/pullrequest.ts'
 
 export type Move = { from: SemanticChange; to: SemanticChange; edited: boolean }
 

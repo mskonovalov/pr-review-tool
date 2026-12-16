@@ -5,11 +5,13 @@ import {
   parseChoices,
   parseGlobLines,
   type Settings,
-} from '../logic/choices.ts'
-import { readJson } from '../logic/json.ts'
+} from '../core/choices.ts'
+import { readJson } from '../contract/json.ts'
 import { parseMcpServers, parseModels, type GatewayToken } from './gateway.ts'
-import { parseHunkLabels } from '../logic/hunks.ts'
-import { defaultColors, groupName, groups, ruleGroups, type ChosenColors } from '../logic/labels.ts'
+import { parseHunkLabels } from '../core/hunks.ts'
+import { ruleGroups } from '../core/labels.ts'
+import { defaultColors } from '../github/view/colors.ts'
+import { groupName, groups, type ChosenColors } from '../contract/vocabulary.ts'
 import { callGateway, gatewayToken, signIn, signOut } from './signin.ts'
 import {
   clearHunkLabels,

@@ -1,8 +1,7 @@
-import type { Focus, LabelledFile } from './focus.ts'
-import type { HunkRange } from './hunks.ts'
-import type { Description } from './labels.ts'
-import type { DescribedRun } from './linefolds.ts'
-import type { ChangeItem } from './semantic.ts'
+import type { Focus, Description } from '../../contract/vocabulary.ts'
+import type { LabelledFile, ChangeItem } from '../../contract/plan.ts'
+import type { HunkRange } from '../../contract/hunk.ts'
+import type { DescribedRun } from '../linefolds.ts'
 
 export type Goal = { focus: Focus; confidence: number }
 

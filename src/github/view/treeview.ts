@@ -1,8 +1,9 @@
-import { categories, type Category } from '../../logic/categories.ts'
-import { groupColor, groupName, type Group } from '../../logic/labels.ts'
+import { categories, type Category } from './categories.ts'
+import { groupColor } from './colors.ts'
+import { groupName, type Group } from '../../contract/vocabulary.ts'
 import type { PageFile } from './layout.ts'
-import type { FileStatus } from '../../logic/pullrequest.ts'
-import { selectors } from '../selectors.ts'
+import type { FileStatus } from '../../contract/pullrequest.ts'
+import { selectors } from '../page/selectors.ts'
 
 export type TreeViewHandlers = { onByCategory: (byCategory: boolean) => void; onToggle: (group: Group) => void }
 

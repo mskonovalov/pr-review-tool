@@ -1,8 +1,38 @@
 import type { FileChange } from '../../../sem-diff/out/sem_diff.js'
-import { readJson } from '../../logic/json.ts'
-import type { ListedFile } from '../../logic/pullrequest.ts'
-import { parseSemanticChanges, type SemanticChange } from '../../logic/semantic.ts'
+import { isRecord, readJson } from '../../contract/json.ts'
+import { changeTypes, type ListedFile, type SemanticChange } from '../../contract/pullrequest.ts'
 import { rawFilePath, type CommitRange } from './pagedata.ts'
+
+const parseChange = (value: unknown): SemanticChange | undefined => {
+  if (!isRecord(value)) return undefined
+  const { filePath, entityType, entityName, parentName, oldEntityName, startLine, endLine } = value
+  const changeType = changeTypes.find((candidate) => candidate === value.changeType)
+  const content = changeType === 'deleted' ? value.beforeContent : value.afterContent
+  return typeof filePath === 'string' &&
+    typeof entityType === 'string' &&
+    typeof entityName === 'string' &&
+    typeof startLine === 'number' &&
+    typeof endLine === 'number' &&
+    changeType !== undefined
+    ? {
+        path: filePath,
+        changeType,
+        entityType,
+        name: typeof parentName === 'string' ? `${parentName}.${entityName}` : entityName,
+        oldName: typeof oldEntityName === 'string' ? oldEntityName : undefined,
+        startLine,
+        endLine,
+        cosmetic: value.structuralChange === false,
+        content: typeof content === 'string' ? content : '',
+      }
+    : undefined
+}
+
+export const parseSemanticChanges = (value: unknown): SemanticChange[] | undefined => {
+  if (!isRecord(value) || !Array.isArray(value.changes)) return undefined
+  const changes = value.changes.map(parseChange)
+  return changes.every((change) => change !== undefined) ? changes : undefined
+}
 
 export const readText = async (url: string) => {
   const response = await fetch(url)

@@ -1,4 +1,4 @@
-import { isRecord, readJson } from '../logic/json.ts'
+import { isRecord, readJson } from '../../contract/json.ts'
 
 export type Ticket = { id: string; title: string; description: string }
 

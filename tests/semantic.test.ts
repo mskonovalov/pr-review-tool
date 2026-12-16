@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { describeChanges, isParsed, parseSemanticChanges } from '../src/logic/semantic.ts'
+import { describeChanges, isParsed } from '../src/core/semantic.ts'
+import { parseSemanticChanges } from '../src/github/input/changes.ts'
 import {
   diffEntryPath,
   parseCommitRange,

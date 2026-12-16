@@ -1,5 +1,5 @@
-import type { HunkRange } from '../logic/hunks.ts'
-import type { FileStatus } from '../logic/pullrequest.ts'
+import type { HunkRange } from '../../contract/hunk.ts'
+import type { FileStatus } from '../../contract/pullrequest.ts'
 
 export const changesPath = /^\/[^/]+\/[^/]+\/pull\/\d+\/changes(\/|$)/
 

@@ -1,4 +1,5 @@
-import { isMoveWithinHunk, type HunkRow } from './hunks.ts'
+import { isMoveWithinHunk } from './hunks.ts'
+import type { HunkRow } from '../contract/hunk.ts'
 import type { DiffRow, MovedLines } from './linefolds.ts'
 
 export type TextRow = DiffRow & { texts: HunkRow }

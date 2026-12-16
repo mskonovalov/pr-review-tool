@@ -1,5 +1,5 @@
-import { readJson } from '../logic/json.ts'
-import type { Models } from '../logic/models.ts'
+import { readJson } from '../../contract/json.ts'
+import type { Models } from './models.ts'
 import {
   chatPath,
   chatText,

@@ -1,4 +1,5 @@
-import type { FileLabels, Group } from './labels.ts'
+import type { FileLabels } from '../../contract/plan.ts'
+import type { Group } from '../../contract/vocabulary.ts'
 
 const categoryOrder: Group[] = [
   'infra',

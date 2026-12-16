@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   catalogue,
-  colorRules,
   defaultPathRules,
   groupFor,
   matchesGlob,
   resolvePriority,
   ruleGroups,
   type RuleGroup,
-} from '../src/logic/labels.ts'
+} from '../src/core/labels.ts'
+import { colorRules } from '../src/github/view/colors.ts'
 
 const group = (path: string) => groupFor(path, defaultPathRules, ruleGroups)
 

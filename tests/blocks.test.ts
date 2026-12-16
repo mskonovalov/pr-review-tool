@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { movedBlocks } from '../src/logic/blocks.ts'
+import { movedBlocks } from '../src/core/blocks.ts'
 import { copiedRows, type DiffLine } from '../src/github/input/copied.ts'
-import { lineFolds } from '../src/logic/linefolds.ts'
+import { lineFolds } from '../src/core/linefolds.ts'
+import { rowsOf as rowsWithChanges } from '../src/core/rows.ts'
 
 type Read = { left: number; right: number; lines: DiffLine[] }
 
 const rowsOf = (diff: string) =>
-  copiedRows(
+  rowsWithChanges(
+    copiedRows(
     diff.split('\n').reduce<Read>(
       ({ left, right, lines }, text) => {
         const header = /^@@ -(\d+),\d+ \+(\d+)/.exec(text)
@@ -25,6 +27,7 @@ const rowsOf = (diff: string) =>
       },
       { left: 0, right: 0, lines: [] },
     ).lines,
+    ),
   )
 
 const movedUp = rowsOf(`@@ -1,4 +1,7 @@

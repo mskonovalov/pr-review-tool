@@ -1,5 +1,5 @@
-import { collapseControl, type ChangedFile } from '../input/reader.ts'
-import type { PageFile } from './layout.ts'
+import { collapseControl } from '../page/dom.ts'
+import type { PageFile, ShownFile } from './layout.ts'
 
 export type Folds = {
   collapsedByExtension: Set<string>
@@ -16,12 +16,12 @@ export const newFolds = (): Folds => ({
 })
 
 // GitHub shows a click on its collapse control only after a delay, so until then the state read is not the reviewer's doing.
-const isAwaited = (folds: Folds, file: ChangedFile) => {
+const isAwaited = (folds: Folds, file: ShownFile) => {
   const awaited = folds.awaitedCollapsed.get(file.block.id)
   return awaited !== undefined && awaited !== file.collapsed
 }
 
-export const observeFolds = (folds: Folds, files: ChangedFile[]) => {
+export const observeFolds = (folds: Folds, files: ShownFile[]) => {
   const { collapsedByExtension, collapsedByOthers, expandedByUser, awaitedCollapsed } = folds
   files.forEach((file) => {
     const id = file.block.id
@@ -34,7 +34,7 @@ export const observeFolds = (folds: Folds, files: ChangedFile[]) => {
       expandedByUser.add(id)
     }
   })
-  const isCollapsed = (file: ChangedFile) => awaitedCollapsed.get(file.block.id) ?? file.collapsed
+  const isCollapsed = (file: ShownFile) => awaitedCollapsed.get(file.block.id) ?? file.collapsed
   return {
     opened: new Set(files.flatMap(({ path, block }) => (expandedByUser.has(block.id) ? [path] : []))),
     closed: new Set(

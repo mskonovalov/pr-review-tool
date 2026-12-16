@@ -1,5 +1,5 @@
-import type { LineCounts } from '../../logic/linefolds.ts'
-import { readPullRequestCounter } from '../input/reader.ts'
+import type { LineCounts } from '../../contract/pullrequest.ts'
+import { readPullRequestCounter } from '../page/dom.ts'
 
 const statClass = 'prr-diffstat'
 
