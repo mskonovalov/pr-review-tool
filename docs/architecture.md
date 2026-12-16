@@ -62,6 +62,30 @@ Lint fails the build when one is broken (`eslint.config.js`):
 - `src/github/input/` and `src/github/view/` import only the contract and `src/github/page/`: neither imports the other, and neither imports the core.
 - Only `src/extension/` imports from every part, and only to start them and pass data between them.
 
+## Test cases
+
+The core is tested on whole pull requests, with no browser, no GitHub and no model. A case is one file in `tests/cases/`:
+
+```json
+{
+  "source": "https://github.com/owner/repo/pull/123 at <commit>",
+  "input": {
+    "pullRequest": { "title": "…", "conversation": { … }, "commits": "read", "files": [ … ] },
+    "models": { "intent": { … }, "goal": { … }, "core": { … }, "generated": { … }, "runs": { … } }
+  },
+  "expected": { "focus": "…", "sections": [ … ], "files": [ … ], "linesLeft": { … }, … }
+}
+```
+
+- `input.pullRequest` is the `PullRequest` the input would hand over: each file's diff rows, semantic changes and text.
+- `input.models` is what the models answered, by question. A case without it is a reviewer who is not signed in.
+- `expected` is the `Plan` the core made. A section lists the paths of its files, since `files` describes each in full.
+
+`tests/cases.test.ts` gives each input to the core, answers the models' interface from the recorded answers, and compares the plan with `expected`. A question the case holds no answer for counts as unanswered, so the plan says so and the case fails.
+
+- **A new case:** `npm run case:capture -- <owner/repo> <number> <name>` reads a pull request through GitHub's API and writes the case. With `--models` it also asks the models and keeps their answers; the script says which environment variables that needs. The repository is public, so cases come from public pull requests.
+- **A change of behaviour that is meant:** `npm run case:refresh` rewrites `expected` in every case from the answers already recorded; the diff of the case files is then the change to review. A change in how a question is worded is not covered by the recorded answers: capture the case again.
+
 ## Where a change goes
 
 - A new rule for what is folded, hidden or asked: the core, with a test in `tests/` that gives it a `PullRequest` and mocked models.

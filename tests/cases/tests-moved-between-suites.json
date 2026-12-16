@@ -1,0 +1,3616 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/23877 at a9c1799c54cc64924652854cedd00de8a18788b5",
+ "input": {
+  "pullRequest": {
+   "title": "test: move the dynamic-import cases of optimize-deps to dynamic-import",
+   "conversation": {
+    "description": "Move the test cases from [`optimize-deps`](https://github.com/vitejs/vite/blob/a976df38815d00102bb1d9fa32e0fec7c05d210a/playground/optimize-deps/__tests__/optimize-deps.spec.ts#L67-L115) so we don't lose the track here.\n\nCurrently blocked by https://github.com/rolldown/rolldown/pull/11020 and https://github.com/vitejs/vite/issues/23558",
+    "branch": "test/bundled-dev-lazy-cjs-dynamic-import"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+     "status": "modified",
+     "additions": 57,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,6 +1,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "-import { expect, test } from 'vitest'",
+        "right": "+import { describe, expect, test } from 'vitest'"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": {
+        "left": "import {",
+        "right": "import {"
+       }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": { "left": "  browserLogs,", "right": "  browserLogs," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  bundledDevTodo," }
+      },
+      {
+       "left": 4,
+       "right": 5,
+       "texts": { "left": "  findAssetFile,", "right": "  findAssetFile," }
+      },
+      {
+       "left": 5,
+       "right": 6,
+       "texts": { "left": "  getColor,", "right": "  getColor," }
+      },
+      {
+       "left": 6,
+       "right": 7,
+       "texts": { "left": "  isBuild,", "right": "  isBuild," }
+      },
+      {
+       "header": "@@ -226,3 +227,58 @@ test.runIf(isBuild)('should not preload for non-analyzable urls', () => {",
+       "texts": {}
+      },
+      {
+       "left": 226,
+       "right": 227,
+       "texts": { "left": "  // should match e.g. await import(e.jss);o(\".view\",p===i)", "right": "  // should match e.g. await import(e.jss);o(\".view\",p===i)" }
+      },
+      {
+       "left": 227,
+       "right": 228,
+       "texts": { "left": "  expect(js).to.match(/\\.jss\\);/)", "right": "  expect(js).to.match(/\\.jss\\);/)" }
+      },
+      {
+       "left": 228,
+       "right": 229,
+       "texts": {
+        "left": "})",
+        "right": "})"
+       }
+      },
+      {
+       "right": 230,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 231,
+       "texts": { "right": "+describe(" }
+      },
+      {
+       "right": 232,
+       "texts": { "right": "+  'dynamic import of a CommonJS dep'," }
+      },
+      {
+       "right": 233,
+       "texts": { "right": "+  bundledDevTodo(" }
+      },
+      {
+       "right": 234,
+       "texts": { "right": "+    'lazy compilation loses the `default` export of a dynamically imported CommonJS module'," }
+      },
+      {
+       "right": 235,
+       "texts": {
+        "right": "+    { vite: [23558] },"
+       }
+      },
+      {
+       "right": 236,
+       "texts": { "right": "+  )," }
+      },
+      {
+       "right": 237,
+       "texts": {
+        "right": "+  () => {"
+       }
+      },
+      {
+       "right": 238,
+       "texts": {
+        "right": "+    test('plain module.exports object', async () => {"
+       }
+      },
+      {
+       "right": 239,
+       "texts": { "right": "+      await expect" }
+      },
+      {
+       "right": 240,
+       "texts": { "right": "+        .poll(() => page.textContent('.cjs-dynamic-plain-object'))" }
+      },
+      {
+       "right": 241,
+       "texts": { "right": "+        .toBe('ok')" }
+      },
+      {
+       "right": 242,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 243,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 244,
+       "texts": {
+        "right": "+    test('webpack UMD', async () => {"
+       }
+      },
+      {
+       "right": 245,
+       "texts": { "right": "+      await expect.poll(() => page.textContent('.cjs-dynamic-umd')).toBe('ok')" }
+      },
+      {
+       "right": 246,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 247,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 248,
+       "texts": {
+        "right": "+    test('compiled from ESM, with the __esModule flag', async () => {"
+       }
+      },
+      {
+       "right": 249,
+       "texts": { "right": "+      await expect" }
+      },
+      {
+       "right": 250,
+       "texts": { "right": "+        .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-esm'))" }
+      },
+      {
+       "right": 251,
+       "texts": { "right": "+        .toBe('ok')" }
+      },
+      {
+       "right": 252,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 253,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 254,
+       "texts": {
+        "right": "+    test('compiled from CJS', async () => {"
+       }
+      },
+      {
+       "right": 255,
+       "texts": { "right": "+      await expect" }
+      },
+      {
+       "right": 256,
+       "texts": { "right": "+        .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-cjs'))" }
+      },
+      {
+       "right": 257,
+       "texts": { "right": "+        .toBe('ok')" }
+      },
+      {
+       "right": 258,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 259,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 260,
+       "texts": {
+        "right": "+    test('module.exports object with the __esModule flag', async () => {"
+       }
+      },
+      {
+       "right": 261,
+       "texts": { "right": "+      await expect" }
+      },
+      {
+       "right": 262,
+       "texts": { "right": "+        .poll(() =>" }
+      },
+      {
+       "right": 263,
+       "texts": { "right": "+          page.textContent('.cjs-dynamic-dep-cjs-with-es-module-flag')," }
+      },
+      {
+       "right": 264,
+       "texts": { "right": "+        )" }
+      },
+      {
+       "right": 265,
+       "texts": { "right": "+        .toBe('ok')" }
+      },
+      {
+       "right": 266,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 267,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 268,
+       "texts": {
+        "right": "+    test('from an explicit CJS importer uses node interop', async () => {"
+       }
+      },
+      {
+       "right": 269,
+       "texts": { "right": "+      await expect" }
+      },
+      {
+       "right": 270,
+       "texts": { "right": "+        .poll(() => page.textContent('.cjs-dynamic-importer-cjs'))" }
+      },
+      {
+       "right": 271,
+       "texts": { "right": "+        .toBe('ok')" }
+      },
+      {
+       "right": 272,
+       "texts": {
+        "right": "+    })"
+       }
+      },
+      {
+       "right": 273,
+       "texts": {
+        "right": "+  },"
+       }
+      },
+      {
+       "right": 274,
+       "texts": { "right": "+)" }
+      },
+      {
+       "right": 275,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 276,
+       "texts": {
+        "right": "+test('dynamic import of a CommonJS dep from an ambiguous importer respects the __esModule flag', async () => {"
+       }
+      },
+      {
+       "right": 277,
+       "texts": { "right": "+  await expect" }
+      },
+      {
+       "right": 278,
+       "texts": { "right": "+    .poll(() => page.textContent('.cjs-dynamic-importer-ambiguous'))" }
+      },
+      {
+       "right": 279,
+       "texts": { "right": "+    .toBe('ok')" }
+      },
+      {
+       "right": 280,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 281,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 282,
+       "texts": {
+        "right": "+test('dynamic named import from an ESM dep', async () => {"
+       }
+      },
+      {
+       "right": 283,
+       "texts": { "right": "+  await expect.poll(() => page.textContent('.esm-dynamic-named')).toBe('ok')" }
+      },
+      {
+       "right": 284,
+       "texts": {
+        "right": "+})"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+       "changeType": "modified",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 11,
+       "cosmetic": false,
+       "content": "import { describe, expect, test } from 'vitest'\nimport {\n  browserLogs,\n  bundledDevTodo,\n  findAssetFile,\n  getColor,\n  isBuild,\n  isBundled,\n  page,\n  serverLogs,\n} from '~utils'\n"
+      },
+      {
+       "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+       "changeType": "modified",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 221,
+       "endLine": 229,
+       "cosmetic": true,
+       "content": "\n\ntest.runIf(isBuild)('dynamic import treeshaken file', async () => {\n  expect(findAssetFile(/treeshaken.+\\.js$/)).not.toContain('treeshaken removed')\n})\n\ntest.runIf(isBuild)('should not preload for non-analyzable urls', () => {\n  const js = findAssetFile(/index-[-\\w]{8}\\.js$/)\n  // should match e.g. await import(e.jss);o(\".view\",p===i)\n  expect(js).to.match(/\\.jss\\);/)\n})\n"
+      },
+      {
+       "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+       "changeType": "added",
+       "entityType": "test_suite",
+       "name": "dynamic import of a CommonJS dep",
+       "startLine": 231,
+       "endLine": 274,
+       "cosmetic": false,
+       "content": "describe(\n  'dynamic import of a CommonJS dep',\n  bundledDevTodo(\n    'lazy compilation loses the `default` export of a dynamically imported CommonJS module',\n    { vite: [23558] },\n  ),\n  () => {\n    test('plain module.exports object', async () => {\n      await expect\n        .poll(() => page.textContent('.cjs-dynamic-plain-object'))\n        .toBe('ok')\n    })\n\n    test('webpack UMD', async () => {\n      await expect.poll(() => page.textContent('.cjs-dynamic-umd')).toBe('ok')\n    })\n\n    test('compiled from ESM, with the __esModule flag', async () => {\n      await expect\n        .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-esm'))\n        .toBe('ok')\n    })\n\n    test('compiled from CJS', async () => {\n      await expect\n        .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-cjs'))\n        .toBe('ok')\n    })\n\n    test('module.exports object with the __esModule flag', async () => {\n      await expect\n        .poll(() =>\n          page.textContent('.cjs-dynamic-dep-cjs-with-es-module-flag'),\n        )\n        .toBe('ok')\n    })\n\n    test('from an explicit CJS importer uses node interop', async () => {\n      await expect\n        .poll(() => page.textContent('.cjs-dynamic-importer-cjs'))\n        .toBe('ok')\n    })\n  },\n)"
+      },
+      {
+       "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+       "changeType": "added",
+       "entityType": "test",
+       "name": "dynamic import of a CommonJS dep from an ambiguous importer respects the __esModule flag",
+       "startLine": 276,
+       "endLine": 280,
+       "cosmetic": false,
+       "content": "test('dynamic import of a CommonJS dep from an ambiguous importer respects the __esModule flag', async () => {\n  await expect\n    .poll(() => page.textContent('.cjs-dynamic-importer-ambiguous'))\n    .toBe('ok')\n})"
+      },
+      {
+       "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+       "changeType": "added",
+       "entityType": "test",
+       "name": "dynamic named import from an ESM dep",
+       "startLine": 282,
+       "endLine": 284,
+       "cosmetic": false,
+       "content": "test('dynamic named import from an ESM dep', async () => {\n  await expect.poll(() => page.textContent('.esm-dynamic-named')).toBe('ok')\n})"
+      }
+     ],
+     "unread": false,
+     "text": "import { describe, expect, test } from 'vitest'\nimport {\n  browserLogs,\n  bundledDevTodo,\n  findAssetFile,\n  getColor,\n  isBuild,\n  isBundled,\n  page,\n  serverLogs,\n} from '~utils'\n\ntest('should load literal dynamic import', async () => {\n  await page.click('.baz')\n  await expect.poll(() => page.textContent('.view')).toMatch('Baz view')\n})\n\ntest('should load full dynamic import from public', async () => {\n  await page.click('.qux')\n  await expect.poll(() => page.textContent('.view')).toMatch('Qux view')\n  // No warning should be logged as we are using @vite-ignore\n  expect(\n    serverLogs.some((log) => log.includes('cannot be analyzed by vite')),\n  ).toBe(false)\n})\n\ntest('should load data URL of `blob:`', async () => {\n  await page.click('.issue-2658-1')\n  await expect.poll(() => page.textContent('.view')).toMatch('blob')\n})\n\ntest('should load data URL of `data:`', async () => {\n  await page.click('.issue-2658-2')\n  await expect.poll(() => page.textContent('.view')).toMatch('data')\n})\n\ntest('should have same reference on static and dynamic js import, .mxd', async () => {\n  await page.click('.mxd')\n  await expect.poll(() => page.textContent('.view')).toMatch('true')\n})"
+    },
+    {
+     "path": "playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js",
+     "status": "renamed",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,7 +1,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "// test dynamic import to a cjs dep with __esModule flag from an importer",
+        "right": "// test dynamic import to a cjs dep with __esModule flag from an importer"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": {
+        "left": "// whose module format is ambiguous (nearest package.json has no \"type\" field).",
+        "right": "// whose module format is ambiguous (nearest package.json has no \"type\" field)."
+       }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": {
+        "left": "// the __esModule flag should be respected: `default` is `module.exports.default`",
+        "right": "// the __esModule flag should be respected: `default` is `module.exports.default`"
+       }
+      },
+      {
+       "left": 4,
+       "right": 4,
+       "texts": {
+        "left": "-import('@vitejs/test-dep-cjs-compiled-from-esm').then((ns) => {",
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm').then((ns) => {"
+       }
+      },
+      {
+       "left": 5,
+       "right": 5,
+       "texts": {
+        "left": "  const ok = typeof ns.default === 'function' && ns.default() === 'foo'",
+        "right": "  const ok = typeof ns.default === 'function' && ns.default() === 'foo'"
+       }
+      },
+      {
+       "left": 6,
+       "right": 6,
+       "texts": {
+        "left": "  document.querySelector('.cjs-dynamic-importer-ambiguous').textContent = ok",
+        "right": "  document.querySelector('.cjs-dynamic-importer-ambiguous').textContent = ok"
+       }
+      },
+      {
+       "left": 7,
+       "right": 7,
+       "texts": { "left": "    ? 'ok'", "right": "    ? 'ok'" }
+      }
+     ],
+     "changes": [],
+     "unread": false
+    },
+    {
+     "path": "playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json",
+     "status": "renamed",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,5 +1,5 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "{",
+        "right": "{"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": {
+        "left": "-  \"name\": \"@vitejs/test-optimize-deps-cjs-dynamic-importer-ambiguous\",",
+        "right": "+  \"name\": \"@vitejs/test-dynamic-import-cjs-dynamic-importer-ambiguous\","
+       }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": { "left": "  \"private\": true,", "right": "  \"private\": true," }
+      },
+      {
+       "left": 4,
+       "right": 4,
+       "texts": { "left": "  \"version\": \"0.0.0\",", "right": "  \"version\": \"0.0.0\"," }
+      },
+      {
+       "left": 5,
+       "right": 5,
+       "texts": {
+        "left": "  \"//\": \"intentionally no \\\"type\\\" field: the importer's module format is ambiguous\"",
+        "right": "  \"//\": \"intentionally no \\\"type\\\" field: the importer's module format is ambiguous\""
+       }
+      }
+     ],
+     "unread": false
+    },
+    {
+     "path": "playground/dynamic-import/cjs-dynamic-importer-cjs/index.js",
+     "status": "renamed",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,7 +1,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "// test dynamic import to a cjs dep with __esModule flag from an importer",
+        "right": "// test dynamic import to a cjs dep with __esModule flag from an importer"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": {
+        "left": "// explicitly marked as CJS (nearest package.json has \"type\": \"commonjs\").",
+        "right": "// explicitly marked as CJS (nearest package.json has \"type\": \"commonjs\")."
+       }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": {
+        "left": "// Node interop semantics apply: `default` is the whole `module.exports`",
+        "right": "// Node interop semantics apply: `default` is the whole `module.exports`"
+       }
+      },
+      {
+       "left": 4,
+       "right": 4,
+       "texts": {
+        "left": "-import('@vitejs/test-dep-cjs-compiled-from-esm').then((ns) => {",
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm').then((ns) => {"
+       }
+      },
+      {
+       "left": 5,
+       "right": 5,
+       "texts": { "left": "  const ok =", "right": "  const ok =" }
+      },
+      {
+       "left": 6,
+       "right": 6,
+       "texts": {
+        "left": "    typeof ns.default.default === 'function' && ns.default.default() === 'foo'",
+        "right": "    typeof ns.default.default === 'function' && ns.default.default() === 'foo'"
+       }
+      },
+      {
+       "left": 7,
+       "right": 7,
+       "texts": {
+        "left": "  document.querySelector('.cjs-dynamic-importer-cjs').textContent = ok",
+        "right": "  document.querySelector('.cjs-dynamic-importer-cjs').textContent = ok"
+       }
+      }
+     ],
+     "changes": [],
+     "unread": false
+    },
+    {
+     "path": "playground/dynamic-import/cjs-dynamic-importer-cjs/package.json",
+     "status": "renamed",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,5 +1,5 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "{",
+        "right": "{"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": {
+        "left": "-  \"name\": \"@vitejs/test-optimize-deps-cjs-dynamic-importer-cjs\",",
+        "right": "+  \"name\": \"@vitejs/test-dynamic-import-cjs-dynamic-importer-cjs\","
+       }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": { "left": "  \"private\": true,", "right": "  \"private\": true," }
+      },
+      {
+       "left": 4,
+       "right": 4,
+       "texts": { "left": "  \"version\": \"0.0.0\",", "right": "  \"version\": \"0.0.0\"," }
+      },
+      {
+       "left": 5,
+       "right": 5,
+       "texts": { "left": "  \"type\": \"commonjs\"", "right": "  \"type\": \"commonjs\"" }
+      }
+     ],
+     "unread": false
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+'use strict'" }
+      },
+      {
+       "right": 2,
+       "texts": {
+        "right": "+function foo() {"
+       }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  return 'foo'" }
+      },
+      {
+       "right": 4,
+       "texts": {
+        "right": "+}"
+       }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+foo.bar = 'bar'" }
+      },
+      {
+       "right": 6,
+       "texts": { "right": "+module.exports = foo" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 1,
+       "cosmetic": false,
+       "content": "'use strict'"
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "foo",
+       "startLine": 2,
+       "endLine": 4,
+       "cosmetic": false,
+       "content": "function foo() {\n  return 'foo'\n}"
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 5,
+       "endLine": 6,
+       "cosmetic": false,
+       "content": "\nfoo.bar = 'bar'\nmodule.exports = foo"
+      }
+     ],
+     "unread": false,
+     "text": "'use strict'\nfunction foo() {\n  return 'foo'\n}\nfoo.bar = 'bar'\nmodule.exports = foo\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+'use strict'" }
+      },
+      {
+       "right": 2,
+       "texts": {
+        "right": "+Object.defineProperty(exports, '__esModule', { value: true })"
+       }
+      },
+      {
+       "right": 3,
+       "texts": {
+        "right": "+function foo() {"
+       }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  return 'foo'" }
+      },
+      {
+       "right": 5,
+       "texts": {
+        "right": "+}"
+       }
+      },
+      {
+       "right": 6,
+       "texts": { "right": "+exports.default = foo" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 2,
+       "cosmetic": false,
+       "content": "'use strict'\nObject.defineProperty(exports, '__esModule', { value: true })"
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "foo",
+       "startLine": 3,
+       "endLine": 5,
+       "cosmetic": false,
+       "content": "function foo() {\n  return 'foo'\n}"
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 6,
+       "endLine": 6,
+       "cosmetic": false,
+       "content": "\nexports.default = foo"
+      }
+     ],
+     "unread": false,
+     "text": "'use strict'\nObject.defineProperty(exports, '__esModule', { value: true })\nfunction foo() {\n  return 'foo'\n}\nexports.default = foo\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/package.json",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-plain-object/index.js",
+     "status": "added",
+     "additions": 7,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,7 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+'use strict'" }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+// a plain `module.exports` object with no `__esModule` flag, like `react`" }
+      },
+      {
+       "right": 3,
+       "texts": {
+        "right": "+module.exports = {"
+       }
+      },
+      {
+       "right": 4,
+       "texts": {
+        "right": "+  hello() {"
+       }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+    return 'hello'" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+  },"
+       }
+      },
+      {
+       "right": 7,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-cjs-plain-object/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 3,
+       "cosmetic": false,
+       "content": "'use strict'\n// a plain `module.exports` object with no `__esModule` flag, like `react`\nmodule.exports = {\n  "
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-plain-object/index.js",
+       "changeType": "added",
+       "entityType": "method",
+       "name": "hello",
+       "startLine": 4,
+       "endLine": 6,
+       "cosmetic": false,
+       "content": "hello() {\n    return 'hello'\n  }"
+      },
+      {
+       "path": "playground/dynamic-import/dep-cjs-plain-object/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 6,
+       "endLine": 7,
+       "cosmetic": false,
+       "content": ",\n}"
+      }
+     ],
+     "unread": false,
+     "text": "'use strict'\n// a plain `module.exports` object with no `__esModule` flag, like `react`\nmodule.exports = {\n  hello() {\n    return 'hello'\n  },\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-plain-object/package.json",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-plain-object\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-plain-object\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-umd/index.js",
+     "status": "added",
+     "additions": 10,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,10 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+// the webpack UMD wrapper, like `clipboard`" }
+      },
+      {
+       "right": 2,
+       "texts": {
+        "right": "+;(function webpackUniversalModuleDefinition(root, factory) {"
+       }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  if (typeof exports === 'object' && typeof module === 'object')" }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+    module.exports = factory()" }
+      },
+      {
+       "right": 5,
+       "texts": {
+        "right": "+  else if (typeof define === 'function' && define.amd) define([], factory)"
+       }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+  else if (typeof exports === 'object') exports['Umd'] = factory()"
+       }
+      },
+      {
+       "right": 7,
+       "texts": {
+        "right": "+  else root['Umd'] = factory()"
+       }
+      },
+      {
+       "right": 8,
+       "texts": {
+        "right": "+})(this, function () {"
+       }
+      },
+      {
+       "right": 9,
+       "texts": {
+        "right": "+  return function Umd() {}"
+       }
+      },
+      {
+       "right": 10,
+       "texts": {
+        "right": "+})"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-cjs-umd/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 10,
+       "cosmetic": false,
+       "content": "// the webpack UMD wrapper, like `clipboard`\n;(function webpackUniversalModuleDefinition(root, factory) {\n  if (typeof exports === 'object' && typeof module === 'object')\n    module.exports = factory()\n  else if (typeof define === 'function' && define.amd) define([], factory)\n  else if (typeof exports === 'object') exports['Umd'] = factory()\n  else root['Umd'] = factory()\n})(this, function () {\n  return function Umd() {}\n})"
+      }
+     ],
+     "unread": false,
+     "text": "// the webpack UMD wrapper, like `clipboard`\n;(function webpackUniversalModuleDefinition(root, factory) {\n  if (typeof exports === 'object' && typeof module === 'object')\n    module.exports = factory()\n  else if (typeof define === 'function' && define.amd) define([], factory)\n  else if (typeof exports === 'object') exports['Umd'] = factory()\n  else root['Umd'] = factory()\n})(this, function () {\n  return function Umd() {}\n})\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-umd/package.json",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-umd\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-umd\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js",
+     "status": "added",
+     "additions": 5,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,5 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+// Test dependency for CJS with __esModule flag" }
+      },
+      {
+       "right": 2,
+       "texts": {
+        "right": "+module.exports = {"
+       }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  __esModule: true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  info: 'ok'," }
+      },
+      {
+       "right": 5,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 5,
+       "cosmetic": false,
+       "content": "// Test dependency for CJS with __esModule flag\nmodule.exports = {\n  __esModule: true,\n  info: 'ok',\n}"
+      }
+     ],
+     "unread": false,
+     "text": "// Test dependency for CJS with __esModule flag\nmodule.exports = {\n  __esModule: true,\n  info: 'ok',\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json",
+     "status": "added",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-esm-named/index.js",
+     "status": "added",
+     "additions": 1,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+export class Socket {}"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dep-esm-named/index.js",
+       "changeType": "added",
+       "entityType": "class",
+       "name": "Socket",
+       "startLine": 1,
+       "endLine": 1,
+       "cosmetic": false,
+       "content": "export class Socket {}"
+      }
+     ],
+     "unread": false,
+     "text": "export class Socket {}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dep-esm-named/package.json",
+     "status": "added",
+     "additions": 7,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,7 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+{"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  \"name\": \"@vitejs/test-dynamic-import-dep-esm-named\"," }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+  \"private\": true," }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+  \"version\": \"0.0.0\"," }
+      },
+      {
+       "right": 5,
+       "texts": { "right": "+  \"type\": \"module\"," }
+      },
+      {
+       "right": 6,
+       "texts": { "right": "+  \"main\": \"index.js\"" }
+      },
+      {
+       "right": 7,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import-dep-esm-named\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"main\": \"index.js\"\n}\n"
+    },
+    {
+     "path": "playground/dynamic-import/dynamic-deps.js",
+     "status": "added",
+     "additions": 41,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,41 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": {
+        "right": "+function text(el, text) {"
+       }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+  document.querySelector(el).textContent = text" }
+      },
+      {
+       "right": 3,
+       "texts": {
+        "right": "+}"
+       }
+      },
+      {
+       "right": 4,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 5,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-plain-object').then((ns) => {"
+       }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+  if (typeof ns.hello === 'function' && ns.default.hello === ns.hello) {"
+       }
+      },
+      {
+       "right": 7,
+       "texts": { "right": "+    text('.cjs-dynamic-plain-object', 'ok')" }
+      },
+      {
+       "right": 8,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 9,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 10,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 11,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-umd').then((ns) => {"
+       }
+      },
+      {
+       "right": 12,
+       "texts": {
+        "right": "+  if (typeof ns.default === 'function') {"
+       }
+      },
+      {
+       "right": 13,
+       "texts": { "right": "+    text('.cjs-dynamic-umd', 'ok')" }
+      },
+      {
+       "right": 14,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 15,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 16,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 17,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm').then((ns) => {"
+       }
+      },
+      {
+       "right": 18,
+       "texts": {
+        "right": "+  if (typeof ns.default.default === 'function') {"
+       }
+      },
+      {
+       "right": 19,
+       "texts": { "right": "+    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')" }
+      },
+      {
+       "right": 20,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 21,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 22,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 23,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs').then((ns) => {"
+       }
+      },
+      {
+       "right": 24,
+       "texts": { "right": "+  if (" }
+      },
+      {
+       "right": 25,
+       "texts": { "right": "+    typeof ns.default === 'function' &&" }
+      },
+      {
+       "right": 26,
+       "texts": { "right": "+    typeof ns !== 'function' &&" }
+      },
+      {
+       "right": 27,
+       "texts": { "right": "+    ns.bar === 'bar'" }
+      },
+      {
+       "right": 28,
+       "texts": {
+        "right": "+  ) {"
+       }
+      },
+      {
+       "right": 29,
+       "texts": { "right": "+    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')" }
+      },
+      {
+       "right": 30,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 31,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 32,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 33,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag').then((ns) => {"
+       }
+      },
+      {
+       "right": 34,
+       "texts": { "right": "+  text('.cjs-dynamic-dep-cjs-with-es-module-flag', ns.default.info)" }
+      },
+      {
+       "right": 35,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 36,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 37,
+       "texts": {
+        "right": "+import('@vitejs/test-dynamic-import-dep-esm-named').then((ns) => {"
+       }
+      },
+      {
+       "right": 38,
+       "texts": {
+        "right": "+  if (typeof ns.Socket === 'function') {"
+       }
+      },
+      {
+       "right": 39,
+       "texts": { "right": "+    text('.esm-dynamic-named', 'ok')" }
+      },
+      {
+       "right": 40,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 41,
+       "texts": {
+        "right": "+})"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/dynamic-import/dynamic-deps.js",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "text",
+       "startLine": 1,
+       "endLine": 3,
+       "cosmetic": false,
+       "content": "function text(el, text) {\n  document.querySelector(el).textContent = text\n}"
+      },
+      {
+       "path": "playground/dynamic-import/dynamic-deps.js",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 5,
+       "endLine": 41,
+       "cosmetic": false,
+       "content": "\n\nimport('@vitejs/test-dynamic-import-dep-cjs-plain-object').then((ns) => {\n  if (typeof ns.hello === 'function' && ns.default.hello === ns.hello) {\n    text('.cjs-dynamic-plain-object', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-umd').then((ns) => {\n  if (typeof ns.default === 'function') {\n    text('.cjs-dynamic-umd', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm').then((ns) => {\n  if (typeof ns.default.default === 'function') {\n    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs').then((ns) => {\n  if (\n    typeof ns.default === 'function' &&\n    typeof ns !== 'function' &&\n    ns.bar === 'bar'\n  ) {\n    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag').then((ns) => {\n  text('.cjs-dynamic-dep-cjs-with-es-module-flag', ns.default.info)\n})\n\nimport('@vitejs/test-dynamic-import-dep-esm-named').then((ns) => {\n  if (typeof ns.Socket === 'function') {\n    text('.esm-dynamic-named', 'ok')\n  }\n})"
+      }
+     ],
+     "unread": false,
+     "text": "function text(el, text) {\n  document.querySelector(el).textContent = text\n}\n\nimport('@vitejs/test-dynamic-import-dep-cjs-plain-object').then((ns) => {\n  if (typeof ns.hello === 'function' && ns.default.hello === ns.hello) {\n    text('.cjs-dynamic-plain-object', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-umd').then((ns) => {\n  if (typeof ns.default === 'function') {\n    text('.cjs-dynamic-umd', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm').then((ns) => {\n  if (typeof ns.default.default === 'function') {\n    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs').then((ns) => {\n  if (\n    typeof ns.default === 'function' &&\n    typeof ns !== 'function' &&\n    ns.bar === 'bar'\n  ) {\n    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')\n  }\n})\n\nimport('@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag').then((ns) => {\n  text('.cjs-dynamic-dep-cjs-with-es-module-flag', ns.default.info)\n})\n\nimport('@vitejs/test-dynamic-import-dep-esm-named').then((ns) => {\n  if (typeof ns.Socket === 'function') {\n    text('.esm-dynamic-named', 'ok')\n  }"
+    },
+    {
+     "path": "playground/dynamic-import/index.html",
+     "status": "modified",
+     "additions": 20,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -56,7 +56,27 @@",
+       "texts": {}
+      },
+      {
+       "left": 56,
+       "right": 56,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 57,
+       "right": 57,
+       "texts": { "left": "<div class=\"dynamic-import-rest\"></div>", "right": "<div class=\"dynamic-import-rest\"></div>" }
+      },
+      {
+       "left": 58,
+       "right": 58,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 59,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep (plain module.exports object)</p>" }
+      },
+      {
+       "right": 60,
+       "texts": { "right": "+<div class=\"cjs-dynamic-plain-object\"></div>" }
+      },
+      {
+       "right": 61,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep (webpack UMD)</p>" }
+      },
+      {
+       "right": 62,
+       "texts": { "right": "+<div class=\"cjs-dynamic-umd\"></div>" }
+      },
+      {
+       "right": 63,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep (dep-cjs-compiled-from-esm)</p>" }
+      },
+      {
+       "right": 64,
+       "texts": { "right": "+<div class=\"cjs-dynamic-dep-cjs-compiled-from-esm\"></div>" }
+      },
+      {
+       "right": 65,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep (dep-cjs-compiled-from-cjs)</p>" }
+      },
+      {
+       "right": 66,
+       "texts": { "right": "+<div class=\"cjs-dynamic-dep-cjs-compiled-from-cjs\"></div>" }
+      },
+      {
+       "right": 67,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep (dep-cjs-with-es-module-flag)</p>" }
+      },
+      {
+       "right": 68,
+       "texts": { "right": "+<div class=\"cjs-dynamic-dep-cjs-with-es-module-flag\"></div>" }
+      },
+      {
+       "right": 69,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep from an explicit CJS importer</p>" }
+      },
+      {
+       "right": 70,
+       "texts": { "right": "+<div class=\"cjs-dynamic-importer-cjs\"></div>" }
+      },
+      {
+       "right": 71,
+       "texts": { "right": "+<p>dynamic import of a CommonJS dep from an ambiguous importer</p>" }
+      },
+      {
+       "right": 72,
+       "texts": { "right": "+<div class=\"cjs-dynamic-importer-ambiguous\"></div>" }
+      },
+      {
+       "right": 73,
+       "texts": { "right": "+<p>dynamic named import from an ESM dep</p>" }
+      },
+      {
+       "right": 74,
+       "texts": { "right": "+<div class=\"esm-dynamic-named\"></div>" }
+      },
+      {
+       "right": 75,
+       "texts": { "right": "+" }
+      },
+      {
+       "left": 59,
+       "right": 76,
+       "texts": { "left": "<script type=\"module\" src=\"./nested/index.js\"></script>", "right": "<script type=\"module\" src=\"./nested/index.js\"></script>" }
+      },
+      {
+       "right": 77,
+       "texts": { "right": "+<script type=\"module\" src=\"./dynamic-deps.js\"></script>" }
+      },
+      {
+       "right": 78,
+       "texts": { "right": "+<script type=\"module\" src=\"./cjs-dynamic-importer-cjs/index.js\"></script>" }
+      },
+      {
+       "right": 79,
+       "texts": { "right": "+<script type=\"module\" src=\"./cjs-dynamic-importer-ambiguous/index.js\"></script>" }
+      },
+      {
+       "left": 60,
+       "right": 80,
+       "texts": { "left": "<script type=\"module\" src=\"./(app)/nest/index.js\"></script>", "right": "<script type=\"module\" src=\"./(app)/nest/index.js\"></script>" }
+      },
+      {
+       "left": 61,
+       "right": 81,
+       "texts": { "left": "<style>", "right": "<style>" }
+      },
+      {
+       "left": 62,
+       "right": 82,
+       "texts": {
+        "left": "  p {",
+        "right": "  p {"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "<button class=\"foo\">Foo</button>\n<button class=\"bar\">Bar</button>\n<button class=\"baz\">Baz</button>\n<button class=\"qux\">Qux</button>\n<button class=\"mxd\">Mxd</button>\n<button class=\"mxd2\">Mxd2</button>\n<button class=\"mxdjson\">Mxdjson</button>\n<button class=\"issue-2658-1\">Issue 2658 - 1</button>\n<button class=\"issue-2658-2\">Issue 2658 - 2</button>\n<button class=\"css\">css</button>\n<button class=\"pkg-css\">pkg-css</button>\n\n<p>dynamic-import-with-vars</p>\n<div class=\"dynamic-import-with-vars\">todo</div>\n\n<p>dynamic-import-with-vars-ignored</p>\n<div class=\"dynamic-import-with-vars-ignored\">todo</div>\n\n<p>dynamic-import-with-double-slash-ignored</p>\n<div class=\"dynamic-import-with-double-slash-ignored\">todo</div>\n\n<p>dynamic-import-with-vars-multiline</p>\n<div class=\"dynamic-import-with-vars-multiline\">todo</div>\n\n<p>dynamic-import-with-vars-alias</p>\n<div class=\"dynamic-import-with-vars-alias\">todo</div>\n\n<p>dynamic-import-with-vars-subpath-imports</p>\n<div class=\"dynamic-import-with-vars-subpath-imports\">todo</div>\n\n<p>dynamic-import-with-vars-raw</p>\n<div class=\"dynamic-import-with-vars-raw\">todo</div>\n\n<p>dynamic-import-with-vars-url</p>\n<div class=\"dynamic-import-with-vars-url\">todo</div>\n\n<p>dynamic-import-with-vars-worker</p>\n<div class=\"dynamic-import-with-vars-worker\">todo</div>\n\n<p>dynamic-import-with-vars-contains-parenthesis</p>"
+    },
+    {
+     "path": "playground/dynamic-import/package.json",
+     "status": "modified",
+     "additions": 6,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -13,6 +13,12 @@",
+       "texts": {}
+      },
+      {
+       "left": 13,
+       "right": 13,
+       "texts": { "left": "    \"preview\": \"vite preview\"", "right": "    \"preview\": \"vite preview\"" }
+      },
+      {
+       "left": 14,
+       "right": 14,
+       "texts": {
+        "left": "  },",
+        "right": "  },"
+       }
+      },
+      {
+       "left": 15,
+       "right": 15,
+       "texts": {
+        "left": "  \"dependencies\": {",
+        "right": "  \"dependencies\": {"
+       }
+      },
+      {
+       "right": 16,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs\": \"file:./dep-cjs-compiled-from-cjs\"," }
+      },
+      {
+       "right": 17,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm\": \"file:./dep-cjs-compiled-from-esm\"," }
+      },
+      {
+       "right": 18,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-cjs-plain-object\": \"file:./dep-cjs-plain-object\"," }
+      },
+      {
+       "right": 19,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-cjs-umd\": \"file:./dep-cjs-umd\"," }
+      },
+      {
+       "right": 20,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag\": \"file:./dep-cjs-with-es-module-flag\"," }
+      },
+      {
+       "right": 21,
+       "texts": { "right": "+    \"@vitejs/test-dynamic-import-dep-esm-named\": \"file:./dep-esm-named\"," }
+      },
+      {
+       "left": 16,
+       "right": 22,
+       "texts": { "left": "    \"@vitejs/test-pkg\": \"file:./pkg\"", "right": "    \"@vitejs/test-pkg\": \"file:./pkg\"" }
+      },
+      {
+       "left": 17,
+       "right": 23,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 18,
+       "right": 24,
+       "texts": {
+        "left": "}",
+        "right": "}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/test-dynamic-import\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"imports\": {\n    \"#alias/*\": \"./alias/*\"\n  },\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\",\n    \"debug\": \"node --inspect-brk ../../packages/vite/bin/vite\",\n    \"preview\": \"vite preview\"\n  },\n  \"dependencies\": {\n    \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs\": \"file:./dep-cjs-compiled-from-cjs\",\n    \"@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm\": \"file:./dep-cjs-compiled-from-esm\",\n    \"@vitejs/test-dynamic-import-dep-cjs-plain-object\": \"file:./dep-cjs-plain-object\",\n    \"@vitejs/test-dynamic-import-dep-cjs-umd\": \"file:./dep-cjs-umd\",\n    \"@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag\": \"file:./dep-cjs-with-es-module-flag\",\n    \"@vitejs/test-dynamic-import-dep-esm-named\": \"file:./dep-esm-named\",\n    \"@vitejs/test-pkg\": \"file:./pkg\"\n  }\n}\n"
+    },
+    {
+     "path": "playground/optimize-deps/__tests__/optimize-deps.spec.ts",
+     "status": "modified",
+     "additions": 0,
+     "deletions": 50,
+     "rows": [
+      {
+       "header": "@@ -64,56 +64,6 @@ describe('optimize-deps', clientOptimizerUnsupported, () => {",
+       "texts": {}
+      },
+      {
+       "left": 64,
+       "right": 64,
+       "texts": {
+        "left": "    },",
+        "right": "    },"
+       }
+      },
+      {
+       "left": 65,
+       "right": 65,
+       "texts": { "left": "  )", "right": "  )" }
+      },
+      {
+       "left": 66,
+       "right": 66,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 67,
+       "texts": {
+        "left": "-  test('dynamic imports from cjs dep (react)', async () => {"
+       }
+      },
+      {
+       "left": 68,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 69,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic button'))" }
+      },
+      {
+       "left": 70,
+       "texts": { "left": "-      .toBe('count is 0')" }
+      },
+      {
+       "left": 71,
+       "texts": { "left": "-    await page.click('.cjs-dynamic button')" }
+      },
+      {
+       "left": 72,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 73,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic button'))" }
+      },
+      {
+       "left": 74,
+       "texts": { "left": "-      .toBe('count is 1')" }
+      },
+      {
+       "left": 75,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 76,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 77,
+       "texts": {
+        "left": "-  test('dynamic named imports from webpacked cjs (phoenix)', async () => {"
+       }
+      },
+      {
+       "left": 78,
+       "texts": { "left": "-    await expect.poll(() => page.textContent('.cjs-dynamic-phoenix')).toBe('ok')" }
+      },
+      {
+       "left": 79,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 80,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 81,
+       "texts": {
+        "left": "-  test('dynamic default import from webpacked cjs (clipboard)', async () => {"
+       }
+      },
+      {
+       "left": 82,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 83,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-clipboard'))" }
+      },
+      {
+       "left": 84,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 85,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 86,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 87,
+       "texts": {
+        "left": "-  test('dynamic default import from cjs (cjs-dynamic-dep-cjs-compiled-from-esm)', async () => {"
+       }
+      },
+      {
+       "left": 88,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 89,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-esm'))" }
+      },
+      {
+       "left": 90,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 91,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 92,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 93,
+       "texts": {
+        "left": "-  test('dynamic default import from cjs (cjs-dynamic-dep-cjs-compiled-from-cjs)', async () => {"
+       }
+      },
+      {
+       "left": 94,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 95,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-dep-cjs-compiled-from-cjs'))" }
+      },
+      {
+       "left": 96,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 97,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 98,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 99,
+       "texts": {
+        "left": "-  test('dynamic default import from cjs with es-module-flag (cjs-dynamic-dep-cjs-with-es-module-flag)', async () => {"
+       }
+      },
+      {
+       "left": 100,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 101,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-dep-cjs-with-es-module-flag'))" }
+      },
+      {
+       "left": 102,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 103,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 104,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 105,
+       "texts": {
+        "left": "-  test('dynamic import from format-ambiguous importer respects __esModule flag (cjs-dynamic-importer-ambiguous)', async () => {"
+       }
+      },
+      {
+       "left": 106,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 107,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-importer-ambiguous'))" }
+      },
+      {
+       "left": 108,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 109,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 110,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 111,
+       "texts": {
+        "left": "-  test('dynamic import from explicit cjs importer uses node interop (cjs-dynamic-importer-cjs)', async () => {"
+       }
+      },
+      {
+       "left": 112,
+       "texts": { "left": "-    await expect" }
+      },
+      {
+       "left": 113,
+       "texts": { "left": "-      .poll(() => page.textContent('.cjs-dynamic-importer-cjs'))" }
+      },
+      {
+       "left": 114,
+       "texts": { "left": "-      .toBe('ok')" }
+      },
+      {
+       "left": 115,
+       "texts": {
+        "left": "-  })"
+       }
+      },
+      {
+       "left": 116,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 117,
+       "right": 67,
+       "texts": {
+        "left": "  test('dedupe', async () => {",
+        "right": "  test('dedupe', async () => {"
+       }
+      },
+      {
+       "left": 118,
+       "right": 68,
+       "texts": { "left": "    await expect", "right": "    await expect" }
+      },
+      {
+       "left": 119,
+       "right": 69,
+       "texts": { "left": "      .poll(() => page.textContent('.dedupe button'))", "right": "      .poll(() => page.textContent('.dedupe button'))" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/optimize-deps/__tests__/optimize-deps.spec.ts",
+       "changeType": "modified",
+       "entityType": "test_suite",
+       "name": "optimize-deps",
+       "startLine": 25,
+       "endLine": 455,
+       "cosmetic": false,
+       "content": "describe('optimize-deps', clientOptimizerUnsupported, () => {\n  test('default + named imports from cjs dep (react)', async () => {\n    await expect.poll(() => page.textContent('.cjs button')).toBe('count is 0')\n    await page.click('.cjs button')\n    await expect.poll(() => page.textContent('.cjs button')).toBe('count is 1')\n  })\n\n  test('named imports from webpacked cjs (phoenix)', async () => {\n    await expect.poll(() => page.textContent('.cjs-phoenix')).toBe('ok')\n  })\n\n  test('default import from webpacked cjs (clipboard)', async () => {\n    await expect.poll(() => page.textContent('.cjs-clipboard')).toBe('ok')\n  })\n\n  test('default import from cjs with es-module-flag (dep-cjs-with-es-module-flag)', async () => {\n    await expect\n      .poll(() => page.textContent('.cjs-with-es-module-flag'))\n      .toBe('ok')\n  })\n\n  test('default import from cjs (cjs-dep-cjs-compiled-from-esm)', async () => {\n    await expect\n      .poll(() => page.textContent('.cjs-dep-cjs-compiled-from-esm'))\n      .toBe('ok')\n  })\n\n  test('default import from cjs (cjs-dep-cjs-compiled-from-cjs)', async () => {\n    await expect\n      .poll(() => page.textContent('.cjs-dep-cjs-compiled-from-cjs'))\n      .toBe('ok')\n  })\n\n  test.runIf(isServe)(\n    'named import injected into an optimized dep by a plugin (dep-with-injected-import)',\n    async () => {\n      await expect\n        .poll(() => page.textContent('.injected-import-in-optimized-dep'))\n        .toBe('msg from injected cjs import')\n    },\n  )\n\n  test('dedupe', async () => {\n    await expect\n      .poll(() => page.textContent('.dedupe button'))\n      .toBe('count is 0')\n    await page.click('.dedupe button')\n    await expect\n      .poll(() => page.textContent('.dedupe button'))\n      .toBe('count is 1')\n  })\n\n  test('cjs browser field (axios)', async () => {\n    await expect.poll(() => page.textContent('.cjs-browser-field')).toBe('pong')\n  })\n\n  test('cjs browser field bare', async () => {\n    await expect\n      .poll(() => page.textContent('.cjs-browser-field-bare'))\n      .toBe('pong')\n  })\n\n  test('dep from linked dep (lodash-es)', async () => {\n    await expect.poll(() => page.textContent('.deps-linked')).toBe('fooBarBaz')\n  })\n\n  test('forced include', async () => {\n    await expect\n      .poll(() => page.textContent('.force-include'))\n      .toMatch(`[success]`)\n  })\n\n  test('import * from optimized dep', async () => {\n    await expect\n      .poll(() => page.textContent('.import-star'))\n      .toMatch(`[success]`)\n  })\n\n  test('import from dep with process.env.NODE_ENV', async () => {\n    await expect\n      .poll(() => page.textContent('.node-env'))\n      .toMatch(isBuild ? 'prod' : 'dev')\n  })\n\n  test('import from dep with .notjs files', async () => {\n    await expect.poll(() => page.textContent('.not-js')).toMatch(`[success]`)\n  })\n\n  test('Import from dependency which uses relative path which needs to be resolved by main field', async () => {\n    await expect\n      .poll(() => page.textContent('.relative-to-main'))\n      .toMatch(`[success]`)\n  })\n\n  test('dep with dynamic import', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-with-dynamic-import'))\n      .toMatch(`[success]`)\n  })\n\n  test('dep with optional peer dep', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-with-optional-peer-dep'))\n      .toMatch(`[success]`)\n    await expect\n      .poll(() => page.textContent('.dep-with-optional-peer-dep-error'))\n      .toMatch(`[success]`)\n  })\n\n  test('dep with optional peer dep submodule', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-with-optional-peer-dep-submodule'))\n      .toMatch(`[success]`)\n    await expect\n      .poll(() =>\n        page.textContent('.dep-with-optional-peer-dep-submodule-error'),\n      )\n      .toMatch(`[success]`)\n  })\n\n  test('dep with optional peer dep (cjs)', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-with-optional-peer-dep-cjs'))\n      .toMatch(`[success]`)\n    await expect\n      .poll(() => page.textContent('.dep-with-optional-peer-dep-cjs-error'))\n      .toMatch(`[success]`)\n  })\n\n  test.runIf(isServe)(\n    'optimized CJS dep preserves fallback for excluded optional peer',\n    async () => {\n      const metadata = readDepOptimizationMetadata()\n      expect(Object.keys(metadata.optimized)).toContain(\n        '@vitejs/test-dep-with-excluded-optional-peer-dep-cjs',\n      )\n\n      await expect\n        .poll(() =>\n          page.textContent('.dep-with-excluded-optional-peer-dep-cjs'),\n        )\n        .toMatch(`[success]`)\n    },\n  )\n\n  test('dep with css import', async () => {\n    await expect.poll(() => getColor('.dep-linked-include')).toBe('red')\n  })\n\n  test('CJS dep with css import', async () => {\n    await expect.poll(() => getColor('.cjs-with-assets')).toBe('blue')\n  })\n\n  test('CJS dep requiring dep with css main field', async () => {\n    await expect\n      .poll(() => getColor('.cjs-require-css-main-field'))\n      .toBe('coral')\n  })\n\n  test('externalize known non-js files in optimize included dep', async () => {\n    await expect\n      .poll(() => page.textContent('.externalize-known-non-js'))\n      .toMatch(`[success]`)\n  })\n\n  test('vue + vuex', async () => {\n    await expect.poll(() => page.textContent('.vue')).toMatch(`[success]`)\n  })\n\n  // When we use the Rollup CommonJS plugin instead of esbuild prebundling,\n  // the esbuild plugins won't apply to dependencies\n  test.runIf(isServe)('esbuild-plugin', async () => {\n    await expect\n      .poll(() => page.textContent('.esbuild-plugin'))\n      .toMatch(`Hello from an esbuild plugin`)\n  })\n\n  test('import from hidden dir', async () => {\n    await expect.poll(() => page.textContent('.hidden-dir')).toBe('hello!')\n  })\n\n  test('import optimize-excluded package that imports optimized-included package', async () => {\n    await expect\n      .poll(() => page.textContent('.nested-include'))\n      .toBe('nested-include')\n  })\n\n  test('import aliased package with colon', async () => {\n    await expect.poll(() => page.textContent('.url')).toBe('vite.dev')\n  })\n\n  test('import aliased package using absolute path', async () => {\n    await expect\n      .poll(() => page.textContent('.alias-using-absolute-path'))\n      .toBe('From dep-alias-using-absolute-path')\n  })\n\n  test('variable names are reused in different scripts', async () => {\n    await expect\n      .poll(() => page.textContent('.reused-variable-names'))\n      .toBe('reused')\n  })\n\n  // Regression test for #8428: flattenId must encode '/' and '.' differently\n  // to avoid collisions between 'lodash/cloneDeep' and 'lodash.clonedeep'\n  test('flatten id should generate correctly', async () => {\n    await expect\n      .poll(() => page.textContent('.clonedeep-slash'))\n      .toBe('clonedeep-slash')\n    await expect\n      .poll(() => page.textContent('.clonedeep-dot'))\n      .toBe('clonedeep-dot')\n    await expect\n      .poll(() => page.textContent('.dep-with-plus-subpath'))\n      .toBe('plus-subpath')\n  })\n\n  test('non optimized module is not duplicated', async () => {\n    await expect\n      .poll(() => page.textContent('.non-optimized-module-is-not-duplicated'))\n      .toBe('from-absolute-path, from-relative-path')\n  })\n\n  test.runIf(isServe)(\n    'optimized browser:false is empty without warning',\n    async () => {\n      expect(await page.textContent('.browser-false-optimized')).toBe(\n        '[success]',\n      )\n      expect(browserLogs).not.toEqual(\n        expect.arrayContaining([\n          expect.stringContaining(\n            'Module \"browser-false-only\" has been externalized for browser compatibility',\n          ),\n        ]),\n      )\n    },\n  )\n\n  test.runIf(isServe)('error on builtin modules usage', () => {\n    expect(browserLogs).toEqual(\n      expect.arrayContaining([\n        // from dep-with-builtin-module-esm\n        expect.stringMatching(/dep-with-builtin-module-esm.*is not a function/),\n        // dep-with-builtin-module-esm warnings\n        expect.stringContaining(\n          'Module \"fs\" has been externalized for browser compatibility. Cannot access \"fs.readFileSync\" in client code.',\n        ),\n        expect.stringContaining(\n          'Module \"path\" has been externalized for browser compatibility. Cannot access \"path.join\" in client code.',\n        ),\n        // from dep-with-builtin-module-cjs\n        expect.stringMatching(/dep-with-builtin-module-cjs.*is not a function/),\n        // dep-with-builtin-module-cjs warnings\n        expect.stringContaining(\n          'Module \"fs\" has been externalized for browser compatibility. Cannot access \"fs.readFileSync\" in client code.',\n        ),\n        expect.stringContaining(\n          'Module \"path\" has been externalized for browser compatibility. Cannot access \"path.join\" in client code.',\n        ),\n      ]),\n    )\n\n    expect(browserErrors.map((error) => error.message)).toEqual(\n      expect.arrayContaining([\n        // from user source code\n        expect.stringContaining(\n          'Module \"buffer\" has been externalized for browser compatibility. Cannot access \"buffer.Buffer\" in client code.',\n        ),\n        expect.stringContaining(\n          'Module \"child_process\" has been externalized for browser compatibility. Cannot access \"child_process.execSync\" in client code.',\n        ),\n      ]),\n    )\n  })\n\n  test('pre bundle css require', async () => {\n    if (isServe) {\n      const response = page.waitForResponse(/@vitejs_test-dep-css-require\\.js/)\n      await page.goto(viteTestUrl)\n      const content = await (await response).text()\n      expect(content).toMatch(\n        /import\\s\"\\/@fs.+@vitejs\\/test-dep-css-require\\/style\\.css\"/,\n      )\n    }\n\n    await expect.poll(() => getColor('.css-require')).toBe('red')\n    await expect.poll(() => getColor('.css-module-require')).toBe('red')\n  })\n\n  test.runIf(isBuild)('no missing deps during build', async () => {\n    serverLogs.forEach((log) => {\n      // no warning from esbuild css minifier\n      expect(log).not.toMatch('Missing dependency found after crawling ended')\n    })\n  })\n\n  test('name file limit is 170 characters', async () => {\n    if (isServe) {\n      const response = page.waitForResponse(\n        /@vitejs_longfilename-\\w+_[a-zA-Z\\d]+\\.js\\?v=[a-zA-Z\\d]+/,\n      )\n      await page.goto(viteTestUrl)\n      const content = await response\n\n      const fromUrl = content.url()\n      const stripFolderPart = fromUrl.split('/').at(-1)\n      const onlyTheFilePart = stripFolderPart.split('.')[0]\n      expect(onlyTheFilePart).toHaveLength(170)\n    }\n  })\n\n  describe.runIf(isServe)('optimizeDeps config', () => {\n    test('supports include glob syntax', () => {\n      const metadata = readDepOptimizationMetadata()\n      expect(Object.keys(metadata.optimized)).to.include.members([\n        '@vitejs/test-dep-optimize-exports-with-glob',\n        '@vitejs/test-dep-optimize-exports-with-glob/named',\n        '@vitejs/test-dep-optimize-exports-with-glob/glob-dir/foo',\n        '@vitejs/test-dep-optimize-exports-with-glob/glob-dir/bar',\n        '@vitejs/test-dep-optimize-exports-with-glob/glob-dir/nested/baz',\n        '@vitejs/test-dep-optimize-exports-with-root-glob',\n        '@vitejs/test-dep-optimize-exports-with-root-glob/file1.js',\n        '@vitejs/test-dep-optimize-exports-with-root-glob/index.js',\n        '@vitejs/test-dep-optimize-exports-with-root-glob/dir/file2.js',\n        '@vitejs/test-dep-optimize-with-glob',\n        '@vitejs/test-dep-optimize-with-glob/index.js',\n        '@vitejs/test-dep-optimize-with-glob/named.js',\n        '@vitejs/test-dep-optimize-with-glob/glob/foo.js',\n        '@vitejs/test-dep-optimize-with-glob/glob/bar.js',\n        '@vitejs/test-dep-optimize-with-glob/glob/nested/baz.js',\n      ])\n    })\n  })\n\n  test('long file name should work', async () => {\n    await expect\n      .poll(() => page.textContent('.long-file-name'))\n      .toMatch(`hello world`)\n  })\n\n  test.runIf(isServe)('warn on incompatible dependency', () => {\n    expect(serverLogs).toContainEqual(\n      expect.stringContaining(\n        'The dependency might be incompatible with the dep optimizer.',\n      ),\n    )\n  })\n\n  test('import the CommonJS external package that omits the js suffix', async () => {\n    await expect\n      .poll(() => page.textContent('.external-package-js'))\n      .toBe('okay')\n    await expect\n      .poll(() => page.textContent('.external-package-scss-js'))\n      .toBe('scss')\n    await expect\n      .poll(() => page.textContent('.external-package-astro-js'))\n      .toBe('astro')\n    await expect\n      .poll(() => page.textContent('.external-package-tsx-js'))\n      .toBe('tsx')\n  })\n\n  test('external package name with asset extension', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-with-asset-ext-no-dual-package'))\n      .toBe('true')\n    await expect\n      .poll(() => page.textContent('.dep-with-asset-ext-prebundled'))\n      .toBe(String(isServe))\n  })\n\n  test('dependency with external sub-dependencies', async () => {\n    await expect\n      .poll(() => page.textContent('.dep-cjs-with-external-deps-object'))\n      .toBe('ok')\n    await expect\n      .poll(() => page.textContent('.dep-cjs-with-external-deps-node-builtin'))\n      .toBe('foo bar')\n  })\n\n  test.runIf(isServe)(\n    'discovers deep imports with custom html-like extensions during dep scan',\n    async () => {\n      await expect\n        .poll(() => page.textContent('.svelte-deep-import'))\n        .toBe('[success]')\n      expect(serverLogs.join('\\n')).not.toContain(\n        \"Could not resolve './relative.svelte' in virtual-module:\",\n      )\n    },\n  )\n\n  test('virtual module with .vue extension does not error during scan', async () => {\n    await expect.poll(() => page.textContent('.virtual-module-vue')).toBe('ok')\n  })\n\n  test.runIf(isServe)(\n    'no dep scan error for virtual modules with html-like extensions',\n    () => {\n      // Check that there are no errors related to virtual modules during dep scan\n      const scanErrors = serverLogs.filter(\n        (log) =>\n          log.includes('Failed to scan for dependencies') &&\n          log.includes('virtual:'),\n      )\n      expect(scanErrors).toHaveLength(0)\n    },\n  )\n\n  test('should fix relative worker paths in optimized dependencies', async () => {\n    await expect\n      .poll(() => page.textContent('.worker-lib'))\n      .toBe('worker-success')\n    await expect\n      .poll(() => page.textContent('.worker-nested'))\n      .toBe('worker-success')\n\n    const assetMatcher = isBuild\n      ? /assets\\/logo-[-\\w]+\\.png/\n      : /\\/node_modules\\/@vitejs\\/test-dep-with-assets\\/logo\\.png/\n    await expect\n      .poll(() => page.textContent('.asset-url'))\n      .toMatch(assetMatcher)\n\n    const url = await page.textContent('.asset-url')\n    const res = await page.request.get(url)\n    expect(res.status()).toBe(200)\n  })\n})"
+      }
+     ],
+     "unread": false,
+     "text": "import { describe, expect, test } from 'vitest'\nimport {\n  browserErrors,\n  browserLogs,\n  bundledDevUnsupported,\n  getColor,\n  isBuild,\n  isBundledDev,\n  isServe,\n  page,\n  readDepOptimizationMetadata,\n  serverLogs,\n  viteTestUrl,\n} from '~utils'\n\nconst clientOptimizerUnsupported = {\n  ...bundledDevUnsupported(\n    'bundled dev has no dep optimizer for the client environment, so there is no client `.vite/deps` metadata',\n  ),\n  // `skip` is set here too: the tag's skip alone loses to the `skip: false`\n  // that `test.runIf(isServe)` gives each serve-only test.\n  skip: isBundledDev,\n}\n\ndescribe('optimize-deps', clientOptimizerUnsupported, () => {\n  test('default + named imports from cjs dep (react)', async () => {\n    await expect.poll(() => page.textContent('.cjs button')).toBe('count is 0')\n    await page.click('.cjs button')\n    await expect.poll(() => page.textContent('.cjs button')).toBe('count is 1')\n  })\n\n  test('named imports from webpacked cjs (phoenix)', async () => {\n    await expect.poll(() => page.textContent('.cjs-phoenix')).toBe('ok')\n  })\n\n  test('default import from webpacked cjs (clipboard)', async () => {\n    await expect.poll(() => page.textContent('.cjs-clipboard')).toBe('ok')\n  })\n\n  test('default import from cjs with es-module-flag (dep-cjs-with-es-module-flag)', async () => {"
+    },
+    {
+     "path": "playground/optimize-deps/cjs-dynamic.js",
+     "status": "removed",
+     "additions": 0,
+     "deletions": 61,
+     "rows": [
+      {
+       "header": "@@ -1,61 +0,0 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "texts": { "left": "-// test dynamic import to cjs deps" }
+      },
+      {
+       "left": 2,
+       "texts": { "left": "-// mostly ensuring consistency between dev server behavior and build behavior" }
+      },
+      {
+       "left": 3,
+       "texts": { "left": "-// of @rollup/plugin-commonjs" }
+      },
+      {
+       "left": 4,
+       "texts": {
+        "left": "-;(async () => {"
+       }
+      },
+      {
+       "left": 5,
+       "texts": {
+        "left": "-  const { useState } = await import('react')"
+       }
+      },
+      {
+       "left": 6,
+       "texts": { "left": "-  const React = (await import('react')).default" }
+      },
+      {
+       "left": 7,
+       "texts": { "left": "-  const ReactDOM = await import('react-dom/client')" }
+      },
+      {
+       "left": 8,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 9,
+       "texts": { "left": "-  const clip = await import('clipboard')" }
+      },
+      {
+       "left": 10,
+       "texts": {
+        "left": "-  if (typeof clip.default === 'function') {"
+       }
+      },
+      {
+       "left": 11,
+       "texts": { "left": "-    text('.cjs-dynamic-clipboard', 'ok')" }
+      },
+      {
+       "left": 12,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 13,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 14,
+       "texts": {
+        "left": "-  const { Socket } = await import('phoenix')"
+       }
+      },
+      {
+       "left": 15,
+       "texts": {
+        "left": "-  if (typeof Socket === 'function') {"
+       }
+      },
+      {
+       "left": 16,
+       "texts": { "left": "-    text('.cjs-dynamic-phoenix', 'ok')" }
+      },
+      {
+       "left": 17,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 18,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 19,
+       "texts": { "left": "-  const cjsFromESM = await import('@vitejs/test-dep-cjs-compiled-from-esm')" }
+      },
+      {
+       "left": 20,
+       "texts": {
+        "left": "-  if (typeof cjsFromESM.default.default === 'function') {"
+       }
+      },
+      {
+       "left": 21,
+       "texts": { "left": "-    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')" }
+      },
+      {
+       "left": 22,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 23,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 24,
+       "texts": { "left": "-  const cjsFromCJS = await import('@vitejs/test-dep-cjs-compiled-from-cjs')" }
+      },
+      {
+       "left": 25,
+       "texts": { "left": "-  if (" }
+      },
+      {
+       "left": 26,
+       "texts": { "left": "-    typeof cjsFromCJS.default === 'function' &&" }
+      },
+      {
+       "left": 27,
+       "texts": { "left": "-    typeof cjsFromCJS !== 'function' &&" }
+      },
+      {
+       "left": 28,
+       "texts": { "left": "-    cjsFromCJS.bar === 'bar'" }
+      },
+      {
+       "left": 29,
+       "texts": {
+        "left": "-  ) {"
+       }
+      },
+      {
+       "left": 30,
+       "texts": { "left": "-    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')" }
+      },
+      {
+       "left": 31,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 32,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 33,
+       "texts": { "left": "-  const cjsWithEsModuleFlag =" }
+      },
+      {
+       "left": 34,
+       "texts": { "left": "-    await import('@vitejs/test-dep-cjs-with-es-module-flag')" }
+      },
+      {
+       "left": 35,
+       "texts": { "left": "-  text(" }
+      },
+      {
+       "left": 36,
+       "texts": { "left": "-    '.cjs-dynamic-dep-cjs-with-es-module-flag'," }
+      },
+      {
+       "left": 37,
+       "texts": { "left": "-    cjsWithEsModuleFlag.default.info," }
+      },
+      {
+       "left": 38,
+       "texts": { "left": "-  )" }
+      },
+      {
+       "left": 39,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 40,
+       "texts": {
+        "left": "-  function App() {"
+       }
+      },
+      {
+       "left": 41,
+       "texts": {
+        "left": "-    const [count, setCount] = useState(0)"
+       }
+      },
+      {
+       "left": 42,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 43,
+       "texts": { "left": "-    return React.createElement(" }
+      },
+      {
+       "left": 44,
+       "texts": { "left": "-      'button'," }
+      },
+      {
+       "left": 45,
+       "texts": {
+        "left": "-      {"
+       }
+      },
+      {
+       "left": 46,
+       "texts": {
+        "left": "-        onClick() {"
+       }
+      },
+      {
+       "left": 47,
+       "texts": { "left": "-          setCount(count + 1)" }
+      },
+      {
+       "left": 48,
+       "texts": {
+        "left": "-        },"
+       }
+      },
+      {
+       "left": 49,
+       "texts": {
+        "left": "-      },"
+       }
+      },
+      {
+       "left": 50,
+       "texts": {
+        "left": "-      `count is ${count}`,"
+       }
+      },
+      {
+       "left": 51,
+       "texts": { "left": "-    )" }
+      },
+      {
+       "left": 52,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 53,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 54,
+       "texts": { "left": "-  ReactDOM.createRoot(document.querySelector('.cjs-dynamic')).render(" }
+      },
+      {
+       "left": 55,
+       "texts": { "left": "-    React.createElement(App)," }
+      },
+      {
+       "left": 56,
+       "texts": { "left": "-  )" }
+      },
+      {
+       "left": 57,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 58,
+       "texts": {
+        "left": "-  function text(el, text) {"
+       }
+      },
+      {
+       "left": 59,
+       "texts": { "left": "-    document.querySelector(el).textContent = text" }
+      },
+      {
+       "left": 60,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 61,
+       "texts": {
+        "left": "-})()"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 38,
+       "cosmetic": false,
+       "content": "// test dynamic import to cjs deps\n// mostly ensuring consistency between dev server behavior and build behavior\n// of @rollup/plugin-commonjs\n;(async () => {\n  const { useState } = await import('react')\n  const React = (await import('react')).default\n  const ReactDOM = await import('react-dom/client')\n\n  const clip = await import('clipboard')\n  if (typeof clip.default === 'function') {\n    text('.cjs-dynamic-clipboard', 'ok')\n  }\n\n  const { Socket } = await import('phoenix')\n  if (typeof Socket === 'function') {\n    text('.cjs-dynamic-phoenix', 'ok')\n  }\n\n  const cjsFromESM = await import('@vitejs/test-dep-cjs-compiled-from-esm')\n  if (typeof cjsFromESM.default.default === 'function') {\n    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')\n  }\n\n  const cjsFromCJS = await import('@vitejs/test-dep-cjs-compiled-from-cjs')\n  if (\n    typeof cjsFromCJS.default === 'function' &&\n    typeof cjsFromCJS !== 'function' &&\n    cjsFromCJS.bar === 'bar'\n  ) {\n    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')\n  }\n\n  const cjsWithEsModuleFlag =\n    await import('@vitejs/test-dep-cjs-with-es-module-flag')\n  text(\n    '.cjs-dynamic-dep-cjs-with-es-module-flag',\n    cjsWithEsModuleFlag.default.info,\n  )\n\n  "
+      },
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "function",
+       "name": "App",
+       "startLine": 40,
+       "endLine": 52,
+       "cosmetic": false,
+       "content": "function App() {\n    const [count, setCount] = useState(0)\n\n    return React.createElement(\n      'button',\n      {\n        onClick() {\n          setCount(count + 1)\n        },\n      },\n      `count is ${count}`,\n    )\n  }"
+      },
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "method",
+       "name": "App.onClick",
+       "startLine": 46,
+       "endLine": 48,
+       "cosmetic": false,
+       "content": "onClick() {\n          setCount(count + 1)\n        }"
+      },
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 54,
+       "endLine": 56,
+       "cosmetic": false,
+       "content": "\n\n  ReactDOM.createRoot(document.querySelector('.cjs-dynamic')).render(\n    React.createElement(App),\n  )\n\n  "
+      },
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "function",
+       "name": "text",
+       "startLine": 58,
+       "endLine": 60,
+       "cosmetic": false,
+       "content": "function text(el, text) {\n    document.querySelector(el).textContent = text\n  }"
+      },
+      {
+       "path": "playground/optimize-deps/cjs-dynamic.js",
+       "changeType": "deleted",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 61,
+       "endLine": 61,
+       "cosmetic": false,
+       "content": "\n})()"
+      }
+     ],
+     "unread": false,
+     "text": "// test dynamic import to cjs deps\n// mostly ensuring consistency between dev server behavior and build behavior\n// of @rollup/plugin-commonjs\n;(async () => {\n  const { useState } = await import('react')\n  const React = (await import('react')).default\n  const ReactDOM = await import('react-dom/client')\n\n  const clip = await import('clipboard')\n  if (typeof clip.default === 'function') {\n    text('.cjs-dynamic-clipboard', 'ok')\n  }\n\n  const { Socket } = await import('phoenix')\n  if (typeof Socket === 'function') {\n    text('.cjs-dynamic-phoenix', 'ok')\n  }\n\n  const cjsFromESM = await import('@vitejs/test-dep-cjs-compiled-from-esm')\n  if (typeof cjsFromESM.default.default === 'function') {\n    text('.cjs-dynamic-dep-cjs-compiled-from-esm', 'ok')\n  }\n\n  const cjsFromCJS = await import('@vitejs/test-dep-cjs-compiled-from-cjs')\n  if (\n    typeof cjsFromCJS.default === 'function' &&\n    typeof cjsFromCJS !== 'function' &&\n    cjsFromCJS.bar === 'bar'\n  ) {\n    text('.cjs-dynamic-dep-cjs-compiled-from-cjs', 'ok')\n  }\n\n  const cjsWithEsModuleFlag =\n    await import('@vitejs/test-dep-cjs-with-es-module-flag')\n  text(\n    '.cjs-dynamic-dep-cjs-with-es-module-flag',\n    cjsWithEsModuleFlag.default.info,\n  )\n\n  function App() {"
+    },
+    {
+     "path": "playground/optimize-deps/index.html",
+     "status": "modified",
+     "additions": 0,
+     "deletions": 23,
+     "rows": [
+      {
+       "header": "@@ -19,29 +19,6 @@ <h2>Named import injected into an optimized dep by a plugin</h2>",
+       "texts": {}
+      },
+      {
+       "left": 19,
+       "right": 19,
+       "texts": { "left": "<div class=\"injected-import-in-optimized-dep\"></div>", "right": "<div class=\"injected-import-in-optimized-dep\"></div>" }
+      },
+      {
+       "left": 20,
+       "right": 20,
+       "texts": { "left": "<script type=\"module\" src=\"./injected-import.js\"></script>", "right": "<script type=\"module\" src=\"./injected-import.js\"></script>" }
+      },
+      {
+       "left": 21,
+       "right": 21,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 22,
+       "texts": { "left": "-<h2>CommonJS dynamic import default + named (react)</h2>" }
+      },
+      {
+       "left": 23,
+       "texts": { "left": "-<div class=\"cjs-dynamic\"></div>" }
+      },
+      {
+       "left": 24,
+       "texts": { "left": "-<h2>CommonJS dynamic import named (phoenix)</h2>" }
+      },
+      {
+       "left": 25,
+       "texts": { "left": "-<div class=\"cjs-dynamic-phoenix\"></div>" }
+      },
+      {
+       "left": 26,
+       "texts": { "left": "-<h2>CommonJS dynamic import default (clipboard)</h2>" }
+      },
+      {
+       "left": 27,
+       "texts": { "left": "-<div class=\"cjs-dynamic-clipboard\"></div>" }
+      },
+      {
+       "left": 28,
+       "texts": { "left": "-<h2>CommonJS dynamic import default (dep-cjs-compiled-from-esm)</h2>" }
+      },
+      {
+       "left": 29,
+       "texts": { "left": "-<div class=\"cjs-dynamic-dep-cjs-compiled-from-esm\"></div>" }
+      },
+      {
+       "left": 30,
+       "texts": { "left": "-<h2>CommonJS dynamic import default (dep-cjs-compiled-from-cjs)</h2>" }
+      },
+      {
+       "left": 31,
+       "texts": { "left": "-<div class=\"cjs-dynamic-dep-cjs-compiled-from-cjs\"></div>" }
+      },
+      {
+       "left": 32,
+       "texts": { "left": "-<h2>CommonJS dynamic import default (dep-cjs-with-es-module-flag)</h2>" }
+      },
+      {
+       "left": 33,
+       "texts": { "left": "-<div class=\"cjs-dynamic-dep-cjs-with-es-module-flag\"></div>" }
+      },
+      {
+       "left": 34,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 35,
+       "texts": { "left": "-<script type=\"module\" src=\"./cjs-dynamic.js\"></script>" }
+      },
+      {
+       "left": 36,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 37,
+       "texts": { "left": "-<h2>CommonJS dynamic import from format-ambiguous importer</h2>" }
+      },
+      {
+       "left": 38,
+       "texts": { "left": "-<div class=\"cjs-dynamic-importer-ambiguous\"></div>" }
+      },
+      {
+       "left": 39,
+       "texts": { "left": "-<h2>CommonJS dynamic import from explicit CJS importer (package.json type)</h2>" }
+      },
+      {
+       "left": 40,
+       "texts": { "left": "-<div class=\"cjs-dynamic-importer-cjs\"></div>" }
+      },
+      {
+       "left": 41,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 42,
+       "texts": { "left": "-<script type=\"module\" src=\"./cjs-dynamic-importer-ambiguous/index.js\"></script>" }
+      },
+      {
+       "left": 43,
+       "texts": { "left": "-<script type=\"module\" src=\"./cjs-dynamic-importer-cjs/index.js\"></script>" }
+      },
+      {
+       "left": 44,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 45,
+       "right": 22,
+       "texts": { "left": "<h2>Dedupe (dep in linked & optimized package)</h2>", "right": "<h2>Dedupe (dep in linked & optimized package)</h2>" }
+      },
+      {
+       "left": 46,
+       "right": 23,
+       "texts": { "left": "<div class=\"dedupe\"></div>", "right": "<div class=\"dedupe\"></div>" }
+      },
+      {
+       "left": 47,
+       "right": 24,
+       "texts": { "left": "<script type=\"module\" src=\"./dedupe.js\"></script>", "right": "<script type=\"module\" src=\"./dedupe.js\"></script>" }
+      }
+     ],
+     "unread": false,
+     "text": "<h1>Optimize Deps</h1>\n\n<h2>CommonJS w/ named imports (react)</h2>\n<div class=\"cjs\"></div>\n<h2>CommonJS w/ named imports (phoenix)</h2>\n<div class=\"cjs-phoenix\">fail</div>\n<h2>CommonJS w/ default export (clipboard)</h2>\n<div class=\"cjs-clipboard\">fail</div>\n<h2>CommonJS w/ default export (dep-cjs-with-es-module-flag)</h2>\n<div class=\"cjs-with-es-module-flag\">fail</div>\n<h2>CommonJS import default (dep-cjs-compiled-from-esm)</h2>\n<div class=\"cjs-dep-cjs-compiled-from-esm\"></div>\n<h2>CommonJS import default (dep-cjs-compiled-from-cjs)</h2>\n<div class=\"cjs-dep-cjs-compiled-from-cjs\"></div>\n\n<script type=\"module\" src=\"./cjs.js\"></script>\n\n<h2>Named import injected into an optimized dep by a plugin</h2>\n<div class=\"injected-import-in-optimized-dep\"></div>\n<script type=\"module\" src=\"./injected-import.js\"></script>\n\n<h2>Dedupe (dep in linked & optimized package)</h2>\n<div class=\"dedupe\"></div>\n<script type=\"module\" src=\"./dedupe.js\"></script>\n\n<h2>CommonJS w/ browser field mapping (axios)</h2>\n<div>This should show pong: <span class=\"cjs-browser-field\"></span></div>\n\n<h2>CommonJS w/ bare id browser field mapping</h2>\n<div>This should show pong: <span class=\"cjs-browser-field-bare\"></span></div>\n\n<h2>Detecting linked src package and optimizing its deps (lodash-es)</h2>\n<div>This should show fooBarBaz: <span class=\"deps-linked\"></span></div>\n\n<h2>Optimizing force included dep even when it's linked</h2>\n<div class=\"force-include\"></div>\n\n<h2>Dep with CSS</h2>\n<div class=\"dep-linked-include\">This should be red</div>\n"
+    },
+    {
+     "path": "pnpm-lock.yaml",
+     "status": "modified",
+     "additions": 64,
+     "deletions": 4,
+     "rows": [
+      {
+       "header": "@@ -939,12 +939,46 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 939,
+       "right": 939,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 940,
+       "right": 940,
+       "texts": { "left": "  playground/dynamic-import:", "right": "  playground/dynamic-import:" }
+      },
+      {
+       "left": 941,
+       "right": 941,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "right": 942,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs':" }
+      },
+      {
+       "right": 943,
+       "texts": { "right": "+        specifier: file:./dep-cjs-compiled-from-cjs" }
+      },
+      {
+       "right": 944,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-cjs-compiled-from-cjs" }
+      },
+      {
+       "right": 945,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm':" }
+      },
+      {
+       "right": 946,
+       "texts": { "right": "+        specifier: file:./dep-cjs-compiled-from-esm" }
+      },
+      {
+       "right": 947,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-cjs-compiled-from-esm" }
+      },
+      {
+       "right": 948,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-cjs-plain-object':" }
+      },
+      {
+       "right": 949,
+       "texts": { "right": "+        specifier: file:./dep-cjs-plain-object" }
+      },
+      {
+       "right": 950,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-cjs-plain-object" }
+      },
+      {
+       "right": 951,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-cjs-umd':" }
+      },
+      {
+       "right": 952,
+       "texts": { "right": "+        specifier: file:./dep-cjs-umd" }
+      },
+      {
+       "right": 953,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-cjs-umd" }
+      },
+      {
+       "right": 954,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag':" }
+      },
+      {
+       "right": 955,
+       "texts": { "right": "+        specifier: file:./dep-cjs-with-es-module-flag" }
+      },
+      {
+       "right": 956,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-cjs-with-es-module-flag" }
+      },
+      {
+       "right": 957,
+       "texts": { "right": "+      '@vitejs/test-dynamic-import-dep-esm-named':" }
+      },
+      {
+       "right": 958,
+       "texts": { "right": "+        specifier: file:./dep-esm-named" }
+      },
+      {
+       "right": 959,
+       "texts": { "right": "+        version: file:playground/dynamic-import/dep-esm-named" }
+      },
+      {
+       "left": 942,
+       "right": 960,
+       "texts": { "left": "      '@vitejs/test-pkg':", "right": "      '@vitejs/test-pkg':" }
+      },
+      {
+       "left": 943,
+       "right": 961,
+       "texts": { "left": "        specifier: file:./pkg", "right": "        specifier: file:./pkg" }
+      },
+      {
+       "left": 944,
+       "right": 962,
+       "texts": { "left": "        version: file:playground/dynamic-import/pkg", "right": "        version: file:playground/dynamic-import/pkg" }
+      },
+      {
+       "left": 945,
+       "right": 963,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 946,
+       "right": 964,
+       "texts": {
+        "left": "  playground/dynamic-import-inline: {}",
+        "right": "  playground/dynamic-import-inline: {}"
+       }
+      },
+      {
+       "left": 947,
+       "right": 965,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 966,
+       "texts": {
+        "right": "+  playground/dynamic-import/cjs-dynamic-importer-ambiguous: {}"
+       }
+      },
+      {
+       "right": 967,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 968,
+       "texts": {
+        "right": "+  playground/dynamic-import/cjs-dynamic-importer-cjs: {}"
+       }
+      },
+      {
+       "right": 969,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 970,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-cjs-compiled-from-cjs: {}"
+       }
+      },
+      {
+       "right": 971,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 972,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-cjs-compiled-from-esm: {}"
+       }
+      },
+      {
+       "right": 973,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 974,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-cjs-plain-object: {}"
+       }
+      },
+      {
+       "right": 975,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 976,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-cjs-umd: {}"
+       }
+      },
+      {
+       "right": 977,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 978,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-cjs-with-es-module-flag: {}"
+       }
+      },
+      {
+       "right": 979,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 980,
+       "texts": {
+        "right": "+  playground/dynamic-import/dep-esm-named: {}"
+       }
+      },
+      {
+       "right": 981,
+       "texts": { "right": "+" }
+      },
+      {
+       "left": 948,
+       "right": 982,
+       "texts": {
+        "left": "  playground/dynamic-import/pkg: {}",
+        "right": "  playground/dynamic-import/pkg: {}"
+       }
+      },
+      {
+       "left": 949,
+       "right": 983,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 950,
+       "right": 984,
+       "texts": {
+        "left": "  playground/env: {}",
+        "right": "  playground/env: {}"
+       }
+      },
+      {
+       "header": "@@ -1405,10 +1439,6 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 1405,
+       "right": 1439,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 1406,
+       "right": 1440,
+       "texts": {
+        "left": "  playground/optimize-deps/added-in-entries: {}",
+        "right": "  playground/optimize-deps/added-in-entries: {}"
+       }
+      },
+      {
+       "left": 1407,
+       "right": 1441,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 1408,
+       "texts": {
+        "left": "-  playground/optimize-deps/cjs-dynamic-importer-ambiguous: {}"
+       }
+      },
+      {
+       "left": 1409,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 1410,
+       "texts": {
+        "left": "-  playground/optimize-deps/cjs-dynamic-importer-cjs: {}"
+       }
+      },
+      {
+       "left": 1411,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 1412,
+       "right": 1442,
+       "texts": { "left": "  playground/optimize-deps/dep-alias-using-absolute-path:", "right": "  playground/optimize-deps/dep-alias-using-absolute-path:" }
+      },
+      {
+       "left": 1413,
+       "right": 1443,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 1414,
+       "right": 1444,
+       "texts": { "left": "      '@vitejs/test-dep-lodash':", "right": "      '@vitejs/test-dep-lodash':" }
+      },
+      {
+       "header": "@@ -4790,6 +4820,24 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 4790,
+       "right": 4820,
+       "texts": {
+        "left": "  '@vitejs/test-dep-with-plus-subpath@file:playground/optimize-deps/dep-with-plus-subpath':",
+        "right": "  '@vitejs/test-dep-with-plus-subpath@file:playground/optimize-deps/dep-with-plus-subpath':"
+       }
+      },
+      {
+       "left": 4791,
+       "right": 4821,
+       "texts": {
+        "left": "    resolution: {directory: playground/optimize-deps/dep-with-plus-subpath, type: directory}",
+        "right": "    resolution: {directory: playground/optimize-deps/dep-with-plus-subpath, type: directory}"
+       }
+      },
+      {
+       "left": 4792,
+       "right": 4822,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 4823,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs@file:playground/dynamic-import/dep-cjs-compiled-from-cjs':" }
+      },
+      {
+       "right": 4824,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-cjs-compiled-from-cjs, type: directory}"
+       }
+      },
+      {
+       "right": 4825,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 4826,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm@file:playground/dynamic-import/dep-cjs-compiled-from-esm':" }
+      },
+      {
+       "right": 4827,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-cjs-compiled-from-esm, type: directory}"
+       }
+      },
+      {
+       "right": 4828,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 4829,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-cjs-plain-object@file:playground/dynamic-import/dep-cjs-plain-object':" }
+      },
+      {
+       "right": 4830,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-cjs-plain-object, type: directory}"
+       }
+      },
+      {
+       "right": 4831,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 4832,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-cjs-umd@file:playground/dynamic-import/dep-cjs-umd':" }
+      },
+      {
+       "right": 4833,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-cjs-umd, type: directory}"
+       }
+      },
+      {
+       "right": 4834,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 4835,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag@file:playground/dynamic-import/dep-cjs-with-es-module-flag':" }
+      },
+      {
+       "right": 4836,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-cjs-with-es-module-flag, type: directory}"
+       }
+      },
+      {
+       "right": 4837,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 4838,
+       "texts": { "right": "+  '@vitejs/test-dynamic-import-dep-esm-named@file:playground/dynamic-import/dep-esm-named':" }
+      },
+      {
+       "right": 4839,
+       "texts": {
+        "right": "+    resolution: {directory: playground/dynamic-import/dep-esm-named, type: directory}"
+       }
+      },
+      {
+       "right": 4840,
+       "texts": { "right": "+" }
+      },
+      {
+       "left": 4793,
+       "right": 4841,
+       "texts": { "left": "  '@vitejs/test-entries@file:playground/ssr-resolve/entries':", "right": "  '@vitejs/test-entries@file:playground/ssr-resolve/entries':" }
+      },
+      {
+       "left": 4794,
+       "right": 4842,
+       "texts": {
+        "left": "    resolution: {directory: playground/ssr-resolve/entries, type: directory}",
+        "right": "    resolution: {directory: playground/ssr-resolve/entries, type: directory}"
+       }
+      },
+      {
+       "left": 4795,
+       "right": 4843,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "header": "@@ -10389,6 +10437,18 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 10389,
+       "right": 10437,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10390,
+       "right": 10438,
+       "texts": {
+        "left": "  '@vitejs/test-dep-with-plus-subpath@file:playground/optimize-deps/dep-with-plus-subpath': {}",
+        "right": "  '@vitejs/test-dep-with-plus-subpath@file:playground/optimize-deps/dep-with-plus-subpath': {}"
+       }
+      },
+      {
+       "left": 10391,
+       "right": 10439,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 10440,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-cjs-compiled-from-cjs@file:playground/dynamic-import/dep-cjs-compiled-from-cjs': {}"
+       }
+      },
+      {
+       "right": 10441,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10442,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-cjs-compiled-from-esm@file:playground/dynamic-import/dep-cjs-compiled-from-esm': {}"
+       }
+      },
+      {
+       "right": 10443,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10444,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-cjs-plain-object@file:playground/dynamic-import/dep-cjs-plain-object': {}"
+       }
+      },
+      {
+       "right": 10445,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10446,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-cjs-umd@file:playground/dynamic-import/dep-cjs-umd': {}"
+       }
+      },
+      {
+       "right": 10447,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10448,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-cjs-with-es-module-flag@file:playground/dynamic-import/dep-cjs-with-es-module-flag': {}"
+       }
+      },
+      {
+       "right": 10449,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10450,
+       "texts": {
+        "right": "+  '@vitejs/test-dynamic-import-dep-esm-named@file:playground/dynamic-import/dep-esm-named': {}"
+       }
+      },
+      {
+       "right": 10451,
+       "texts": { "right": "+" }
+      },
+      {
+       "left": 10392,
+       "right": 10452,
+       "texts": {
+        "left": "  '@vitejs/test-entries@file:playground/ssr-resolve/entries': {}",
+        "right": "  '@vitejs/test-entries@file:playground/ssr-resolve/entries': {}"
+       }
+      },
+      {
+       "left": 10393,
+       "right": 10453,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10394,
+       "right": 10454,
+       "texts": {
+        "left": "  '@vitejs/test-external-cjs@file:playground/ssr-noexternal/external-cjs': {}",
+        "right": "  '@vitejs/test-external-cjs@file:playground/ssr-noexternal/external-cjs': {}"
+       }
+      }
+     ],
+     "unread": false
+    }
+   ]
+  },
+  "models": {
+   "intent": {
+    "intent": "Move the dynamic-import test cases from the optimize-deps playground spec into the dynamic-import playground so they are tracked there, with no behavior change."
+   },
+   "goal": { "focus": "tests", "confidence": 0.93 },
+   "core": {
+    "playground/dynamic-import/cjs-dynamic-importer-cjs/index.js": 0.58,
+    "playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json": 0.58,
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json": 0.52,
+    "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js": 0.07,
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js": 0.57,
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json": 0.56,
+    "playground/dynamic-import/dep-cjs-plain-object/index.js": 0.62,
+    "playground/dynamic-import/dep-cjs-umd/package.json": 0.59,
+    "playground/dynamic-import/__tests__/dynamic-import.spec.ts": 0.92,
+    "playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js": 0.58,
+    "playground/dynamic-import/dep-cjs-compiled-from-esm/package.json": 0.47,
+    "playground/dynamic-import/dep-cjs-plain-object/package.json": 0.5,
+    "playground/dynamic-import/cjs-dynamic-importer-cjs/package.json": 0.62,
+    "playground/dynamic-import/index.html": 0.86,
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js": 0.57,
+    "playground/dynamic-import/package.json": 0.67,
+    "playground/dynamic-import/dep-esm-named/index.js": 0.28,
+    "playground/dynamic-import/dep-esm-named/package.json": 0.53,
+    "playground/dynamic-import/dynamic-deps.js": 0.94,
+    "playground/dynamic-import/dep-cjs-umd/index.js": 0.09,
+    "playground/optimize-deps/cjs-dynamic.js": 0.86,
+    "playground/optimize-deps/__tests__/optimize-deps.spec.ts": 0.85,
+    "playground/optimize-deps/index.html": 0.67,
+    "pnpm-lock.yaml": 0.07
+   },
+   "generated": {
+    "playground/dynamic-import/dep-cjs-compiled-from-esm/package.json": false,
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json": false,
+    "playground/dynamic-import/index.html": false,
+    "playground/dynamic-import/dep-cjs-plain-object/package.json": false,
+    "playground/dynamic-import/dynamic-deps.js": false,
+    "playground/dynamic-import/dep-cjs-plain-object/index.js": false,
+    "playground/dynamic-import/dep-cjs-umd/index.js": true,
+    "playground/dynamic-import/__tests__/dynamic-import.spec.ts": false,
+    "playground/dynamic-import/package.json": false,
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js": false,
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js": false,
+    "playground/dynamic-import/dep-esm-named/package.json": false,
+    "playground/dynamic-import/dep-esm-named/index.js": false,
+    "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js": true,
+    "playground/dynamic-import/dep-cjs-umd/package.json": false,
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json": false,
+    "playground/optimize-deps/cjs-dynamic.js": false,
+    "playground/optimize-deps/index.html": false,
+    "playground/optimize-deps/__tests__/optimize-deps.spec.ts": false
+   },
+   "runs": {
+    "playground/dynamic-import/dep-cjs-plain-object/index.js #c8a609f6f220": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 0.92
+    },
+    "playground/dynamic-import/index.html #f5a2cbce71ed": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js #97cd5e3fe02a": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 0.8600000000000001
+    },
+    "playground/dynamic-import/dynamic-deps.js #c5810ea08552": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 0.98
+    },
+    "playground/dynamic-import/index.html #409f0e7b67b8": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 0.99
+    },
+    "playground/dynamic-import/dep-esm-named/index.js #f0f532524415": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.96
+    },
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js #7eb4e65734ad": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 0.9899999999999999
+    },
+    "playground/optimize-deps/index.html #a7759feef23d": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/__tests__/dynamic-import.spec.ts #e1e14aad784c": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/__tests__/dynamic-import.spec.ts #92b5fb5289fe": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/__tests__/dynamic-import.spec.ts #b8b031937b6c": {
+     "description": { "label": "tests for new behaviour", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/optimize-deps/__tests__/optimize-deps.spec.ts #5341ca730b44": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/dep-cjs-plain-object/package.json #266e3c3ffa59": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 0.9900000000000001
+    },
+    "playground/dynamic-import/cjs-dynamic-importer-cjs/package.json #9f731a5148c1": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 0.97
+    },
+    "playground/dynamic-import/dep-cjs-umd/package.json #56da34a3c269": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 0.99
+    },
+    "playground/dynamic-import/cjs-dynamic-importer-cjs/index.js #09a992c1147b": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/package.json #6f8efc629ee5": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json #c2eefce1759d": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 0.99
+    },
+    "playground/dynamic-import/dep-esm-named/package.json #9be7029b34c4": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 0.96
+    },
+    "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json #a3c60090885d": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 0.9800000000000001
+    },
+    "playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js #0329496bc3fb": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json #1d51138056c0": {
+     "description": { "label": "new dependency", "priority": "skim" },
+     "skim": 0.9900000000000001
+    },
+    "playground/optimize-deps/cjs-dynamic.js #885f7c7bbd57": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "tests",
+  "sections": [
+   {
+    "heading": "Unit tests",
+    "files": [ "playground/dynamic-import/__tests__/dynamic-import.spec.ts", "playground/optimize-deps/__tests__/optimize-deps.spec.ts" ]
+   },
+   {
+    "heading": "Production · review",
+    "files": [
+     "playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js",
+     "playground/dynamic-import/cjs-dynamic-importer-cjs/index.js",
+     "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+     "playground/dynamic-import/dep-cjs-plain-object/index.js",
+     "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js",
+     "playground/dynamic-import/dynamic-deps.js",
+     "playground/dynamic-import/index.html",
+     "playground/optimize-deps/cjs-dynamic.js",
+     "playground/optimize-deps/index.html"
+    ]
+   },
+   {
+    "heading": "Production · skim",
+    "files": [ "playground/dynamic-import/dep-esm-named/index.js" ]
+   },
+   {
+    "heading": "Tooling",
+    "files": [
+     "playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json",
+     "playground/dynamic-import/cjs-dynamic-importer-cjs/package.json",
+     "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json",
+     "playground/dynamic-import/dep-cjs-compiled-from-esm/package.json",
+     "playground/dynamic-import/dep-cjs-plain-object/package.json",
+     "playground/dynamic-import/dep-cjs-umd/package.json",
+     "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json",
+     "playground/dynamic-import/dep-esm-named/package.json",
+     "playground/dynamic-import/package.json"
+    ]
+   },
+   {
+    "heading": "Generated",
+    "files": [ "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js", "playground/dynamic-import/dep-cjs-umd/index.js", "pnpm-lock.yaml" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "playground/dynamic-import/__tests__/dynamic-import.spec.ts",
+    "status": "modified",
+    "additions": 57,
+    "deletions": 1,
+    "group": "unit tests",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ top-level code", "title": "modified top-level code, lines 1–11" },
+     { "kind": "cosmetic", "text": "≈ top-level code", "title": "modified top-level code, lines 221–229, comments or formatting only" },
+     { "kind": "added", "text": "+ dynamic import of a CommonJS dep", "title": "added test suite dynamic import of a CommonJS dep, lines 231–274" },
+     {
+      "kind": "added",
+      "text": "+ dynamic import of a CommonJS dep from an ambiguous importer respects the __esModule flag",
+      "title": "added test dynamic import of a CommonJS dep from an ambiguous importer respects the __esModule flag, lines 276–280"
+     },
+     { "kind": "added", "text": "+ dynamic named import from an ESM dep", "title": "added test dynamic named import from an ESM dep, lines 282–284" }
+    ],
+    "note": "intent 0.92 · all changes skimmed: tests for new behaviour 2 · imports 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js",
+    "status": "renamed",
+    "additions": 1,
+    "deletions": 1,
+    "group": "production",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.58 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json",
+    "status": "renamed",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.58 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/cjs-dynamic-importer-cjs/index.js",
+    "status": "renamed",
+    "additions": 1,
+    "deletions": 1,
+    "group": "production",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.58 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/cjs-dynamic-importer-cjs/package.json",
+    "status": "renamed",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.62 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/index.js",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 1–1" },
+     { "kind": "added", "text": "+ foo", "title": "added function foo, lines 2–4" },
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 5–6" }
+    ],
+    "note": "intent 0.57 · all changes skimmed: tests for new behaviour 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-compiled-from-cjs/package.json",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.56 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/index.js",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "generated",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.07",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-compiled-from-esm/package.json",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.47",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-plain-object/index.js",
+    "status": "added",
+    "additions": 7,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 1–3" },
+     { "kind": "added", "text": "+ hello", "title": "added method hello, lines 4–6" },
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 6–7" }
+    ],
+    "note": "intent 0.62 · all changes skimmed: tests for new behaviour 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-plain-object/package.json",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.50 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-umd/index.js",
+    "status": "added",
+    "additions": 10,
+    "deletions": 0,
+    "group": "generated",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.09",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-umd/package.json",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.59 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-with-es-module-flag/index.js",
+    "status": "added",
+    "additions": 5,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 1–5" }
+    ],
+    "note": "intent 0.57 · all changes skimmed: tests for new behaviour 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-cjs-with-es-module-flag/package.json",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.52 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-esm-named/index.js",
+    "status": "added",
+    "additions": 1,
+    "deletions": 0,
+    "group": "production",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.28 · all changes skimmed: wiring 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dep-esm-named/package.json",
+    "status": "added",
+    "additions": 7,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.53 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/dynamic-deps.js",
+    "status": "added",
+    "additions": 41,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "moved", "text": "⇄ text (from cjs-dynamic.js)", "title": "moved function text from playground/optimize-deps/cjs-dynamic.js, edited, lines 1–3" },
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 5–41" }
+    ],
+    "note": "intent 0.94 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/index.html",
+    "status": "modified",
+    "additions": 20,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.86 · all changes skimmed: tests for new behaviour 2",
+    "bars": []
+   },
+   {
+    "path": "playground/dynamic-import/package.json",
+    "status": "modified",
+    "additions": 6,
+    "deletions": 0,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.67 · all changes skimmed: new dependency 1",
+    "bars": []
+   },
+   {
+    "path": "playground/optimize-deps/__tests__/optimize-deps.spec.ts",
+    "status": "modified",
+    "additions": 0,
+    "deletions": 50,
+    "group": "unit tests",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ optimize-deps", "title": "modified test suite optimize-deps, lines 25–455" }
+    ],
+    "note": "intent 0.85 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/optimize-deps/cjs-dynamic.js",
+    "status": "removed",
+    "additions": 0,
+    "deletions": 61,
+    "group": "production",
+    "description": { "label": "file deleted", "priority": "skim" },
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "deleted", "text": "− top-level code", "title": "deleted top-level code, lines 1–38" },
+     { "kind": "deleted", "text": "− App", "title": "deleted function App, lines 40–52" },
+     { "kind": "deleted", "text": "− App.onClick", "title": "deleted method App.onClick, lines 46–48" },
+     { "kind": "deleted", "text": "− top-level code", "title": "deleted top-level code, lines 54–56" },
+     { "kind": "moved", "text": "⇄ text (to dynamic-deps.js)", "title": "moved function text to playground/dynamic-import/dynamic-deps.js, edited, lines 58–60" },
+     { "kind": "deleted", "text": "− top-level code", "title": "deleted top-level code, lines 61–61" }
+    ],
+    "note": "intent 0.86 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "playground/optimize-deps/index.html",
+    "status": "modified",
+    "additions": 0,
+    "deletions": 23,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.67 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   },
+   {
+    "path": "pnpm-lock.yaml",
+    "status": "modified",
+    "additions": 64,
+    "deletions": 4,
+    "group": "generated",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.07",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 10, "folded": 1 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 2, "folded": 0 },
+   { "group": "docs", "files": 0, "folded": 0 },
+   { "group": "tooling", "files": 9, "folded": 1 },
+   { "group": "generated", "files": 3, "folded": 3 }
+  ],
+  "linesLeft": { "additions": 177, "deletions": 139 },
+  "waiting": false,
+  "goalNote": "Jev: tests 0.93",
+  "intentNote": "Move the dynamic-import test cases from the optimize-deps playground spec into the dynamic-import playground so they are tracked there, with no behavior change.",
+  "decision": "No core code. Opened for the intent: playground/dynamic-import/__tests__/dynamic-import.spec.ts 0.92, playground/dynamic-import/cjs-dynamic-importer-ambiguous/index.js 0.58, playground/dynamic-import/cjs-dynamic-importer-ambiguous/package.json 0.58 and 16 more.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

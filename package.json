@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "check:extension": "node scripts/check-extension.ts",
-    "check:dev-reload": "node scripts/check-dev-reload.ts"
+    "check:dev-reload": "node scripts/check-dev-reload.ts",
+    "case:capture": "node scripts/capture-case.ts",
+    "case:refresh": "node scripts/refresh-cases.ts"
   },
   "devDependencies": {
     "@bytecodealliance/jco": "1.43.0",

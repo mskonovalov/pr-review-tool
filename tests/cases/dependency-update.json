@@ -1,0 +1,2528 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/24104 at 183c5ae3f4bf6d0dd241d2cd28d1a229fe06de3e",
+ "input": {
+  "pullRequest": {
+   "title": "fix(deps): update rolldown-related dependencies",
+   "conversation": {
+    "description": "This PR contains the following updates:\n\n| Package | Change | [Age](https://docs.renovatebot.com/merge-confidence/) | [Confidence](https://docs.renovatebot.com/merge-confidence/) |\n|---|---|---|---|\n| [rolldown](https://rolldown.rs/) ([source](https://redirect.github.com/rolldown/rolldown/tree/HEAD/packages/rolldown)) | [`~1.3.1` → `~1.3.2`](https://renovatebot.com/diffs/npm/rolldown/1.3.1/1.3.2) | ![age](https://developer.mend.io/api/mc/badges/age/npm/rolldown/1.3.2?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/rolldown/1.3.1/1.3.2?slim=true) |\n| [rolldown-plugin-dts](https://redirect.github.com/sxzz/rolldown-plugin-dts) | [`^0.30.0` → `^0.30.2`](https://renovatebot.com/diffs/npm/rolldown-plugin-dts/0.30.0/0.30.2) | ![age](https://developer.mend.io/api/mc/badges/age/npm/rolldown-plugin-dts/0.30.2?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/rolldown-plugin-dts/0.30.0/0.30.2?slim=true) |\n\n---\n\n### Release Notes\n\n<details>\n<summary>rolldown/rolldown (rolldown)</summary>\n\n### [`v1.3.2`](https://redirect.github.com/rolldown/rolldown/blob/HEAD/CHANGELOG.md#132---2026-11-11)\n\n[Compare Source](https://redirect.github.com/rolldown/rolldown/compare/v1.3.1...v1.3.2)\n\n##### 🚀 Features\n\n- magic-string: add a `hires` constructor option ([#&#8203;11643](https://redirect.github.com/rolldown/rolldown/issues/11643)) by [@&#8203;IWANABETHATGUY](https://redirect.github.com/IWANABETHATGUY)\n- cjs: provide `__dirname` and `__filename` to CommonJS modules in Node ESM output ([#&#8203;10680](https://redirect.github.com/rolldown/rolldown/issues/10680)) by [@&#8203;irvinebroque](https://redirect.github.com/irvinebroque)\n\n##### 🐛 Bug Fixes\n\n- strict-execution-order: place re-export targets that no consumer selects ([#&#8203;11634](https://redirect.github.com/rolldown/rolldown/issues/11634)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- sourcemap: use the `map` a hook returns with the native MagicString ([#&#8203;11642](https://redirect.github.com/rolldown/rolldown/issues/11642)) by [@&#8203;IWANABETHATGUY](https://redirect.github.com/IWANABETHATGUY)\n- drop no-op init calls from re-exports and imports ([#&#8203;11632](https://redirect.github.com/rolldown/rolldown/issues/11632)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- detect `__esModule` set with `Object.defineProperty(module.exports, ...)` ([#&#8203;11622](https://redirect.github.com/rolldown/rolldown/issues/11622)) by [@&#8203;agarwalla-chirag](https://redirect.github.com/agarwalla-chirag)\n- hoist `var` in top-level catch blocks of wrapped modules ([#&#8203;11626](https://redirect.github.com/rolldown/rolldown/issues/11626)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- detect top-level `await` in top-level `catch` blocks ([#&#8203;11640](https://redirect.github.com/rolldown/rolldown/issues/11640)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- sourcemap: keep columns when a hook returns the native MagicString ([#&#8203;11628](https://redirect.github.com/rolldown/rolldown/issues/11628)) by [@&#8203;anonrig](https://redirect.github.com/anonrig)\n- make a module without module syntax CommonJS when it is both imported and required ([#&#8203;11633](https://redirect.github.com/rolldown/rolldown/issues/11633)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- drop references in dead branches inside live functions before chunk linking ([#&#8203;11059](https://redirect.github.com/rolldown/rolldown/issues/11059)) by [@&#8203;elliott-with-the-longest-name-on-github](https://redirect.github.com/elliott-with-the-longest-name-on-github)\n- make cross-chunk export names independent of module load order ([#&#8203;10882](https://redirect.github.com/rolldown/rolldown/issues/10882)) by [@&#8203;danieljvdm](https://redirect.github.com/danieljvdm)\n- don't treat new URL() references as execution dependencies ([#&#8203;11605](https://redirect.github.com/rolldown/rolldown/issues/11605)) by [@&#8203;shuvroroy](https://redirect.github.com/shuvroroy)\n- stop the options passed to hooks from keeping a build's plugins alive ([#&#8203;11623](https://redirect.github.com/rolldown/rolldown/issues/11623)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n- strict-execution-order: run the declaring module of an inlined constant read through a kept barrel ([#&#8203;11546](https://redirect.github.com/rolldown/rolldown/issues/11546)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- hoist `var` in top-level for-in and for-of heads of wrapped modules ([#&#8203;11620](https://redirect.github.com/rolldown/rolldown/issues/11620)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- rollup-tests: fail the test case on assertion error in `renderError` ([#&#8203;11621](https://redirect.github.com/rolldown/rolldown/issues/11621)) by [@&#8203;sapphi-red](https://redirect.github.com/sapphi-red)\n- preserve rendering errors when `renderError` fails ([#&#8203;11614](https://redirect.github.com/rolldown/rolldown/issues/11614)) by [@&#8203;sapphi-red](https://redirect.github.com/sapphi-red)\n- count emitted chunks when rendering relative-path externals ([#&#8203;11611](https://redirect.github.com/rolldown/rolldown/issues/11611)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- avoid panic on `{ b: [y = 1] }` destructuring in a wrapped module ([#&#8203;11563](https://redirect.github.com/rolldown/rolldown/issues/11563)) by [@&#8203;IWANABETHATGUY](https://redirect.github.com/IWANABETHATGUY)\n- treeshaking: tree-shake statements with `instanceof` that a constant makes pure ([#&#8203;11610](https://redirect.github.com/rolldown/rolldown/issues/11610)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- dev: don't panic when a partial rebuild adds a relative-path external ([#&#8203;11604](https://redirect.github.com/rolldown/rolldown/issues/11604)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- rolldown: fail the build instead of hanging when a module task panics ([#&#8203;11562](https://redirect.github.com/rolldown/rolldown/issues/11562)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n- rolldown: don't panic in module tasks after the build is dropped ([#&#8203;11557](https://redirect.github.com/rolldown/rolldown/issues/11557)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n- browser: default `cwd` to `/` ([#&#8203;11554](https://redirect.github.com/rolldown/rolldown/issues/11554)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n\n##### 🚜 Refactor\n\n- use `.agents/skills` for skill files ([#&#8203;11627](https://redirect.github.com/rolldown/rolldown/issues/11627)) by [@&#8203;camc314](https://redirect.github.com/camc314)\n\n##### 📚 Documentation\n\n- perf-kit: show the build config on the page ([#&#8203;11646](https://redirect.github.com/rolldown/rolldown/issues/11646)) by [@&#8203;IWANABETHATGUY](https://redirect.github.com/IWANABETHATGUY)\n\n##### ⚡ Performance\n\n- trace sequential sourcemap tokens with a bounded cursor ([#&#8203;11545](https://redirect.github.com/rolldown/rolldown/issues/11545)) by [@&#8203;Dunqing](https://redirect.github.com/Dunqing)\n- use raw tokens when collapsing sourcemaps ([#&#8203;11524](https://redirect.github.com/rolldown/rolldown/issues/11524)) by [@&#8203;Dunqing](https://redirect.github.com/Dunqing)\n- magic-string: free the index table of a MagicString returned from transform ([#&#8203;11558](https://redirect.github.com/rolldown/rolldown/issues/11558)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n\n##### 🧪 Testing\n\n- dev: add exports assignment test ([#&#8203;5654](https://redirect.github.com/rolldown/rolldown/issues/5654)) by [@&#8203;sapphi-red](https://redirect.github.com/sapphi-red)\n- rollup-tests: normalize Rollup Error for renderError ([#&#8203;11613](https://redirect.github.com/rolldown/rolldown/issues/11613)) by [@&#8203;sapphi-red](https://redirect.github.com/sapphi-red)\n- rolldown: cover async render hooks ([#&#8203;11560](https://redirect.github.com/rolldown/rolldown/issues/11560)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n- watch: cover the native backend and fix the watch-error CLI test race ([#&#8203;11559](https://redirect.github.com/rolldown/rolldown/issues/11559)) by [@&#8203;Brooooooklyn](https://redirect.github.com/Brooooooklyn)\n\n##### ⚙️ Miscellaneous Tasks\n\n- deps: update dependency vitepress-plugin-group-icons to v1.8.2 ([#&#8203;11647](https://redirect.github.com/rolldown/rolldown/issues/11647)) by [@&#8203;jong-kyung](https://redirect.github.com/jong-kyung)\n- deps: update dependency vite-plus to v1.6.0 ([#&#8203;11641](https://redirect.github.com/rolldown/rolldown/issues/11641)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n- skip upstream-only workflows on forks ([#&#8203;11644](https://redirect.github.com/rolldown/rolldown/issues/11644)) by [@&#8203;jong-kyung](https://redirect.github.com/jong-kyung)\n- deps: update napi to v3.16.2 ([#&#8203;11639](https://redirect.github.com/rolldown/rolldown/issues/11639)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n- deps: update rollup submodule for tests to v4.68.2 ([#&#8203;11608](https://redirect.github.com/rolldown/rolldown/issues/11608)) by [@&#8203;rolldown-guard](https://redirect.github.com/rolldown-guard)\\[bot]\n- rollup-tests: retriage failed tests ([#&#8203;11615](https://redirect.github.com/rolldown/rolldown/issues/11615)) by [@&#8203;sapphi-red](https://redirect.github.com/sapphi-red)\n- deps: update test262 submodule for tests ([#&#8203;11609](https://redirect.github.com/rolldown/rolldown/issues/11609)) by [@&#8203;rolldown-guard](https://redirect.github.com/rolldown-guard)\\[bot]\n- deps: update npm packages ([#&#8203;11572](https://redirect.github.com/rolldown/rolldown/issues/11572)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n- docs: always use https ([#&#8203;11606](https://redirect.github.com/rolldown/rolldown/issues/11606)) by [@&#8203;TheAlexLichter](https://redirect.github.com/TheAlexLichter)\n- deps: update dependency vite-plus to v1.5.1 ([#&#8203;11591](https://redirect.github.com/rolldown/rolldown/issues/11591)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n- stop building `better-sqlite3` on install ([#&#8203;11602](https://redirect.github.com/rolldown/rolldown/issues/11602)) by [@&#8203;hyfdev](https://redirect.github.com/hyfdev)\n- deps: upgrade oxc to 0.158.0 ([#&#8203;11601](https://redirect.github.com/rolldown/rolldown/issues/11601)) by [@&#8203;camc314](https://redirect.github.com/camc314)\n- deps: update dependency rolldown-plugin-dts to ^0.30.0 ([#&#8203;11588](https://redirect.github.com/rolldown/rolldown/issues/11588)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n- deps: update crate-ci/typos action to v1.52.0 ([#&#8203;11590](https://redirect.github.com/rolldown/rolldown/issues/11590)) by [@&#8203;renovate](https://redirect.github.com/renovate)\\[bot]\n\n##### ❤️ New Contributors\n\n- [@&#8203;jong-kyung](https://redirect.github.com/jong-kyung) made their first contribution in [#&#8203;11647](https://redirect.github.com/rolldown/rolldown/pull/11647)\n- [@&#8203;irvinebroque](https://redirect.github.com/irvinebroque) made their first contribution in [#&#8203;10680](https://redirect.github.com/rolldown/rolldown/pull/10680)\n- [@&#8203;agarwalla-chirag](https://redirect.github.com/agarwalla-chirag) made their first contribution in [#&#8203;11622](https://redirect.github.com/rolldown/rolldown/pull/11622)\n- [@&#8203;danieljvdm](https://redirect.github.com/danieljvdm) made their first contribution in [#&#8203;10882](https://redirect.github.com/rolldown/rolldown/pull/10882)\n\n</details>\n\n<details>\n<summary>sxzz/rolldown-plugin-dts (rolldown-plugin-dts)</summary>\n\n### [`v0.30.2`](https://redirect.github.com/sxzz/rolldown-plugin-dts/releases/tag/v0.30.2)\n\n[Compare Source](https://redirect.github.com/sxzz/rolldown-plugin-dts/compare/v0.30.1...v0.30.2)\n\n#####    🚀 Features\n\n- Upgrade yuku toolchain  -  by [@&#8203;sxzz](https://redirect.github.com/sxzz) [<samp>(b0289)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/b02898e)\n\n#####     [View changes on GitHub](https://redirect.github.com/sxzz/rolldown-plugin-dts/compare/v0.30.1...v0.30.2)\n\n### [`v0.30.1`](https://redirect.github.com/sxzz/rolldown-plugin-dts/releases/tag/v0.30.1)\n\n[Compare Source](https://redirect.github.com/sxzz/rolldown-plugin-dts/compare/v0.30.0...v0.30.1)\n\n#####    🚀 Features\n\n- Add `typecheck` option to fail on type errors  -  by [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;347](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/347) [<samp>(41ac3)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/41ac37f)\n\n#####    🐞 Bug Fixes\n\n- Support binding patterns in variable declarations  -  by [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;356](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/356) [<samp>(5b422)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/5b422f0)\n- Keep JS dependencies external with `emitJs`  -  by [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;358](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/358) [<samp>(29030)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/290309a)\n- Recognize `__exportAll` with flags argument from rolldown 1.3  -  by [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;359](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/359) [<samp>(184ce)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/184cec3)\n- Canonicalize tsconfig directories for physical source IDs  -  by [@&#8203;chrisbbreuer](https://redirect.github.com/chrisbbreuer) and [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;351](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/351) [<samp>(b5fc9)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/b5fc9f8)\n- **tsgo**: Resolve API subpaths from an aliased `moduleUrl`  -  by [@&#8203;sxzzbot](https://redirect.github.com/sxzzbot) in [#&#8203;357](https://redirect.github.com/sxzz/rolldown-plugin-dts/issues/357) [<samp>(22146)</samp>](https://redirect.github.com/sxzz/rolldown-plugin-dts/commit/2214687)\n\n#####     [View changes on GitHub](https://redirect.github.com/sxzz/rolldown-plugin-dts/compare/v0.30.0...v0.30.1)\n\n</details>\n\n---\n\n### Configuration\n\n📅 **Schedule**: (UTC)\n\n- Branch creation\n  - Between 12:00 AM and 03:59 AM, only on Monday (`* 0-3 * * 1`)\n- Automerge\n  - At any time (no schedule defined)\n\n🚦 **Automerge**: Disabled by config. Please merge this manually once you are satisfied.\n\n♻ **Rebasing**: Whenever PR becomes conflicted, or you tick the rebase/retry checkbox.\n\n👻 **Immortal**: This PR will be recreated if closed unmerged. Get [config help](https://redirect.github.com/renovatebot/renovate/discussions) if that's undesired.\n\n---\n\n - [ ] <!-- rebase-check -->If you want to rebase/retry this PR, check this box\n\n---\n\nThis PR was generated by [Mend Renovate](https://mend.io/renovate/). View the [repository job log](https://developer.mend.io/github/vitejs/vite).\n<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NC4yMjguMCIsInVwZGF0ZWRJblZlciI6IjQ0LjIyOC4wIiwidGFyZ2V0QnJhbmNoIjoibWFpbiIsImxhYmVscyI6WyJkZXBlbmRlbmNpZXMiXX0=-->\n",
+    "branch": "renovate/rolldown-related-dependencies"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "package.json",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -62,7 +62,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 62,
+       "right": 62,
+       "texts": { "left": "    \"oxlint-tsgolint\": \"^7.0.2006\",", "right": "    \"oxlint-tsgolint\": \"^7.0.2006\"," }
+      },
+      {
+       "left": 63,
+       "right": 63,
+       "texts": { "left": "    \"picocolors\": \"^1.1.1\",", "right": "    \"picocolors\": \"^1.1.1\"," }
+      },
+      {
+       "left": 64,
+       "right": 64,
+       "texts": { "left": "    \"playwright-chromium\": \"^1.65.0\",", "right": "    \"playwright-chromium\": \"^1.65.0\"," }
+      },
+      {
+       "left": 65,
+       "right": 65,
+       "texts": { "left": "-    \"rolldown\": \"~1.3.1\",", "right": "+    \"rolldown\": \"~1.3.2\"," }
+      },
+      {
+       "left": 66,
+       "right": 66,
+       "texts": { "left": "    \"rollup\": \"^4.59.0\",", "right": "    \"rollup\": \"^4.59.0\"," }
+      },
+      {
+       "left": 67,
+       "right": 67,
+       "texts": { "left": "    \"simple-git-hooks\": \"^2.14.0\",", "right": "    \"simple-git-hooks\": \"^2.14.0\"," }
+      },
+      {
+       "left": 68,
+       "right": 68,
+       "texts": { "left": "    \"tsx\": \"^4.23.15\",", "right": "    \"tsx\": \"^4.23.15\"," }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/vite-monorepo\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"engines\": {\n    \"node\": \"^20.19.0 || >=22.12.0\"\n  },\n  \"homepage\": \"https://vite.dev/\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/vitejs/vite.git\"\n  },\n  \"keywords\": [\n    \"frontend\",\n    \"hmr\",\n    \"dev-server\",\n    \"build-tool\",\n    \"vite\"\n  ],\n  \"scripts\": {\n    \"preinstall\": \"npx only-allow pnpm\",\n    \"postinstall\": \"simple-git-hooks\",\n    \"format\": \"oxfmt\",\n    \"lint\": \"oxlint .\",\n    \"typecheck\": \"tsc -p scripts && pnpm -r --parallel run typecheck\",\n    \"test\": \"pnpm test-unit && pnpm test-e2e\",\n    \"test-e2e\": \"vitest run -c vitest.config.e2e.ts\",\n    \"test-serve\": \"vitest run -c vitest.config.e2e.ts --project serve\",\n    \"test-serve-bundled\": \"vitest run -c vitest.config.e2e.ts --project serve-bundled\",\n    \"test-build\": \"vitest run -c vitest.config.e2e.ts --project build\",\n    \"test-unit\": \"vitest run\",\n    \"test-docs\": \"pnpm run docs-build\",\n    \"debug-serve\": \"VITE_DEBUG_SERVE=1 pnpm run test-serve\",\n    \"debug-build\": \"VITE_PRESERVE_BUILD_ARTIFACTS=1 pnpm run test-build\",\n    \"docs\": \"pnpm --filter=./docs run docs\",\n    \"docs-build\": \"pnpm --filter=./docs run docs-build\",\n    \"docs-serve\": \"pnpm --filter=./docs run docs-serve\",\n    \"build\": \"pnpm -r --filter='./packages/*' run build\",\n    \"dev\": \"pnpm -r --parallel --filter='./packages/*' run dev\",\n    \"ci-publish\": \"tsx scripts/publishCI.ts\","
+    },
+    {
+     "path": "packages/vite/package.json",
+     "status": "modified",
+     "additions": 2,
+     "deletions": 2,
+     "rows": [
+      {
+       "header": "@@ -72,7 +72,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 72,
+       "right": 72,
+       "texts": { "left": "    \"lightningcss\": \"^1.33.0\",", "right": "    \"lightningcss\": \"^1.33.0\"," }
+      },
+      {
+       "left": 73,
+       "right": 73,
+       "texts": { "left": "    \"picomatch\": \"^4.0.7\",", "right": "    \"picomatch\": \"^4.0.7\"," }
+      },
+      {
+       "left": 74,
+       "right": 74,
+       "texts": { "left": "    \"postcss\": \"^8.5.32\",", "right": "    \"postcss\": \"^8.5.32\"," }
+      },
+      {
+       "left": 75,
+       "right": 75,
+       "texts": { "left": "-    \"rolldown\": \"~1.3.1\",", "right": "+    \"rolldown\": \"~1.3.2\"," }
+      },
+      {
+       "left": 76,
+       "right": 76,
+       "texts": { "left": "    \"tinyglobby\": \"^0.2.17\"", "right": "    \"tinyglobby\": \"^0.2.17\"" }
+      },
+      {
+       "left": 77,
+       "right": 77,
+       "texts": {
+        "left": "  },",
+        "right": "  },"
+       }
+      },
+      {
+       "left": 78,
+       "right": 78,
+       "texts": {
+        "left": "  \"devDependencies\": {",
+        "right": "  \"devDependencies\": {"
+       }
+      },
+      {
+       "header": "@@ -120,7 +120,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 120,
+       "right": 120,
+       "texts": { "left": "    \"postcss-modules\": \"^9.0.1\",", "right": "    \"postcss-modules\": \"^9.0.1\"," }
+      },
+      {
+       "left": 121,
+       "right": 121,
+       "texts": { "left": "    \"premove\": \"^4.0.0\",", "right": "    \"premove\": \"^4.0.0\"," }
+      },
+      {
+       "left": 122,
+       "right": 122,
+       "texts": { "left": "    \"resolve.exports\": \"^2.0.4\",", "right": "    \"resolve.exports\": \"^2.0.4\"," }
+      },
+      {
+       "left": 123,
+       "right": 123,
+       "texts": { "left": "-    \"rolldown-plugin-dts\": \"^0.30.0\",", "right": "+    \"rolldown-plugin-dts\": \"^0.30.2\"," }
+      },
+      {
+       "left": 124,
+       "right": 124,
+       "texts": { "left": "    \"rollup\": \"^4.59.0\",", "right": "    \"rollup\": \"^4.59.0\"," }
+      },
+      {
+       "left": 125,
+       "right": 125,
+       "texts": { "left": "    \"rollup-plugin-license\": \"^3.7.1\",", "right": "    \"rollup-plugin-license\": \"^3.7.1\"," }
+      },
+      {
+       "left": 126,
+       "right": 126,
+       "texts": { "left": "    \"sass\": \"^1.108.1\",", "right": "    \"sass\": \"^1.108.1\"," }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"vite\",\n  \"version\": \"8.3.8\",\n  \"description\": \"Native-ESM powered web dev build tool\",\n  \"keywords\": [\n    \"build-tool\",\n    \"dev-server\",\n    \"framework\",\n    \"frontend\",\n    \"hmr\",\n    \"vite\"\n  ],\n  \"homepage\": \"https://vite.dev\",\n  \"bugs\": {\n    \"url\": \"https://github.com/vitejs/vite/issues\"\n  },\n  \"license\": \"MIT\",\n  \"author\": \"Evan You\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/vitejs/vite.git\",\n    \"directory\": \"packages/vite\"\n  },\n  \"funding\": \"https://github.com/vitejs/vite?sponsor=1\",\n  \"bin\": {\n    \"vite\": \"bin/vite.js\"\n  },\n  \"files\": [\n    \"bin\",\n    \"dist\",\n    \"misc/**/*.js\",\n    \"client.d.ts\",\n    \"types\"\n  ],\n  \"type\": \"module\",\n  \"imports\": {\n    \"#module-sync-enabled\": {\n      \"module-sync\": \"./misc/true.js\",\n      \"default\": \"./misc/false.js\"\n    },"
+    },
+    {
+     "path": "playground/package.json",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -10,7 +10,7 @@",
+       "texts": {}
+      },
+      {
+       "left": 10,
+       "right": 10,
+       "texts": { "left": "    \"convert-source-map\": \"^2.0.0\",", "right": "    \"convert-source-map\": \"^2.0.0\"," }
+      },
+      {
+       "left": 11,
+       "right": 11,
+       "texts": { "left": "    \"css-color-names\": \"^1.0.1\",", "right": "    \"css-color-names\": \"^1.0.1\"," }
+      },
+      {
+       "left": 12,
+       "right": 12,
+       "texts": { "left": "    \"kill-port\": \"^1.6.1\",", "right": "    \"kill-port\": \"^1.6.1\"," }
+      },
+      {
+       "left": 13,
+       "right": 13,
+       "texts": { "left": "-    \"rolldown\": \"~1.3.1\",", "right": "+    \"rolldown\": \"~1.3.2\"," }
+      },
+      {
+       "left": 14,
+       "right": 14,
+       "texts": { "left": "    \"tinyexec\": \"^1.3.1\"", "right": "    \"tinyexec\": \"^1.3.1\"" }
+      },
+      {
+       "left": 15,
+       "right": 15,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 16,
+       "right": 16,
+       "texts": {
+        "left": "}",
+        "right": "}"
+       }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"@vitejs/vite-playground\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"version\": \"1.0.0\",\n  \"scripts\": {\n    \"typecheck\": \"tsc\"\n  },\n  \"devDependencies\": {\n    \"convert-source-map\": \"^2.0.0\",\n    \"css-color-names\": \"^1.0.1\",\n    \"kill-port\": \"^1.6.1\",\n    \"rolldown\": \"~1.3.2\",\n    \"tinyexec\": \"^1.3.1\"\n  }\n}\n"
+    },
+    {
+     "path": "pnpm-lock.yaml",
+     "status": "modified",
+     "additions": 112,
+     "deletions": 117,
+     "rows": [
+      {
+       "header": "@@ -241,8 +241,8 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 241,
+       "right": 241,
+       "texts": { "left": "        specifier: ^1.65.0", "right": "        specifier: ^1.65.0" }
+      },
+      {
+       "left": 242,
+       "right": 242,
+       "texts": { "left": "        version: 1.65.0", "right": "        version: 1.65.0" }
+      },
+      {
+       "left": 243,
+       "right": 243,
+       "texts": { "left": "      rolldown:", "right": "      rolldown:" }
+      },
+      {
+       "left": 244,
+       "right": 244,
+       "texts": { "left": "-        specifier: ~1.3.1", "right": "+        specifier: ~1.3.2" }
+      },
+      {
+       "left": 245,
+       "right": 245,
+       "texts": { "left": "-        version: 1.3.1", "right": "+        version: 1.3.2" }
+      },
+      {
+       "left": 246,
+       "right": 246,
+       "texts": { "left": "      rollup:", "right": "      rollup:" }
+      },
+      {
+       "left": 247,
+       "right": 247,
+       "texts": { "left": "        specifier: ^4.59.0", "right": "        specifier: ^4.59.0" }
+      },
+      {
+       "left": 248,
+       "right": 248,
+       "texts": { "left": "        version: 4.64.9", "right": "        version: 4.64.9" }
+      },
+      {
+       "header": "@@ -389,8 +389,8 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 389,
+       "right": 389,
+       "texts": { "left": "        specifier: ^8.5.32", "right": "        specifier: ^8.5.32" }
+      },
+      {
+       "left": 390,
+       "right": 390,
+       "texts": { "left": "        version: 8.5.32", "right": "        version: 8.5.32" }
+      },
+      {
+       "left": 391,
+       "right": 391,
+       "texts": { "left": "      rolldown:", "right": "      rolldown:" }
+      },
+      {
+       "left": 392,
+       "right": 392,
+       "texts": { "left": "-        specifier: ~1.3.1", "right": "+        specifier: ~1.3.2" }
+      },
+      {
+       "left": 393,
+       "right": 393,
+       "texts": { "left": "-        version: 1.3.1", "right": "+        version: 1.3.2" }
+      },
+      {
+       "left": 394,
+       "right": 394,
+       "texts": { "left": "      tinyglobby:", "right": "      tinyglobby:" }
+      },
+      {
+       "left": 395,
+       "right": 395,
+       "texts": { "left": "        specifier: ^0.2.17", "right": "        specifier: ^0.2.17" }
+      },
+      {
+       "left": 396,
+       "right": 396,
+       "texts": { "left": "        version: 0.2.17", "right": "        version: 0.2.17" }
+      },
+      {
+       "header": "@@ -528,8 +528,8 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 528,
+       "right": 528,
+       "texts": { "left": "        specifier: ^2.0.4", "right": "        specifier: ^2.0.4" }
+      },
+      {
+       "left": 529,
+       "right": 529,
+       "texts": { "left": "        version: 2.0.4", "right": "        version: 2.0.4" }
+      },
+      {
+       "left": 530,
+       "right": 530,
+       "texts": { "left": "      rolldown-plugin-dts:", "right": "      rolldown-plugin-dts:" }
+      },
+      {
+       "left": 531,
+       "right": 531,
+       "texts": { "left": "-        specifier: ^0.30.0", "right": "+        specifier: ^0.30.2" }
+      },
+      {
+       "left": 532,
+       "right": 532,
+       "texts": {
+        "left": "-        version: 0.30.0(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.1)(typescript@7.0.2)(vue-tsc@3.3.14)",
+        "right": "+        version: 0.30.2(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.2)(typescript@7.0.2)(vue-tsc@3.3.14)"
+       }
+      },
+      {
+       "left": 533,
+       "right": 533,
+       "texts": { "left": "      rollup:", "right": "      rollup:" }
+      },
+      {
+       "left": 534,
+       "right": 534,
+       "texts": { "left": "        specifier: ^4.59.0", "right": "        specifier: ^4.59.0" }
+      },
+      {
+       "left": 535,
+       "right": 535,
+       "texts": { "left": "        version: 4.64.9", "right": "        version: 4.64.9" }
+      },
+      {
+       "header": "@@ -733,8 +733,8 @@ importers:",
+       "texts": {}
+      },
+      {
+       "left": 733,
+       "right": 733,
+       "texts": { "left": "        specifier: ^1.6.1", "right": "        specifier: ^1.6.1" }
+      },
+      {
+       "left": 734,
+       "right": 734,
+       "texts": { "left": "        version: 1.6.1", "right": "        version: 1.6.1" }
+      },
+      {
+       "left": 735,
+       "right": 735,
+       "texts": { "left": "      rolldown:", "right": "      rolldown:" }
+      },
+      {
+       "left": 736,
+       "right": 736,
+       "texts": { "left": "-        specifier: ~1.3.1", "right": "+        specifier: ~1.3.2" }
+      },
+      {
+       "left": 737,
+       "right": 737,
+       "texts": { "left": "-        version: 1.3.1", "right": "+        version: 1.3.2" }
+      },
+      {
+       "left": 738,
+       "right": 738,
+       "texts": { "left": "      tinyexec:", "right": "      tinyexec:" }
+      },
+      {
+       "left": 739,
+       "right": 739,
+       "texts": { "left": "        specifier: ^1.3.1", "right": "        specifier: ^1.3.1" }
+      },
+      {
+       "left": 740,
+       "right": 740,
+       "texts": { "left": "        version: 1.3.1", "right": "        version: 1.3.1" }
+      },
+      {
+       "header": "@@ -3510,9 +3510,6 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 3510,
+       "right": 3510,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 3511,
+       "right": 3511,
+       "texts": {
+        "left": "    os: [win32]",
+        "right": "    os: [win32]"
+       }
+      },
+      {
+       "left": 3512,
+       "right": 3512,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3513,
+       "texts": { "left": "-  '@oxc-project/types@0.157.0':" }
+      },
+      {
+       "left": 3514,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-95iTox1qdt6WGWce3xwNOVayByOfLaYAq+qGPpub6NWbBh9sv0GG3+zyfh9ZBCO/jVu5A0EWI+qQI7g6fevjxg==}"
+       }
+      },
+      {
+       "left": 3515,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 3516,
+       "right": 3513,
+       "texts": { "left": "  '@oxc-project/types@0.158.0':", "right": "  '@oxc-project/types@0.158.0':" }
+      },
+      {
+       "left": 3517,
+       "right": 3514,
+       "texts": {
+        "left": "    resolution: {integrity: sha512-xZ66qA4WmLbTLlxH3mqMd8f9UKbaOzOT0ATwFf4DH/14pMgpUrtqtjyYzOQmgfl2a0iRAAMbQ9G1th/67jRzGw==}",
+        "right": "    resolution: {integrity: sha512-xZ66qA4WmLbTLlxH3mqMd8f9UKbaOzOT0ATwFf4DH/14pMgpUrtqtjyYzOQmgfl2a0iRAAMbQ9G1th/67jRzGw==}"
+       }
+      },
+      {
+       "left": 3518,
+       "right": 3515,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "header": "@@ -3902,103 +3899,103 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 3902,
+       "right": 3899,
+       "texts": { "left": "  '@rive-app/canvas-lite@2.45.0':", "right": "  '@rive-app/canvas-lite@2.45.0':" }
+      },
+      {
+       "left": 3903,
+       "right": 3900,
+       "texts": {
+        "left": "    resolution: {integrity: sha512-zgJ2kGpEV32cMONDoOo3rUZmgxG8+Yo8k+4ro3lhtppsJFmYVSyyl8SIg21DWTY43cvS04oFtyboX3SX/+MnKg==}",
+        "right": "    resolution: {integrity: sha512-zgJ2kGpEV32cMONDoOo3rUZmgxG8+Yo8k+4ro3lhtppsJFmYVSyyl8SIg21DWTY43cvS04oFtyboX3SX/+MnKg==}"
+       }
+      },
+      {
+       "left": 3904,
+       "right": 3901,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3905,
+       "right": 3902,
+       "texts": { "left": "-  '@rolldown/binding-android-arm-eabi@1.3.1':", "right": "+  '@rolldown/binding-android-arm-eabi@1.3.2':" }
+      },
+      {
+       "left": 3906,
+       "right": 3903,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-yeCTS2g0J/CXg0QirfJdet9BW/vhx3UM7Nv8Cz0Cglh82e/7F+8ss2kYWx5xt+wbsFK0LV4485+PZxW0bs5udQ==}",
+        "right": "+    resolution: {integrity: sha512-kqR2xcygEx3WwDY69LsKeyf7SVmx4yzMtKZRknyaHieVJdRvvnAM97L0Gq6tUFc9T2YXcW/Ghij2+Um6He0LTw==}"
+       }
+      },
+      {
+       "left": 3907,
+       "right": 3904,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3908,
+       "right": 3905,
+       "texts": {
+        "left": "    cpu: [arm]",
+        "right": "    cpu: [arm]"
+       }
+      },
+      {
+       "left": 3909,
+       "right": 3906,
+       "texts": {
+        "left": "    os: [android]",
+        "right": "    os: [android]"
+       }
+      },
+      {
+       "left": 3910,
+       "right": 3907,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3911,
+       "right": 3908,
+       "texts": { "left": "-  '@rolldown/binding-android-arm64@1.3.1':", "right": "+  '@rolldown/binding-android-arm64@1.3.2':" }
+      },
+      {
+       "left": 3912,
+       "right": 3909,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-8RCJ1AODBZ7luSDvVSabNtDkxrRL1U4+kr9UG7X2GMrdPRD4gN07o8X61LouA8JSy8vXkgd8BIEpxXsP3WokgA==}",
+        "right": "+    resolution: {integrity: sha512-gXM4GAAvvIZA7qUuSCQS+Zz91H2fagKa5MNppUdjzysJ8LXMWm9D/gQj4nfOKo6okquDQ5pkjsuo2SUMXNW0Rw==}"
+       }
+      },
+      {
+       "left": 3913,
+       "right": 3910,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3914,
+       "right": 3911,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3915,
+       "right": 3912,
+       "texts": {
+        "left": "    os: [android]",
+        "right": "    os: [android]"
+       }
+      },
+      {
+       "left": 3916,
+       "right": 3913,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3917,
+       "right": 3914,
+       "texts": { "left": "-  '@rolldown/binding-darwin-arm64@1.3.1':", "right": "+  '@rolldown/binding-darwin-arm64@1.3.2':" }
+      },
+      {
+       "left": 3918,
+       "right": 3915,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-/oKBcpu993n68qe/Jn6mdc+CwtZLCFY34aCoG9PuWvBEMmGunyGAmrxhI5R78jasyJXXT9BX2pCzwQMT6Zdj8Q==}",
+        "right": "+    resolution: {integrity: sha512-OBs5hp3W+LwMEUmDMMMnu08ncG0t6DDgnFU+6TAucKtAfNgerYLZSr2jtREKb/JuPQ1J7bJnWIgKKkxvjuAw1g==}"
+       }
+      },
+      {
+       "left": 3919,
+       "right": 3916,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3920,
+       "right": 3917,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3921,
+       "right": 3918,
+       "texts": {
+        "left": "    os: [darwin]",
+        "right": "    os: [darwin]"
+       }
+      },
+      {
+       "left": 3922,
+       "right": 3919,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3923,
+       "right": 3920,
+       "texts": { "left": "-  '@rolldown/binding-darwin-x64@1.3.1':", "right": "+  '@rolldown/binding-darwin-x64@1.3.2':" }
+      },
+      {
+       "left": 3924,
+       "right": 3921,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-vCmEnX+/BEVN+ar/jes4t+04RjQNrBoAd7PyQN7Wyklo+W1H1juKhcmlwjGaHQbZLdsYglZ8pBRwlQc+u5XLWA==}",
+        "right": "+    resolution: {integrity: sha512-X0VGYd4v/gdjfa/IP6uHuMhofPoUDYvK/byk3bC0jQ1pKKgt6RZ4B4puMqP0AHkjmIHAsxA471mM6AxZ39IaTA==}"
+       }
+      },
+      {
+       "left": 3925,
+       "right": 3922,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3926,
+       "right": 3923,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 3927,
+       "right": 3924,
+       "texts": {
+        "left": "    os: [darwin]",
+        "right": "    os: [darwin]"
+       }
+      },
+      {
+       "left": 3928,
+       "right": 3925,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3929,
+       "right": 3926,
+       "texts": { "left": "-  '@rolldown/binding-freebsd-x64@1.3.1':", "right": "+  '@rolldown/binding-freebsd-x64@1.3.2':" }
+      },
+      {
+       "left": 3930,
+       "right": 3927,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-/76gLsW8sjHDcLFvqsXKWOKCtfzyUUuEmKP2jz6twjGVaVAkULflI7ny+NDE955RX0xYR4qLzvk+g8IgnYHsNQ==}",
+        "right": "+    resolution: {integrity: sha512-mr04K4cp9J/fj9fknrX8e4QvI/V48Sp+4v64PoLwhoirIH8b8L8EBrF/0bTjV1It2IL91hoNG13GblnWLglkxA==}"
+       }
+      },
+      {
+       "left": 3931,
+       "right": 3928,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3932,
+       "right": 3929,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 3933,
+       "right": 3930,
+       "texts": {
+        "left": "    os: [freebsd]",
+        "right": "    os: [freebsd]"
+       }
+      },
+      {
+       "left": 3934,
+       "right": 3931,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3935,
+       "right": 3932,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm-gnueabihf@1.3.1':", "right": "+  '@rolldown/binding-linux-arm-gnueabihf@1.3.2':" }
+      },
+      {
+       "left": 3936,
+       "right": 3933,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-oci8r+L/3490VrKGcbJcqweykeFdV4DPn3FUxitWmzZQeGmsZCZ0oeCTU1XK3nV3UeqCVNAZy4lXsYE3RyCPHg==}",
+        "right": "+    resolution: {integrity: sha512-VgWy02HU9Tiy6tU8U+kF3Fd4TQwTNdIBvs2MlgViP1ksMtAnQQTIPAj0ZsJzIQXKIOugqQSpqxQgELJ3fkuL5w==}"
+       }
+      },
+      {
+       "left": 3937,
+       "right": 3934,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3938,
+       "right": 3935,
+       "texts": {
+        "left": "    cpu: [arm]",
+        "right": "    cpu: [arm]"
+       }
+      },
+      {
+       "left": 3939,
+       "right": 3936,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3940,
+       "right": 3937,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3941,
+       "right": 3938,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-arm64-gnu@1.3.2':" }
+      },
+      {
+       "left": 3942,
+       "right": 3939,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-tcMHkX6NWVRE6Aqr3zXjpAvP9DIMxcifdaCvaTEVpdqRZn1EAeP3PcUtABxmJHU60PJB+dH3uMR/vsHsoAxdYA==}",
+        "right": "+    resolution: {integrity: sha512-0wloJFYqV844gv6boiERbHpErxbxHbmlgnMX5VxP1Ux+DLBqGrUOn0cIpBmCZEcTITes3QUelxya4u8c9ziQvQ==}"
+       }
+      },
+      {
+       "left": 3943,
+       "right": 3940,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3944,
+       "right": 3941,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3945,
+       "right": 3942,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3946,
+       "right": 3943,
+       "texts": {
+        "left": "    libc: [glibc]",
+        "right": "    libc: [glibc]"
+       }
+      },
+      {
+       "left": 3947,
+       "right": 3944,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3948,
+       "right": 3945,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm64-musl@1.3.1':", "right": "+  '@rolldown/binding-linux-arm64-musl@1.3.2':" }
+      },
+      {
+       "left": 3949,
+       "right": 3946,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-rH04pFXdQfVI71O4U/yrcQlEmQAhUzuG9kNGhNdxGSAxtxB45lQ7XpuXmIV53eQTEjfWyl9NmAV9MOE/fux2AQ==}",
+        "right": "+    resolution: {integrity: sha512-Kys8wgFQy8H8vua0MNpC0akMBFoNO8455RHk2yycBM0iayMIAtVAL6xmV9TWAkehFgrrlImTL2fZdX5LXfYtAA==}"
+       }
+      },
+      {
+       "left": 3950,
+       "right": 3947,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3951,
+       "right": 3948,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3952,
+       "right": 3949,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3953,
+       "right": 3950,
+       "texts": {
+        "left": "    libc: [musl]",
+        "right": "    libc: [musl]"
+       }
+      },
+      {
+       "left": 3954,
+       "right": 3951,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3955,
+       "right": 3952,
+       "texts": { "left": "-  '@rolldown/binding-linux-ppc64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-ppc64-gnu@1.3.2':" }
+      },
+      {
+       "left": 3956,
+       "right": 3953,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-yXmS9FIJXFEIj58cey6eNtspMmi8/yeKDrqsKZ6taHnM+DB2HX5eGjdNV3V8anfThOch+zKL0TaBZIg/TeH6Vw==}",
+        "right": "+    resolution: {integrity: sha512-L8eej7+/StRxUHHOPsOVl7Fzx/3tumuGB4hGQZKT73xRI16KZhaSJr0gi3C3WBjNRxeJRKKps2UD4lQukP+oBw==}"
+       }
+      },
+      {
+       "left": 3957,
+       "right": 3954,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3958,
+       "right": 3955,
+       "texts": {
+        "left": "    cpu: [ppc64]",
+        "right": "    cpu: [ppc64]"
+       }
+      },
+      {
+       "left": 3959,
+       "right": 3956,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3960,
+       "right": 3957,
+       "texts": {
+        "left": "    libc: [glibc]",
+        "right": "    libc: [glibc]"
+       }
+      },
+      {
+       "left": 3961,
+       "right": 3958,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3962,
+       "right": 3959,
+       "texts": { "left": "-  '@rolldown/binding-linux-s390x-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-s390x-gnu@1.3.2':" }
+      },
+      {
+       "left": 3963,
+       "right": 3960,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-JSATRKvP4es7A0hGhuj4EQtZIdlACqWDxeIg59vPAvo9APsyiFmWqdFdPjeihRQx1gmuLw8mD6r+bUEIzitP3g==}",
+        "right": "+    resolution: {integrity: sha512-MV5CEb/nV8neQOj7l6945q1vy62HXtWO8zPDvfySPusoUzdBoLoJ/DfXXwaYThGTXZCniF+5bCf253WTPPK7Yw==}"
+       }
+      },
+      {
+       "left": 3964,
+       "right": 3961,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3965,
+       "right": 3962,
+       "texts": {
+        "left": "    cpu: [s390x]",
+        "right": "    cpu: [s390x]"
+       }
+      },
+      {
+       "left": 3966,
+       "right": 3963,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3967,
+       "right": 3964,
+       "texts": {
+        "left": "    libc: [glibc]",
+        "right": "    libc: [glibc]"
+       }
+      },
+      {
+       "left": 3968,
+       "right": 3965,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3969,
+       "right": 3966,
+       "texts": { "left": "-  '@rolldown/binding-linux-x64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-x64-gnu@1.3.2':" }
+      },
+      {
+       "left": 3970,
+       "right": 3967,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-9+XaosVKfDsDIWUOoZwL1bdHD+52sZFbtbft67oGcgt5qDUq+0HJGGxZA2iD/YA0w7mPB2JrThjP0C/4bg/2+A==}",
+        "right": "+    resolution: {integrity: sha512-3qssvvVvkwQookZ1/1avlKWc5orAR85vgKdzDd5noZS8nnHiI/ejOAEt0xfNYvtBBF7/DZmP8dANWkRBJVOBCA==}"
+       }
+      },
+      {
+       "left": 3971,
+       "right": 3968,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3972,
+       "right": 3969,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 3973,
+       "right": 3970,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3974,
+       "right": 3971,
+       "texts": {
+        "left": "    libc: [glibc]",
+        "right": "    libc: [glibc]"
+       }
+      },
+      {
+       "left": 3975,
+       "right": 3972,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3976,
+       "right": 3973,
+       "texts": { "left": "-  '@rolldown/binding-linux-x64-musl@1.3.1':", "right": "+  '@rolldown/binding-linux-x64-musl@1.3.2':" }
+      },
+      {
+       "left": 3977,
+       "right": 3974,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-zmTIXU38DaLB10om1EkwdbwBBTqiVB2IDmPXpiucbFwg9qtfQyxZktMIbrJkO/NFbqP5xiGsTaqSmhrdhpSt5Q==}",
+        "right": "+    resolution: {integrity: sha512-rJqoFTm/bCZFKKgaT4NzWn/TuJkFDToZ/rzYFnYVBL28jH1nIfg6snx2mDri30nal9H+wcYfKpoPR9jrMQgQQg==}"
+       }
+      },
+      {
+       "left": 3978,
+       "right": 3975,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3979,
+       "right": 3976,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 3980,
+       "right": 3977,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 3981,
+       "right": 3978,
+       "texts": {
+        "left": "    libc: [musl]",
+        "right": "    libc: [musl]"
+       }
+      },
+      {
+       "left": 3982,
+       "right": 3979,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3983,
+       "right": 3980,
+       "texts": { "left": "-  '@rolldown/binding-openharmony-arm64@1.3.1':", "right": "+  '@rolldown/binding-openharmony-arm64@1.3.2':" }
+      },
+      {
+       "left": 3984,
+       "right": 3981,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-hTJfT0txdxpVKSZAmrUsCSPZD7Ewh3PCtSWpLOJYkR7nYzJRTGzlyPsxMMk4yvry7RxCGvB3keEDUfxQM0/O1g==}",
+        "right": "+    resolution: {integrity: sha512-ozdbCjHfh0N//wJNExjJlSlcDaeIKo8k1ktzkLUyESr2Gu/Qw7nBYxKe3jgtoaxda570vg10WdYosre82263hQ==}"
+       }
+      },
+      {
+       "left": 3985,
+       "right": 3982,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3986,
+       "right": 3983,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3987,
+       "right": 3984,
+       "texts": {
+        "left": "    os: [openharmony]",
+        "right": "    os: [openharmony]"
+       }
+      },
+      {
+       "left": 3988,
+       "right": 3985,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3989,
+       "right": 3986,
+       "texts": { "left": "-  '@rolldown/binding-wasm32-wasi@1.3.1':", "right": "+  '@rolldown/binding-wasm32-wasi@1.3.2':" }
+      },
+      {
+       "left": 3990,
+       "right": 3987,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-uTcfNRCMeAQLqGi8a/+TApIkSeqrj1qx3t2sxAWvlN65sCLyg8z68zsCQLyYKEAQPPaHrEWqiceMah8Zd9U01A==}",
+        "right": "+    resolution: {integrity: sha512-p5VA6Vk/2cXZPVWf+dDbuE0dkhrcoAo6pISTJmzUnsSdQqNJdusyR8lZgHku095+r27zrYISNLZnJoqrcePW0A==}"
+       }
+      },
+      {
+       "left": 3991,
+       "right": 3988,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}",
+        "right": "    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}"
+       }
+      },
+      {
+       "left": 3992,
+       "right": 3989,
+       "texts": {
+        "left": "    cpu: [wasm32]",
+        "right": "    cpu: [wasm32]"
+       }
+      },
+      {
+       "left": 3993,
+       "right": 3990,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 3994,
+       "right": 3991,
+       "texts": { "left": "-  '@rolldown/binding-win32-arm64-msvc@1.3.1':", "right": "+  '@rolldown/binding-win32-arm64-msvc@1.3.2':" }
+      },
+      {
+       "left": 3995,
+       "right": 3992,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-vWby/lJJgE16EBaO96mg30Rj1JMT5vI/tV/bOBL5atHTO58T8Rfude/aqUyG+iALSn3NMcO2TI9fFAtPUA4/Iw==}",
+        "right": "+    resolution: {integrity: sha512-XDb2U14Orf4r76SwzvJ7avePL00w4gHBmi1Ig4B/itYFEUTmYMNDHVU0dcYuBa0LgNBqyREoJOrQKxQlyYJA7A==}"
+       }
+      },
+      {
+       "left": 3996,
+       "right": 3993,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 3997,
+       "right": 3994,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 3998,
+       "right": 3995,
+       "texts": {
+        "left": "    os: [win32]",
+        "right": "    os: [win32]"
+       }
+      },
+      {
+       "left": 3999,
+       "right": 3996,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 4000,
+       "right": 3997,
+       "texts": { "left": "-  '@rolldown/binding-win32-x64-msvc@1.3.1':", "right": "+  '@rolldown/binding-win32-x64-msvc@1.3.2':" }
+      },
+      {
+       "left": 4001,
+       "right": 3998,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-9mPxCYnOQ/Cu+YW/P18Ldxu9rmLFhRIxr8kSHjYwolgpUlzfAHoe+ykHP1WupPRR11+R9erOdxG7LIE8gd9YpA==}",
+        "right": "+    resolution: {integrity: sha512-lEsKzKJqIUDZVCBhS4lkZuyQUhV1oRg5UHkI72qlOAqJn7qEXcoVdTridFS7PHNWdZknBl95EAF/4P1Xv0K1eQ==}"
+       }
+      },
+      {
+       "left": 4002,
+       "right": 3999,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 4003,
+       "right": 4000,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 4004,
+       "right": 4001,
+       "texts": {
+        "left": "    os: [win32]",
+        "right": "    os: [win32]"
+       }
+      },
+      {
+       "header": "@@ -5287,33 +5284,33 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 5287,
+       "right": 5284,
+       "texts": { "left": "    peerDependencies:", "right": "    peerDependencies:" }
+      },
+      {
+       "left": 5288,
+       "right": 5285,
+       "texts": { "left": "      vue: ^3.5.0", "right": "      vue: ^3.5.0" }
+      },
+      {
+       "left": 5289,
+       "right": 5286,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5290,
+       "right": 5287,
+       "texts": { "left": "-  '@yuku-toolchain/darwin-arm64@0.27.0':", "right": "+  '@yuku-toolchain/darwin-arm64@0.28.0':" }
+      },
+      {
+       "left": 5291,
+       "right": 5288,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-A3v83rNyHWlnJeeMBsWggZ+RZDP2BEMHIiMk+j23LqtVch24MXwg8veflkQgZ2GtCtZOxcG+NkztnsSUS4rWEQ==}",
+        "right": "+    resolution: {integrity: sha512-ub1u+JMRrLcuDMN2VofXS1GMau5Irl/HKj8raDUN6hYihe/Ed7IVpT9ycqs7vWxQx1j4BPyXr+UOV3gVXVFooA==}"
+       }
+      },
+      {
+       "left": 5292,
+       "right": 5289,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 5293,
+       "right": 5290,
+       "texts": {
+        "left": "    os: [darwin]",
+        "right": "    os: [darwin]"
+       }
+      },
+      {
+       "left": 5294,
+       "right": 5291,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5295,
+       "right": 5292,
+       "texts": { "left": "-  '@yuku-toolchain/darwin-x64@0.27.0':", "right": "+  '@yuku-toolchain/darwin-x64@0.28.0':" }
+      },
+      {
+       "left": 5296,
+       "right": 5293,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-u+fcqQw0uRj5irtO5f0xu5nGazYRxfBVBNIuhiONWX6Mh2izRONSNXhCwFDaYRqHunublzw2l2aQMB0n5n1t0Q==}",
+        "right": "+    resolution: {integrity: sha512-S3XmN4T7nXBUdBAvIM/7/O1LpNXFg0E/9iaZO4S2fZrlxeYuvOKcgI9y6i0/2ddsWMJvMZ51cuxFTeesvRC41A==}"
+       }
+      },
+      {
+       "left": 5297,
+       "right": 5294,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 5298,
+       "right": 5295,
+       "texts": {
+        "left": "    os: [darwin]",
+        "right": "    os: [darwin]"
+       }
+      },
+      {
+       "left": 5299,
+       "right": 5296,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5300,
+       "right": 5297,
+       "texts": { "left": "-  '@yuku-toolchain/linux-arm64@0.27.0':", "right": "+  '@yuku-toolchain/linux-arm64@0.28.0':" }
+      },
+      {
+       "left": 5301,
+       "right": 5298,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-IPB+9LSC/sf8Sa8DtqapUgU4uTL/U94Vr5mgUsfRx59u8/4BT38cze+e5b96AlQynsdtuF4tgC0FW0TmJ2B75g==}",
+        "right": "+    resolution: {integrity: sha512-kIK5JcpiGGBFZlLKuvjVmzqOmnCYSFXa1P8Vl+gZN6B+3G/1rTusBJqyMjKMNuXyMb+AYac6roGRpbcGH/LFUw==}"
+       }
+      },
+      {
+       "left": 5302,
+       "right": 5299,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 5303,
+       "right": 5300,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 5304,
+       "right": 5301,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5305,
+       "right": 5302,
+       "texts": { "left": "-  '@yuku-toolchain/linux-x64@0.27.0':", "right": "+  '@yuku-toolchain/linux-x64@0.28.0':" }
+      },
+      {
+       "left": 5306,
+       "right": 5303,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-fe1kN04JPBODrkRZOuI06jIqKyzcyn0ykx+tpiERDwqAh9ALWOtkgfhFjVaOQSu+guhakzY/89xjQdmfY7EJ7w==}",
+        "right": "+    resolution: {integrity: sha512-yCz0KECLdtk8G7VCwzYlC0xi70W29oB65oRUW7MA+lvaNEHkhK+ZLZzCveVkl3BVpLpkyBrznODX8UdbVBmpCg==}"
+       }
+      },
+      {
+       "left": 5307,
+       "right": 5304,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 5308,
+       "right": 5305,
+       "texts": {
+        "left": "    os: [linux]",
+        "right": "    os: [linux]"
+       }
+      },
+      {
+       "left": 5309,
+       "right": 5306,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5310,
+       "right": 5307,
+       "texts": { "left": "-  '@yuku-toolchain/win32-arm64@0.27.0':", "right": "+  '@yuku-toolchain/win32-arm64@0.28.0':" }
+      },
+      {
+       "left": 5311,
+       "right": 5308,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-NZmiFTF7ee45Fhnsa0BGMCpElJGg8iGYt4N3UoKj/n1vNmACcgY6NI4najNr9Jc1ulIVVvtPbo934RMlZQakrA==}",
+        "right": "+    resolution: {integrity: sha512-d6M/3YJ/vJNQP32Yw/58KaVtp1D9nmP4C3C8HSTdhjiVTSmVQ4UX0+QT/iftH4G7VLGVZeI8wo5QhLF4rC2jgw==}"
+       }
+      },
+      {
+       "left": 5312,
+       "right": 5309,
+       "texts": {
+        "left": "    cpu: [arm64]",
+        "right": "    cpu: [arm64]"
+       }
+      },
+      {
+       "left": 5313,
+       "right": 5310,
+       "texts": {
+        "left": "    os: [win32]",
+        "right": "    os: [win32]"
+       }
+      },
+      {
+       "left": 5314,
+       "right": 5311,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 5315,
+       "right": 5312,
+       "texts": { "left": "-  '@yuku-toolchain/win32-x64@0.27.0':", "right": "+  '@yuku-toolchain/win32-x64@0.28.0':" }
+      },
+      {
+       "left": 5316,
+       "right": 5313,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-7LSviI8HtHga0g7G2oT7C/SP2IoLmrg8LYPeWZkp4ljFtaWKJoTRF0Iv0cVt0dR4rehoN/+TjN4r8SoArCKvlg==}",
+        "right": "+    resolution: {integrity: sha512-aJ4h8oy9jYtfjh5hXXuIBrDvnkXfPUlKhxFumAArkK9TrnDAXo3Ixk3/S6xmjnPkkqobS7NyDLcSC/HZb2gjOg==}"
+       }
+      },
+      {
+       "left": 5317,
+       "right": 5314,
+       "texts": {
+        "left": "    cpu: [x64]",
+        "right": "    cpu: [x64]"
+       }
+      },
+      {
+       "left": 5318,
+       "right": 5315,
+       "texts": {
+        "left": "    os: [win32]",
+        "right": "    os: [win32]"
+       }
+      },
+      {
+       "left": 5319,
+       "right": 5316,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "header": "@@ -7219,8 +7216,8 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 7219,
+       "right": 7216,
+       "texts": {
+        "left": "    resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}",
+        "right": "    resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}"
+       }
+      },
+      {
+       "left": 7220,
+       "right": 7217,
+       "texts": {
+        "left": "    engines: {iojs: '>=1.0.0', node: '>=0.10.0'}",
+        "right": "    engines: {iojs: '>=1.0.0', node: '>=0.10.0'}"
+       }
+      },
+      {
+       "left": 7221,
+       "right": 7218,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 7222,
+       "right": 7219,
+       "texts": { "left": "-  rolldown-plugin-dts@0.30.0:", "right": "+  rolldown-plugin-dts@0.30.2:" }
+      },
+      {
+       "left": 7223,
+       "right": 7220,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-5FNezfYv5alHvrYw5Xoj4RNqbZ9F+/1jETFSohhYfRiama8tUN4mcVURmBqbZQba45t5hRdW7aSOnV6WYIj0MA==}",
+        "right": "+    resolution: {integrity: sha512-Q3wRlwawifZeN1llb1BaeZfimmJMF/WHzm7z5ieZ8g2CWHQM0gvVWLYPbgBglsXJqcd405gc+3LS2NzSevbYNQ==}"
+       }
+      },
+      {
+       "left": 7224,
+       "right": 7221,
+       "texts": {
+        "left": "    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}",
+        "right": "    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}"
+       }
+      },
+      {
+       "left": 7225,
+       "right": 7222,
+       "texts": { "left": "    peerDependencies:", "right": "    peerDependencies:" }
+      },
+      {
+       "left": 7226,
+       "right": 7223,
+       "texts": { "left": "      '@volar/typescript': ~2.4.0", "right": "      '@volar/typescript': ~2.4.0" }
+      },
+      {
+       "header": "@@ -7241,8 +7238,8 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 7241,
+       "right": 7238,
+       "texts": { "left": "      vue-tsc:", "right": "      vue-tsc:" }
+      },
+      {
+       "left": 7242,
+       "right": 7239,
+       "texts": { "left": "        optional: true", "right": "        optional: true" }
+      },
+      {
+       "left": 7243,
+       "right": 7240,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 7244,
+       "right": 7241,
+       "texts": { "left": "-  rolldown@1.3.1:", "right": "+  rolldown@1.3.2:" }
+      },
+      {
+       "left": 7245,
+       "right": 7242,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-RAIazzQpeoYB0r8jWuNDX+fT1NJ+9Cqdt0pSi9jc9zwX21k2x2IUPuYJmZxDB2k8ZisNv4gNIPj+HwRCTJG4uw==}",
+        "right": "+    resolution: {integrity: sha512-EFHqbVkXiYZA6akmYm2bvJhNbEGdUwAResRhYwl/BO8QhB5KxsG+t3RVHJSIOy5jBEb0XCACvrIGnnl6Z8sMGA==}"
+       }
+      },
+      {
+       "left": 7246,
+       "right": 7243,
+       "texts": {
+        "left": "    engines: {node: ^20.19.0 || >=22.12.0}",
+        "right": "    engines: {node: ^20.19.0 || >=22.12.0}"
+       }
+      },
+      {
+       "left": 7247,
+       "right": 7244,
+       "texts": { "left": "    hasBin: true", "right": "    hasBin: true" }
+      },
+      {
+       "left": 7248,
+       "right": 7245,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "header": "@@ -8127,11 +8124,11 @@ packages:",
+       "texts": {}
+      },
+      {
+       "left": 8127,
+       "right": 8124,
+       "texts": { "left": "  youch@4.1.0-beta.10:", "right": "  youch@4.1.0-beta.10:" }
+      },
+      {
+       "left": 8128,
+       "right": 8125,
+       "texts": {
+        "left": "    resolution: {integrity: sha512-rLfVLB4FgQneDr0dv1oddCVZmKjcJ6yX6mS4pU82Mq/Dt9a3cLZQ62pDBL4AUO+uVrCvtWz3ZFUL2HFAFJ/BXQ==}",
+        "right": "    resolution: {integrity: sha512-rLfVLB4FgQneDr0dv1oddCVZmKjcJ6yX6mS4pU82Mq/Dt9a3cLZQ62pDBL4AUO+uVrCvtWz3ZFUL2HFAFJ/BXQ==}"
+       }
+      },
+      {
+       "left": 8129,
+       "right": 8126,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 8130,
+       "right": 8127,
+       "texts": { "left": "-  yuku@0.27.0:", "right": "+  yuku@0.28.0:" }
+      },
+      {
+       "left": 8131,
+       "right": 8128,
+       "texts": {
+        "left": "-    resolution: {integrity: sha512-YmSD4xYlESRi8egxzC4guegQdMhAcz1G9NUsMNrTABAIV9dQxoBzDC7ZyAG/dSG18o1Oxt4xDok2irvPy9FSJQ==}",
+        "right": "+    resolution: {integrity: sha512-vzuml0lBwq8gYUujhLZn9AZwgPG1yPF1081ceOkTnEIM9bwgRnFUGAW5x2hTLC+qGI/iqu9PLs5Jko6rUn7YDA==}"
+       }
+      },
+      {
+       "left": 8132,
+       "right": 8129,
+       "texts": {
+        "left": "    engines: {node: '>=16.4.0'}",
+        "right": "    engines: {node: '>=16.4.0'}"
+       }
+      },
+      {
+       "left": 8133,
+       "right": 8130,
+       "texts": { "left": "    peerDependencies:", "right": "    peerDependencies:" }
+      },
+      {
+       "left": 8134,
+       "right": 8131,
+       "texts": { "left": "-      '@yuku-toolchain/wasm': 0.27.0", "right": "+      '@yuku-toolchain/wasm': 0.28.0" }
+      },
+      {
+       "left": 8135,
+       "right": 8132,
+       "texts": { "left": "    peerDependenciesMeta:", "right": "    peerDependenciesMeta:" }
+      },
+      {
+       "left": 8136,
+       "right": 8133,
+       "texts": { "left": "      '@yuku-toolchain/wasm':", "right": "      '@yuku-toolchain/wasm':" }
+      },
+      {
+       "left": 8137,
+       "right": 8134,
+       "texts": { "left": "        optional: true", "right": "        optional: true" }
+      },
+      {
+       "header": "@@ -9436,8 +9433,6 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 9436,
+       "right": 9433,
+       "texts": { "left": "  '@oxc-parser/binding-win32-x64-msvc@0.158.0':", "right": "  '@oxc-parser/binding-win32-x64-msvc@0.158.0':" }
+      },
+      {
+       "left": 9437,
+       "right": 9434,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9438,
+       "right": 9435,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9439,
+       "texts": {
+        "left": "-  '@oxc-project/types@0.157.0': {}"
+       }
+      },
+      {
+       "left": 9440,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 9441,
+       "right": 9436,
+       "texts": {
+        "left": "  '@oxc-project/types@0.158.0': {}",
+        "right": "  '@oxc-project/types@0.158.0': {}"
+       }
+      },
+      {
+       "left": 9442,
+       "right": 9437,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9443,
+       "right": 9438,
+       "texts": { "left": "  '@oxfmt/binding-android-arm-eabi@0.77.0':", "right": "  '@oxfmt/binding-android-arm-eabi@0.77.0':" }
+      },
+      {
+       "header": "@@ -9658,56 +9653,56 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 9658,
+       "right": 9653,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9659,
+       "right": 9654,
+       "texts": {
+        "left": "  '@rive-app/canvas-lite@2.45.0': {}",
+        "right": "  '@rive-app/canvas-lite@2.45.0': {}"
+       }
+      },
+      {
+       "left": 9660,
+       "right": 9655,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9661,
+       "right": 9656,
+       "texts": { "left": "-  '@rolldown/binding-android-arm-eabi@1.3.1':", "right": "+  '@rolldown/binding-android-arm-eabi@1.3.2':" }
+      },
+      {
+       "left": 9662,
+       "right": 9657,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9663,
+       "right": 9658,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9664,
+       "right": 9659,
+       "texts": { "left": "-  '@rolldown/binding-android-arm64@1.3.1':", "right": "+  '@rolldown/binding-android-arm64@1.3.2':" }
+      },
+      {
+       "left": 9665,
+       "right": 9660,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9666,
+       "right": 9661,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9667,
+       "right": 9662,
+       "texts": { "left": "-  '@rolldown/binding-darwin-arm64@1.3.1':", "right": "+  '@rolldown/binding-darwin-arm64@1.3.2':" }
+      },
+      {
+       "left": 9668,
+       "right": 9663,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9669,
+       "right": 9664,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9670,
+       "right": 9665,
+       "texts": { "left": "-  '@rolldown/binding-darwin-x64@1.3.1':", "right": "+  '@rolldown/binding-darwin-x64@1.3.2':" }
+      },
+      {
+       "left": 9671,
+       "right": 9666,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9672,
+       "right": 9667,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9673,
+       "right": 9668,
+       "texts": { "left": "-  '@rolldown/binding-freebsd-x64@1.3.1':", "right": "+  '@rolldown/binding-freebsd-x64@1.3.2':" }
+      },
+      {
+       "left": 9674,
+       "right": 9669,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9675,
+       "right": 9670,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9676,
+       "right": 9671,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm-gnueabihf@1.3.1':", "right": "+  '@rolldown/binding-linux-arm-gnueabihf@1.3.2':" }
+      },
+      {
+       "left": 9677,
+       "right": 9672,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9678,
+       "right": 9673,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9679,
+       "right": 9674,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-arm64-gnu@1.3.2':" }
+      },
+      {
+       "left": 9680,
+       "right": 9675,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9681,
+       "right": 9676,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9682,
+       "right": 9677,
+       "texts": { "left": "-  '@rolldown/binding-linux-arm64-musl@1.3.1':", "right": "+  '@rolldown/binding-linux-arm64-musl@1.3.2':" }
+      },
+      {
+       "left": 9683,
+       "right": 9678,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9684,
+       "right": 9679,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9685,
+       "right": 9680,
+       "texts": { "left": "-  '@rolldown/binding-linux-ppc64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-ppc64-gnu@1.3.2':" }
+      },
+      {
+       "left": 9686,
+       "right": 9681,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9687,
+       "right": 9682,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9688,
+       "right": 9683,
+       "texts": { "left": "-  '@rolldown/binding-linux-s390x-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-s390x-gnu@1.3.2':" }
+      },
+      {
+       "left": 9689,
+       "right": 9684,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9690,
+       "right": 9685,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9691,
+       "right": 9686,
+       "texts": { "left": "-  '@rolldown/binding-linux-x64-gnu@1.3.1':", "right": "+  '@rolldown/binding-linux-x64-gnu@1.3.2':" }
+      },
+      {
+       "left": 9692,
+       "right": 9687,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9693,
+       "right": 9688,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9694,
+       "right": 9689,
+       "texts": { "left": "-  '@rolldown/binding-linux-x64-musl@1.3.1':", "right": "+  '@rolldown/binding-linux-x64-musl@1.3.2':" }
+      },
+      {
+       "left": 9695,
+       "right": 9690,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9696,
+       "right": 9691,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9697,
+       "right": 9692,
+       "texts": { "left": "-  '@rolldown/binding-openharmony-arm64@1.3.1':", "right": "+  '@rolldown/binding-openharmony-arm64@1.3.2':" }
+      },
+      {
+       "left": 9698,
+       "right": 9693,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9699,
+       "right": 9694,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9700,
+       "right": 9695,
+       "texts": { "left": "-  '@rolldown/binding-wasm32-wasi@1.3.1':", "right": "+  '@rolldown/binding-wasm32-wasi@1.3.2':" }
+      },
+      {
+       "left": 9701,
+       "right": 9696,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 9702,
+       "right": 9697,
+       "texts": { "left": "      '@emnapi/core': 2.0.0-beta.2", "right": "      '@emnapi/core': 2.0.0-beta.2" }
+      },
+      {
+       "left": 9703,
+       "right": 9698,
+       "texts": { "left": "      '@emnapi/runtime': 2.0.0-beta.2", "right": "      '@emnapi/runtime': 2.0.0-beta.2" }
+      },
+      {
+       "left": 9704,
+       "right": 9699,
+       "texts": {
+        "left": "      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)",
+        "right": "      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)"
+       }
+      },
+      {
+       "left": 9705,
+       "right": 9700,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9706,
+       "right": 9701,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9707,
+       "right": 9702,
+       "texts": { "left": "-  '@rolldown/binding-win32-arm64-msvc@1.3.1':", "right": "+  '@rolldown/binding-win32-arm64-msvc@1.3.2':" }
+      },
+      {
+       "left": 9708,
+       "right": 9703,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9709,
+       "right": 9704,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9710,
+       "right": 9705,
+       "texts": { "left": "-  '@rolldown/binding-win32-x64-msvc@1.3.1':", "right": "+  '@rolldown/binding-win32-x64-msvc@1.3.2':" }
+      },
+      {
+       "left": 9711,
+       "right": 9706,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 9712,
+       "right": 9707,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 9713,
+       "right": 9708,
+       "texts": {
+        "left": "  '@rolldown/debug@1.3.0': {}",
+        "right": "  '@rolldown/debug@1.3.0': {}"
+       }
+      },
+      {
+       "header": "@@ -10908,22 +10903,22 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 10908,
+       "right": 10903,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 10909,
+       "right": 10904,
+       "texts": { "left": "      vue: 3.5.45(typescript@6.0.3)", "right": "      vue: 3.5.45(typescript@6.0.3)" }
+      },
+      {
+       "left": 10910,
+       "right": 10905,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10911,
+       "right": 10906,
+       "texts": { "left": "-  '@yuku-toolchain/darwin-arm64@0.27.0':", "right": "+  '@yuku-toolchain/darwin-arm64@0.28.0':" }
+      },
+      {
+       "left": 10912,
+       "right": 10907,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10913,
+       "right": 10908,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10914,
+       "right": 10909,
+       "texts": { "left": "-  '@yuku-toolchain/darwin-x64@0.27.0':", "right": "+  '@yuku-toolchain/darwin-x64@0.28.0':" }
+      },
+      {
+       "left": 10915,
+       "right": 10910,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10916,
+       "right": 10911,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10917,
+       "right": 10912,
+       "texts": { "left": "-  '@yuku-toolchain/linux-arm64@0.27.0':", "right": "+  '@yuku-toolchain/linux-arm64@0.28.0':" }
+      },
+      {
+       "left": 10918,
+       "right": 10913,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10919,
+       "right": 10914,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10920,
+       "right": 10915,
+       "texts": { "left": "-  '@yuku-toolchain/linux-x64@0.27.0':", "right": "+  '@yuku-toolchain/linux-x64@0.28.0':" }
+      },
+      {
+       "left": 10921,
+       "right": 10916,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10922,
+       "right": 10917,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10923,
+       "right": 10918,
+       "texts": { "left": "-  '@yuku-toolchain/win32-arm64@0.27.0':", "right": "+  '@yuku-toolchain/win32-arm64@0.28.0':" }
+      },
+      {
+       "left": 10924,
+       "right": 10919,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10925,
+       "right": 10920,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10926,
+       "right": 10921,
+       "texts": { "left": "-  '@yuku-toolchain/win32-x64@0.27.0':", "right": "+  '@yuku-toolchain/win32-x64@0.28.0':" }
+      },
+      {
+       "left": 10927,
+       "right": 10922,
+       "texts": { "left": "    optional: true", "right": "    optional: true" }
+      },
+      {
+       "left": 10928,
+       "right": 10923,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 10929,
+       "right": 10924,
+       "texts": { "left": "  accepts@2.0.0:", "right": "  accepts@2.0.0:" }
+      },
+      {
+       "header": "@@ -12982,13 +12977,13 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 12982,
+       "right": 12977,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 12983,
+       "right": 12978,
+       "texts": {
+        "left": "  reusify@1.1.0: {}",
+        "right": "  reusify@1.1.0: {}"
+       }
+      },
+      {
+       "left": 12984,
+       "right": 12979,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 12985,
+       "right": 12980,
+       "texts": {
+        "left": "-  rolldown-plugin-dts@0.30.0(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.1)(typescript@7.0.2)(vue-tsc@3.3.14):",
+        "right": "+  rolldown-plugin-dts@0.30.2(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.2)(typescript@7.0.2)(vue-tsc@3.3.14):"
+       }
+      },
+      {
+       "left": 12986,
+       "right": 12981,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 12987,
+       "right": 12982,
+       "texts": { "left": "      dts-resolver: 3.0.0", "right": "      dts-resolver: 3.0.0" }
+      },
+      {
+       "left": 12988,
+       "right": 12983,
+       "texts": { "left": "      get-tsconfig: 5.0.0-beta.6", "right": "      get-tsconfig: 5.0.0-beta.6" }
+      },
+      {
+       "left": 12989,
+       "right": 12984,
+       "texts": { "left": "      obug: 3.0.0", "right": "      obug: 3.0.0" }
+      },
+      {
+       "left": 12990,
+       "right": 12985,
+       "texts": { "left": "-      rolldown: 1.3.1", "right": "+      rolldown: 1.3.2" }
+      },
+      {
+       "left": 12991,
+       "right": 12986,
+       "texts": { "left": "-      yuku: 0.27.0", "right": "+      yuku: 0.28.0" }
+      },
+      {
+       "left": 12992,
+       "right": 12987,
+       "texts": { "left": "    optionalDependencies:", "right": "    optionalDependencies:" }
+      },
+      {
+       "left": 12993,
+       "right": 12988,
+       "texts": { "left": "      '@volar/typescript': 2.4.28", "right": "      '@volar/typescript': 2.4.28" }
+      },
+      {
+       "left": 12994,
+       "right": 12989,
+       "texts": { "left": "      '@vue/language-core': 3.3.14", "right": "      '@vue/language-core': 3.3.14" }
+      },
+      {
+       "header": "@@ -12998,27 +12993,27 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 12998,
+       "right": 12993,
+       "texts": { "left": "      - '@yuku-toolchain/wasm'", "right": "      - '@yuku-toolchain/wasm'" }
+      },
+      {
+       "left": 12999,
+       "right": 12994,
+       "texts": { "left": "      - oxc-resolver", "right": "      - oxc-resolver" }
+      },
+      {
+       "left": 13000,
+       "right": 12995,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 13001,
+       "right": 12996,
+       "texts": { "left": "-  rolldown@1.3.1:", "right": "+  rolldown@1.3.2:" }
+      },
+      {
+       "left": 13002,
+       "right": 12997,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 13003,
+       "right": 12998,
+       "texts": { "left": "-      '@oxc-project/types': 0.157.0", "right": "+      '@oxc-project/types': 0.158.0" }
+      },
+      {
+       "left": 13004,
+       "right": 12999,
+       "texts": { "left": "      '@rolldown/pluginutils': 1.0.1", "right": "      '@rolldown/pluginutils': 1.0.1" }
+      },
+      {
+       "left": 13005,
+       "right": 13000,
+       "texts": { "left": "    optionalDependencies:", "right": "    optionalDependencies:" }
+      },
+      {
+       "left": 13006,
+       "right": 13001,
+       "texts": { "left": "-      '@rolldown/binding-android-arm-eabi': 1.3.1", "right": "+      '@rolldown/binding-android-arm-eabi': 1.3.2" }
+      },
+      {
+       "left": 13007,
+       "right": 13002,
+       "texts": { "left": "-      '@rolldown/binding-android-arm64': 1.3.1", "right": "+      '@rolldown/binding-android-arm64': 1.3.2" }
+      },
+      {
+       "left": 13008,
+       "right": 13003,
+       "texts": { "left": "-      '@rolldown/binding-darwin-arm64': 1.3.1", "right": "+      '@rolldown/binding-darwin-arm64': 1.3.2" }
+      },
+      {
+       "left": 13009,
+       "right": 13004,
+       "texts": { "left": "-      '@rolldown/binding-darwin-x64': 1.3.1", "right": "+      '@rolldown/binding-darwin-x64': 1.3.2" }
+      },
+      {
+       "left": 13010,
+       "right": 13005,
+       "texts": { "left": "-      '@rolldown/binding-freebsd-x64': 1.3.1", "right": "+      '@rolldown/binding-freebsd-x64': 1.3.2" }
+      },
+      {
+       "left": 13011,
+       "right": 13006,
+       "texts": { "left": "-      '@rolldown/binding-linux-arm-gnueabihf': 1.3.1", "right": "+      '@rolldown/binding-linux-arm-gnueabihf': 1.3.2" }
+      },
+      {
+       "left": 13012,
+       "right": 13007,
+       "texts": { "left": "-      '@rolldown/binding-linux-arm64-gnu': 1.3.1", "right": "+      '@rolldown/binding-linux-arm64-gnu': 1.3.2" }
+      },
+      {
+       "left": 13013,
+       "right": 13008,
+       "texts": { "left": "-      '@rolldown/binding-linux-arm64-musl': 1.3.1", "right": "+      '@rolldown/binding-linux-arm64-musl': 1.3.2" }
+      },
+      {
+       "left": 13014,
+       "right": 13009,
+       "texts": { "left": "-      '@rolldown/binding-linux-ppc64-gnu': 1.3.1", "right": "+      '@rolldown/binding-linux-ppc64-gnu': 1.3.2" }
+      },
+      {
+       "left": 13015,
+       "right": 13010,
+       "texts": { "left": "-      '@rolldown/binding-linux-s390x-gnu': 1.3.1", "right": "+      '@rolldown/binding-linux-s390x-gnu': 1.3.2" }
+      },
+      {
+       "left": 13016,
+       "right": 13011,
+       "texts": { "left": "-      '@rolldown/binding-linux-x64-gnu': 1.3.1", "right": "+      '@rolldown/binding-linux-x64-gnu': 1.3.2" }
+      },
+      {
+       "left": 13017,
+       "right": 13012,
+       "texts": { "left": "-      '@rolldown/binding-linux-x64-musl': 1.3.1", "right": "+      '@rolldown/binding-linux-x64-musl': 1.3.2" }
+      },
+      {
+       "left": 13018,
+       "right": 13013,
+       "texts": { "left": "-      '@rolldown/binding-openharmony-arm64': 1.3.1", "right": "+      '@rolldown/binding-openharmony-arm64': 1.3.2" }
+      },
+      {
+       "left": 13019,
+       "right": 13014,
+       "texts": { "left": "-      '@rolldown/binding-wasm32-wasi': 1.3.1", "right": "+      '@rolldown/binding-wasm32-wasi': 1.3.2" }
+      },
+      {
+       "left": 13020,
+       "right": 13015,
+       "texts": { "left": "-      '@rolldown/binding-win32-arm64-msvc': 1.3.1", "right": "+      '@rolldown/binding-win32-arm64-msvc': 1.3.2" }
+      },
+      {
+       "left": 13021,
+       "right": 13016,
+       "texts": { "left": "-      '@rolldown/binding-win32-x64-msvc': 1.3.1", "right": "+      '@rolldown/binding-win32-x64-msvc': 1.3.2" }
+      },
+      {
+       "left": 13022,
+       "right": 13017,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 13023,
+       "right": 13018,
+       "texts": { "left": "  rollup-plugin-license@3.7.1(picomatch@4.0.7)(rollup@4.64.9):", "right": "  rollup-plugin-license@3.7.1(picomatch@4.0.7)(rollup@4.64.9):" }
+      },
+      {
+       "left": 13024,
+       "right": 13019,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "header": "@@ -13573,8 +13568,8 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 13573,
+       "right": 13568,
+       "texts": { "left": "      import-without-cache: 0.4.1", "right": "      import-without-cache: 0.4.1" }
+      },
+      {
+       "left": 13574,
+       "right": 13569,
+       "texts": { "left": "      obug: 3.0.0", "right": "      obug: 3.0.0" }
+      },
+      {
+       "left": 13575,
+       "right": 13570,
+       "texts": { "left": "      picomatch: 4.0.7", "right": "      picomatch: 4.0.7" }
+      },
+      {
+       "left": 13576,
+       "right": 13571,
+       "texts": { "left": "-      rolldown: 1.3.1", "right": "+      rolldown: 1.3.2" }
+      },
+      {
+       "left": 13577,
+       "right": 13572,
+       "texts": {
+        "left": "-      rolldown-plugin-dts: 0.30.0(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.1)(typescript@7.0.2)(vue-tsc@3.3.14)",
+        "right": "+      rolldown-plugin-dts: 0.30.2(@volar/typescript@2.4.28)(@vue/language-core@3.3.14)(rolldown@1.3.2)(typescript@7.0.2)(vue-tsc@3.3.14)"
+       }
+      },
+      {
+       "left": 13578,
+       "right": 13573,
+       "texts": { "left": "      tinyexec: 1.3.1", "right": "      tinyexec: 1.3.1" }
+      },
+      {
+       "left": 13579,
+       "right": 13574,
+       "texts": { "left": "      tinyglobby: 0.2.17", "right": "      tinyglobby: 0.2.17" }
+      },
+      {
+       "left": 13580,
+       "right": 13575,
+       "texts": { "left": "      tinyps: 0.5.1", "right": "      tinyps: 0.5.1" }
+      },
+      {
+       "header": "@@ -13721,7 +13716,7 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 13721,
+       "right": 13716,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 13722,
+       "right": 13717,
+       "texts": { "left": "  unrun@0.3.1:", "right": "  unrun@0.3.1:" }
+      },
+      {
+       "left": 13723,
+       "right": 13718,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "left": 13724,
+       "right": 13719,
+       "texts": { "left": "-      rolldown: 1.3.1", "right": "+      rolldown: 1.3.2" }
+      },
+      {
+       "left": 13725,
+       "right": 13720,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 13726,
+       "right": 13721,
+       "texts": { "left": "  update-browserslist-db@1.3.4(browserslist@4.29.5):", "right": "  update-browserslist-db@1.3.4(browserslist@4.29.5):" }
+      },
+      {
+       "left": 13727,
+       "right": 13722,
+       "texts": { "left": "    dependencies:", "right": "    dependencies:" }
+      },
+      {
+       "header": "@@ -14006,14 +14001,14 @@ snapshots:",
+       "texts": {}
+      },
+      {
+       "left": 14006,
+       "right": 14001,
+       "texts": { "left": "      cookie: 1.1.1", "right": "      cookie: 1.1.1" }
+      },
+      {
+       "left": 14007,
+       "right": 14002,
+       "texts": { "left": "      youch-core: 0.3.3", "right": "      youch-core: 0.3.3" }
+      },
+      {
+       "left": 14008,
+       "right": 14003,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 14009,
+       "right": 14004,
+       "texts": { "left": "-  yuku@0.27.0:", "right": "+  yuku@0.28.0:" }
+      },
+      {
+       "left": 14010,
+       "right": 14005,
+       "texts": { "left": "    optionalDependencies:", "right": "    optionalDependencies:" }
+      },
+      {
+       "left": 14011,
+       "right": 14006,
+       "texts": { "left": "-      '@yuku-toolchain/darwin-arm64': 0.27.0", "right": "+      '@yuku-toolchain/darwin-arm64': 0.28.0" }
+      },
+      {
+       "left": 14012,
+       "right": 14007,
+       "texts": { "left": "-      '@yuku-toolchain/darwin-x64': 0.27.0", "right": "+      '@yuku-toolchain/darwin-x64': 0.28.0" }
+      },
+      {
+       "left": 14013,
+       "right": 14008,
+       "texts": { "left": "-      '@yuku-toolchain/linux-arm64': 0.27.0", "right": "+      '@yuku-toolchain/linux-arm64': 0.28.0" }
+      },
+      {
+       "left": 14014,
+       "right": 14009,
+       "texts": { "left": "-      '@yuku-toolchain/linux-x64': 0.27.0", "right": "+      '@yuku-toolchain/linux-x64': 0.28.0" }
+      },
+      {
+       "left": 14015,
+       "right": 14010,
+       "texts": { "left": "-      '@yuku-toolchain/win32-arm64': 0.27.0", "right": "+      '@yuku-toolchain/win32-arm64': 0.28.0" }
+      },
+      {
+       "left": 14016,
+       "right": 14011,
+       "texts": { "left": "-      '@yuku-toolchain/win32-x64': 0.27.0", "right": "+      '@yuku-toolchain/win32-x64': 0.28.0" }
+      },
+      {
+       "left": 14017,
+       "right": 14012,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 14018,
+       "right": 14013,
+       "texts": {
+        "left": "  zigpty@0.2.1: {}",
+        "right": "  zigpty@0.2.1: {}"
+       }
+      },
+      {
+       "left": 14019,
+       "right": 14014,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "unread": false
+    }
+   ]
+  },
+  "models": {
+   "intent": { "intent": "Bump the rolldown dependency from 1.3.1 to 1.3.2 and rolldown-plugin-dts from 0.30.0 to 0.30.2 in the project's package manifest." },
+   "goal": { "focus": "feature/fix", "confidence": 0.95 },
+   "core": { "package.json": 0.94, "pnpm-lock.yaml": 0.06, "packages/vite/package.json": 0.94, "playground/package.json": 0.94 },
+   "generated": { "playground/package.json": false, "package.json": false, "packages/vite/package.json": false },
+   "runs": {
+    "packages/vite/package.json #096f9ac10083": {
+     "description": { "label": "dependency update", "priority": "skim" },
+     "skim": 1
+    },
+    "package.json #5a8e76a57fb9": {
+     "description": { "label": "dependency update", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/package.json #2fd993eac947": {
+     "description": { "label": "dependency update", "priority": "skim" },
+     "skim": 1
+    },
+    "playground/package.json #61ad28806574": {
+     "description": { "label": "dependency update", "priority": "skim" },
+     "skim": 1
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "feature/fix",
+  "sections": [
+   {
+    "heading": "Tooling",
+    "files": [ "package.json", "packages/vite/package.json", "playground/package.json" ]
+   },
+   {
+    "heading": "Generated",
+    "files": [ "pnpm-lock.yaml" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "package.json",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.94 · all changes skimmed: dependency update 1",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/package.json",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 2,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.94 · all changes skimmed: dependency update 2",
+    "bars": []
+   },
+   {
+    "path": "playground/package.json",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.94 · all changes skimmed: dependency update 1",
+    "bars": []
+   },
+   {
+    "path": "pnpm-lock.yaml",
+    "status": "modified",
+    "additions": 112,
+    "deletions": 117,
+    "group": "generated",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.06",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 0, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 0, "folded": 0 },
+   { "group": "docs", "files": 0, "folded": 0 },
+   { "group": "tooling", "files": 3, "folded": 0 },
+   { "group": "generated", "files": 1, "folded": 1 }
+  ],
+  "linesLeft": { "additions": 4, "deletions": 4 },
+  "waiting": false,
+  "goalNote": "Jev: feature/fix 0.95",
+  "intentNote": "Bump the rolldown dependency from 1.3.1 to 1.3.2 and rolldown-plugin-dts from 0.30.0 to 0.30.2 in the project's package manifest.",
+  "decision": "No core code. Opened for the intent: package.json 0.94, packages/vite/package.json 0.94, playground/package.json 0.94.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

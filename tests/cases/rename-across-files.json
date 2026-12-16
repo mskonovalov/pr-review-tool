@@ -1,0 +1,868 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/18304 at e543e714979130a0111b62c4e8afefc93600273d",
+ "input": {
+  "pullRequest": {
+   "title": "refactor: rename runner.destroy() to runner.close()",
+   "conversation": {
+    "description": "### Description\r\n\r\nRename to be consistent with `server.close()` and other APIs.\r\n",
+    "branch": "refactor/runner-destroy-renamed-closed"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "docs/guide/api-environment.md",
+     "status": "modified",
+     "additions": 3,
+     "deletions": 3,
+     "rows": [
+      {
+       "header": "@@ -645,11 +645,11 @@ export class ModuleRunner {",
+       "texts": {}
+      },
+      {
+       "left": 645,
+       "right": 645,
+       "texts": {
+        "left": "   * Clears all caches, removes all HMR listeners, and resets source map support.",
+        "right": "   * Clears all caches, removes all HMR listeners, and resets source map support."
+       }
+      },
+      {
+       "left": 646,
+       "right": 646,
+       "texts": { "left": "   * This method doesn't stop the HMR connection.", "right": "   * This method doesn't stop the HMR connection." }
+      },
+      {
+       "left": 647,
+       "right": 647,
+       "texts": { "left": "   */", "right": "   */" }
+      },
+      {
+       "left": 648,
+       "right": 648,
+       "texts": { "left": "-  public async destroy(): Promise<void>", "right": "+  public async close(): Promise<void>" }
+      },
+      {
+       "left": 649,
+       "right": 649,
+       "texts": { "left": "  /**", "right": "  /**" }
+      },
+      {
+       "left": 650,
+       "right": 650,
+       "texts": {
+        "left": "-   * Returns `true` if the runner has been destroyed by calling `destroy()` method.",
+        "right": "+   * Returns `true` if the runner has been closed by calling `close()` method."
+       }
+      },
+      {
+       "left": 651,
+       "right": 651,
+       "texts": { "left": "   */", "right": "   */" }
+      },
+      {
+       "left": 652,
+       "right": 652,
+       "texts": { "left": "-  public isDestroyed(): boolean", "right": "+  public isClosed(): boolean" }
+      },
+      {
+       "left": 653,
+       "right": 653,
+       "texts": {
+        "left": "}",
+        "right": "}"
+       }
+      },
+      {
+       "left": 654,
+       "right": 654,
+       "texts": { "left": "```", "right": "```" }
+      },
+      {
+       "left": 655,
+       "right": 655,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "unread": false,
+     "text": "# Environment API\n\n:::warning Low-level API\nInitial work for this API was introduced in Vite 5.1 with the name \"Vite Runtime API\". This guide describes a revised API, renamed to Environment API. This API will be released in Vite 6 as experimental. You can already test it in the latest `vite@6.0.0-beta.x` version.\n\nResources:\n\n- [Feedback discussion](https://github.com/vitejs/vite/discussions/16358) where we are gathering feedback about the new APIs.\n- [Environment API PR](https://github.com/vitejs/vite/pull/16471) where the new API were implemented and reviewed.\n\nPlease share with us your feedback as you test the proposal.\n:::\n\nVite 6 formalizes the concept of Environments, introducing new APIs to create and configure them as well as accessing options and context utilities with a consistent API. Since Vite 2, there were two implicit Environments (`client` and `ssr`). Plugin Hooks received a `ssr` boolean in the last options parameter to identify the target environment for each processed module. Several APIs expected an optional last `ssr` parameter to properly associate modules to the correct environment (for example `server.moduleGraph.getModuleByUrl(url, { ssr })`). The `ssr` environment was configured using `config.ssr` that had a partial set of the options present in the client environment. During dev, both `client` and `ssr` environment were running concurrently with a single shared plugin pipeline. During build, each build got a new resolved config instance with a new set of plugins.\n\nThe new Environment API not only makes these two default environment explicit, but allows users to create as many named environments as needed. There is a uniform way to configure environments (using `config.environments`) and the environment options and context utilities associated to a module being processed is accessible in plugin hooks using `this.environment`. APIs that previously expected a `ssr` boolean are now scoped to the proper environment (for example `environment.moduleGraph.getModuleByUrl(url)`). During dev, all environments are run concurrently as before. During build, for backward compatibility each build gets its own resolved config instance. But plugins or users can opt-in into a shared build pipeline.\n\nEven if there are big changes internally, and new opt-in APIs, there are no breaking changes from Vite 5. The initial goal of Vite 6 will be to move the ecosystem to the new major as smoothly as possible, delaying promoting the adoption of new APIs in plugins until there is enough users ready to consume the new versions of these plugins.\n\n## Using environments in the Vite server\n\nA single Vite dev server can be used to interact with different module execution environments concurrently. We'll use the word environment to refer to a configured Vite processing pipeline that can resolve ids, load, and process source code and is connected to a runtime where the code is executed. The transformed source code is called a module, and the relationships between the modules processed in each environment are kept in a module graph. The code for these modules is sent to the runtimes associated with each environment to be executed. When a module is evaluated, the runtime will request its imported modules triggering the processing of a section of the module graph. In a typical Vite app, environments will be used for the ES modules served to the client and for the server program that does SSR. An app can do SSR in a Node server, but also other JS runtimes like [Cloudflare's workerd](https://github.com/cloudflare/workerd). So we can have different types of environments on the same Vite server: browser environments, node environments, and workerd environments, to name a few.\n\nA Vite Module Runner allows running any code by processing it with Vite plugins first. It is different from `server.ssrLoadModule` because the runner implementation is decoupled from the server. This allows library and framework authors to implement their layer of communi"
+    },
+    {
+     "path": "packages/vite/src/module-runner/hmrHandler.ts",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -15,7 +15,7 @@ export async function handleHotPayload(",
+       "texts": {}
+      },
+      {
+       "left": 15,
+       "right": 15,
+       "texts": { "left": "  payload: HotPayload,", "right": "  payload: HotPayload," }
+      },
+      {
+       "left": 16,
+       "right": 16,
+       "texts": {
+        "left": "): Promise<void> {",
+        "right": "): Promise<void> {"
+       }
+      },
+      {
+       "left": 17,
+       "right": 17,
+       "texts": { "left": "  const hmrClient = runner.hmrClient", "right": "  const hmrClient = runner.hmrClient" }
+      },
+      {
+       "left": 18,
+       "right": 18,
+       "texts": { "left": "-  if (!hmrClient || runner.isDestroyed()) return", "right": "+  if (!hmrClient || runner.isClosed()) return" }
+      },
+      {
+       "left": 19,
+       "right": 19,
+       "texts": {
+        "left": "  switch (payload.type) {",
+        "right": "  switch (payload.type) {"
+       }
+      },
+      {
+       "left": 20,
+       "right": 20,
+       "texts": { "left": "    case 'connected':", "right": "    case 'connected':" }
+      },
+      {
+       "left": 21,
+       "right": 21,
+       "texts": { "left": "      hmrClient.logger.debug(`connected.`)", "right": "      hmrClient.logger.debug(`connected.`)" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/module-runner/hmrHandler.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "handleHotPayload",
+       "startLine": 13,
+       "endLine": 81,
+       "cosmetic": false,
+       "content": "export async function handleHotPayload(\n  runner: ModuleRunner,\n  payload: HotPayload,\n): Promise<void> {\n  const hmrClient = runner.hmrClient\n  if (!hmrClient || runner.isClosed()) return\n  switch (payload.type) {\n    case 'connected':\n      hmrClient.logger.debug(`connected.`)\n      hmrClient.messenger.flush()\n      break\n    case 'update':\n      await hmrClient.notifyListeners('vite:beforeUpdate', payload)\n      await Promise.all(\n        payload.updates.map(async (update): Promise<void> => {\n          if (update.type === 'js-update') {\n            // runner always caches modules by their full path without /@id/ prefix\n            update.acceptedPath = unwrapId(update.acceptedPath)\n            update.path = unwrapId(update.path)\n            return hmrClient.queueUpdate(update)\n          }\n\n          hmrClient.logger.error('css hmr is not supported in runner mode.')\n        }),\n      )\n      await hmrClient.notifyListeners('vite:afterUpdate', payload)\n      break\n    case 'custom': {\n      await hmrClient.notifyListeners(payload.event, payload.data)\n      break\n    }\n    case 'full-reload': {\n      const { triggeredBy } = payload\n      const clearEntrypointUrls = triggeredBy\n        ? getModulesEntrypoints(\n            runner,\n            getModulesByFile(runner, slash(triggeredBy)),\n          )\n        : findAllEntrypoints(runner)\n\n      if (!clearEntrypointUrls.size) break\n\n      hmrClient.logger.debug(`program reload`)\n      await hmrClient.notifyListeners('vite:beforeFullReload', payload)\n      runner.evaluatedModules.clear()\n\n      for (const url of clearEntrypointUrls) {\n        await runner.import(url)\n      }\n      break\n    }\n    case 'prune':\n      await hmrClient.notifyListeners('vite:beforePrune', payload)\n      await hmrClient.prunePaths(payload.paths)\n      break\n    case 'error': {\n      await hmrClient.notifyListeners('vite:error', payload)\n      const err = payload.err\n      hmrClient.logger.error(\n        `Internal Server Error\\n${err.message}\\n${err.stack}`,\n      )\n      break\n    }\n    default: {\n      const check: never = payload\n      return check\n    }\n  }\n}"
+      }
+     ],
+     "unread": false,
+     "text": "import type { HotPayload } from 'types/hmrPayload'\nimport { slash, unwrapId } from '../shared/utils'\nimport type { ModuleRunner } from './runner'\n\n// updates to HMR should go one after another. It is possible to trigger another update during the invalidation for example.\nexport function createHMRHandler(\n  runner: ModuleRunner,\n): (payload: HotPayload) => Promise<void> {\n  const queue = new Queue()\n  return (payload) => queue.enqueue(() => handleHotPayload(runner, payload))\n}\n\nexport async function handleHotPayload(\n  runner: ModuleRunner,\n  payload: HotPayload,\n): Promise<void> {\n  const hmrClient = runner.hmrClient\n  if (!hmrClient || runner.isClosed()) return\n  switch (payload.type) {\n    case 'connected':\n      hmrClient.logger.debug(`connected.`)\n      hmrClient.messenger.flush()\n      break\n    case 'update':\n      await hmrClient.notifyListeners('vite:beforeUpdate', payload)\n      await Promise.all(\n        payload.updates.map(async (update): Promise<void> => {\n          if (update.type === 'js-update') {\n            // runner always caches modules by their full path without /@id/ prefix\n            update.acceptedPath = unwrapId(update.acceptedPath)\n            update.path = unwrapId(update.path)\n            return hmrClient.queueUpdate(update)\n          }\n\n          hmrClient.logger.error('css hmr is not supported in runner mode.')\n        }),\n      )\n      await hmrClient.notifyListeners('vite:afterUpdate', payload)\n      break\n    case 'custom': {"
+    },
+    {
+     "path": "packages/vite/src/module-runner/runner.ts",
+     "status": "modified",
+     "additions": 9,
+     "deletions": 9,
+     "rows": [
+      {
+       "header": "@@ -54,7 +54,7 @@ export class ModuleRunner {",
+       "texts": {}
+      },
+      {
+       "left": 54,
+       "right": 54,
+       "texts": { "left": "    Promise<EvaluatedModuleNode>", "right": "    Promise<EvaluatedModuleNode>" }
+      },
+      {
+       "left": 55,
+       "right": 55,
+       "texts": { "left": "  >()", "right": "  >()" }
+      },
+      {
+       "left": 56,
+       "right": 56,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 57,
+       "right": 57,
+       "texts": { "left": "-  private destroyed = false", "right": "+  private closed = false" }
+      },
+      {
+       "left": 58,
+       "right": 58,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 59,
+       "right": 59,
+       "texts": { "left": "  constructor(", "right": "  constructor(" }
+      },
+      {
+       "left": 60,
+       "right": 60,
+       "texts": { "left": "    public options: ModuleRunnerOptions,", "right": "    public options: ModuleRunnerOptions," }
+      },
+      {
+       "header": "@@ -100,18 +100,18 @@ export class ModuleRunner {",
+       "texts": {}
+      },
+      {
+       "left": 100,
+       "right": 100,
+       "texts": {
+        "left": "   * Clears all caches, removes all HMR listeners, and resets source map support.",
+        "right": "   * Clears all caches, removes all HMR listeners, and resets source map support."
+       }
+      },
+      {
+       "left": 101,
+       "right": 101,
+       "texts": { "left": "   * This method doesn't stop the HMR connection.", "right": "   * This method doesn't stop the HMR connection." }
+      },
+      {
+       "left": 102,
+       "right": 102,
+       "texts": { "left": "   */", "right": "   */" }
+      },
+      {
+       "left": 103,
+       "right": 103,
+       "texts": {
+        "left": "-  public async destroy(): Promise<void> {",
+        "right": "+  public async close(): Promise<void> {"
+       }
+      },
+      {
+       "left": 104,
+       "right": 104,
+       "texts": { "left": "    this.resetSourceMapSupport?.()", "right": "    this.resetSourceMapSupport?.()" }
+      },
+      {
+       "left": 105,
+       "right": 105,
+       "texts": { "left": "    this.clearCache()", "right": "    this.clearCache()" }
+      },
+      {
+       "left": 106,
+       "right": 106,
+       "texts": { "left": "    this.hmrClient = undefined", "right": "    this.hmrClient = undefined" }
+      },
+      {
+       "left": 107,
+       "right": 107,
+       "texts": { "left": "-    this.destroyed = true", "right": "+    this.closed = true" }
+      },
+      {
+       "left": 108,
+       "right": 108,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 109,
+       "right": 109,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 110,
+       "right": 110,
+       "texts": { "left": "  /**", "right": "  /**" }
+      },
+      {
+       "left": 111,
+       "right": 111,
+       "texts": {
+        "left": "-   * Returns `true` if the runtime has been destroyed by calling `destroy()` method.",
+        "right": "+   * Returns `true` if the runtime has been closed by calling `close()` method."
+       }
+      },
+      {
+       "left": 112,
+       "right": 112,
+       "texts": { "left": "   */", "right": "   */" }
+      },
+      {
+       "left": 113,
+       "right": 113,
+       "texts": {
+        "left": "-  public isDestroyed(): boolean {",
+        "right": "+  public isClosed(): boolean {"
+       }
+      },
+      {
+       "left": 114,
+       "right": 114,
+       "texts": { "left": "-    return this.destroyed", "right": "+    return this.closed" }
+      },
+      {
+       "left": 115,
+       "right": 115,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 116,
+       "right": 116,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 117,
+       "right": 117,
+       "texts": { "left": "  private processImport(", "right": "  private processImport(" }
+      },
+      {
+       "header": "@@ -243,8 +243,8 @@ export class ModuleRunner {",
+       "texts": {}
+      },
+      {
+       "left": 243,
+       "right": 243,
+       "texts": { "left": "    importer: string | undefined,", "right": "    importer: string | undefined," }
+      },
+      {
+       "left": 244,
+       "right": 244,
+       "texts": { "left": "    cachedModule: EvaluatedModuleNode | undefined,", "right": "    cachedModule: EvaluatedModuleNode | undefined," }
+      },
+      {
+       "left": 245,
+       "right": 245,
+       "texts": {
+        "left": "  ): Promise<EvaluatedModuleNode> {",
+        "right": "  ): Promise<EvaluatedModuleNode> {"
+       }
+      },
+      {
+       "left": 246,
+       "right": 246,
+       "texts": {
+        "left": "-    if (this.destroyed) {",
+        "right": "+    if (this.closed) {"
+       }
+      },
+      {
+       "left": 247,
+       "right": 247,
+       "texts": { "left": "-      throw new Error(`Vite module runner has been destroyed.`)", "right": "+      throw new Error(`Vite module runner has been closed.`)" }
+      },
+      {
+       "left": 248,
+       "right": 248,
+       "texts": {
+        "left": "    }",
+        "right": "    }"
+       }
+      },
+      {
+       "left": 249,
+       "right": 249,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 250,
+       "right": 250,
+       "texts": {
+        "left": "    this.debug?.('[module runner] fetching', url)",
+        "right": "    this.debug?.('[module runner] fetching', url)"
+       }
+      },
+      {
+       "header": "@@ -373,7 +373,7 @@ export class ModuleRunner {",
+       "texts": {}
+      },
+      {
+       "left": 373,
+       "right": 373,
+       "texts": { "left": "        enumerable: true,", "right": "        enumerable: true," }
+      },
+      {
+       "left": 374,
+       "right": 374,
+       "texts": {
+        "left": "        get: () => {",
+        "right": "        get: () => {"
+       }
+      },
+      {
+       "left": 375,
+       "right": 375,
+       "texts": {
+        "left": "          if (!this.hmrClient) {",
+        "right": "          if (!this.hmrClient) {"
+       }
+      },
+      {
+       "left": 376,
+       "right": 376,
+       "texts": {
+        "left": "-            throw new Error(`[module runner] HMR client was destroyed.`)",
+        "right": "+            throw new Error(`[module runner] HMR client was closed.`)"
+       }
+      },
+      {
+       "left": 377,
+       "right": 377,
+       "texts": {
+        "left": "          }",
+        "right": "          }"
+       }
+      },
+      {
+       "left": 378,
+       "right": 378,
+       "texts": {
+        "left": "          this.debug?.('[module runner] creating hmr context for', mod.url)",
+        "right": "          this.debug?.('[module runner] creating hmr context for', mod.url)"
+       }
+      },
+      {
+       "left": 379,
+       "right": 379,
+       "texts": { "left": "          hotContext ||= new HMRContext(this.hmrClient, mod.url)", "right": "          hotContext ||= new HMRContext(this.hmrClient, mod.url)" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "modified",
+       "entityType": "class",
+       "name": "ModuleRunner",
+       "startLine": 38,
+       "endLine": 402,
+       "cosmetic": false,
+       "content": "export class ModuleRunner {\n  public evaluatedModules: EvaluatedModules\n  public hmrClient?: HMRClient\n\n  private readonly envProxy = new Proxy({} as any, {\n    get(_, p) {\n      throw new Error(\n        `[module runner] Dynamic access of \"import.meta.env\" is not supported. Please, use \"import.meta.env.${String(p)}\" instead.`,\n      )\n    },\n  })\n  private readonly transport: RunnerTransport\n  private readonly resetSourceMapSupport?: () => void\n  private readonly root: string\n  private readonly concurrentModuleNodePromises = new Map<\n    string,\n    Promise<EvaluatedModuleNode>\n  >()\n\n  private closed = false\n\n  constructor(\n    public options: ModuleRunnerOptions,\n    public evaluator: ModuleEvaluator,\n    private debug?: ModuleRunnerDebugger,\n  ) {\n    const root = this.options.root\n    this.root = root[root.length - 1] === '/' ? root : `${root}/`\n    this.evaluatedModules = options.evaluatedModules ?? new EvaluatedModules()\n    this.transport = options.transport\n    if (typeof options.hmr === 'object') {\n      this.hmrClient = new HMRClient(\n        options.hmr.logger === false\n          ? silentConsole\n          : options.hmr.logger || hmrLogger,\n        options.hmr.connection,\n        ({ acceptedPath }) => this.import(acceptedPath),\n      )\n      options.hmr.connection.onUpdate(createHMRHandler(this))\n    }\n    if (options.sourcemapInterceptor !== false) {\n      this.resetSourceMapSupport = enableSourceMapSupport(this)\n    }\n  }\n\n  /**\n   * URL to execute. Accepts file path, server path or id relative to the root.\n   */\n  public async import<T = any>(url: string): Promise<T> {\n    const fetchedModule = await this.cachedModule(url)\n    return await this.cachedRequest(url, fetchedModule)\n  }\n\n  /**\n   * Clear all caches including HMR listeners.\n   */\n  public clearCache(): void {\n    this.evaluatedModules.clear()\n    this.hmrClient?.clear()\n  }\n\n  /**\n   * Clears all caches, removes all HMR listeners, and resets source map support.\n   * This method doesn't stop the HMR connection.\n   */\n  public async close(): Promise<void> {\n    this.resetSourceMapSupport?.()\n    this.clearCache()\n    this.hmrClient = undefined\n    this.closed = true\n  }\n\n  /**\n   * Returns `true` if the runtime has been closed by calling `close()` method.\n   */\n  public isClosed(): boolean {\n    return this.closed\n  }\n\n  private processImport(\n    exports: Record<string, any>,\n    fetchResult: ResolvedResult,\n    metadata?: SSRImportMetadata,\n  ) {\n    if (!('externalize' in fetchResult)) {\n      return exports\n    }\n    const { url, type } = fetchResult\n    if (type !== 'module' && type !== 'commonjs') return exports\n    analyzeImportedModDifference(exports, url, type, metadata)\n    return exports\n  }\n\n  private isCircularModule(mod: EvaluatedModuleNode) {\n    for (const importedFile of mod.imports) {\n      if (mod.importers.has(importedFile)) {\n        return true\n      }\n    }\n    return false\n  }\n\n  private isCircularImport(\n    importers: Set<string>,\n    moduleUrl: string,\n    visited = new Set<string>(),\n  ) {\n    for (const importer of importers) {\n      if (visited.has(importer)) {\n        continue\n      }\n      visited.add(importer)\n      if (importer === moduleUrl) {\n        return true\n      }\n      const mod = this.evaluatedModules.getModuleById(importer)\n      if (\n        mod &&\n        mod.importers.size &&\n        this.isCircularImport(mod.importers, moduleUrl, visited)\n      ) {\n        return true\n      }\n    }\n    return false\n  }\n\n  private async cachedRequest(\n    url: string,\n    mod: EvaluatedModuleNode,\n    callstack: string[] = [],\n    metadata?: SSRImportMetadata,\n  ): Promise<any> {\n    const meta = mod.meta!\n    const moduleId = meta.id\n\n    const { importers } = mod\n\n    const importee = callstack[callstack.length - 1]\n\n    if (importee) importers.add(importee)\n\n    // check circular dependency\n    if (\n      callstack.includes(moduleId) ||\n      this.isCircularModule(mod) ||\n      this.isCircularImport(importers, moduleId)\n    ) {\n      if (mod.exports) return this.processImport(mod.exports, meta, metadata)\n    }\n\n    let debugTimer: any\n    if (this.debug) {\n      debugTimer = setTimeout(() => {\n        const getStack = () =>\n          `stack:\\n${[...callstack, moduleId]\n            .reverse()\n            .map((p) => `  - ${p}`)\n            .join('\\n')}`\n\n        this.debug!(\n          `[module runner] module ${moduleId} takes over 2s to load.\\n${getStack()}`,\n        )\n      }, 2000)\n    }\n\n    try {\n      // cached module\n      if (mod.promise)\n        return this.processImport(await mod.promise, meta, metadata)\n\n      const promise = this.directRequest(url, mod, callstack)\n      mod.promise = promise\n      mod.evaluated = false\n      return this.processImport(await promise, meta, metadata)\n    } finally {\n      mod.evaluated = true\n      if (debugTimer) clearTimeout(debugTimer)\n    }\n  }\n\n  private async cachedModule(\n    url: string,\n    importer?: string,\n  ): Promise<EvaluatedModuleNode> {\n    url = normalizeAbsoluteUrl(url, this.root)\n\n    let cached = this.concurrentModuleNodePromises.get(url)\n    if (!cached) {\n      const cachedModule = this.evaluatedModules.getModuleByUrl(url)\n      cached = this.getModuleInformation(url, importer, cachedModule).finally(\n        () => {\n          this.concurrentModuleNodePromises.delete(url)\n        },\n      )\n      this.concurrentModuleNodePromises.set(url, cached)\n    } else {\n      this.debug?.('[module runner] using cached module info for', url)\n    }\n\n    return cached\n  }\n\n  private async getModuleInformation(\n    url: string,\n    importer: string | undefined,\n    cachedModule: EvaluatedModuleNode | undefined,\n  ): Promise<EvaluatedModuleNode> {\n    if (this.closed) {\n      throw new Error(`Vite module runner has been closed.`)\n    }\n\n    this.debug?.('[module runner] fetching', url)\n\n    const isCached = !!(typeof cachedModule === 'object' && cachedModule.meta)\n\n    const fetchedModule = // fast return for established externalized pattern\n      (\n        url.startsWith('data:')\n          ? { externalize: url, type: 'builtin' }\n          : await this.transport.fetchModule(url, importer, {\n              cached: isCached,\n              startOffset: this.evaluator.startOffset,\n            })\n      ) as ResolvedResult\n\n    if ('cache' in fetchedModule) {\n      if (!cachedModule || !cachedModule.meta) {\n        throw new Error(\n          `Module \"${url}\" was mistakenly invalidated during fetch phase.`,\n        )\n      }\n      return cachedModule\n    }\n\n    const moduleId =\n      'externalize' in fetchedModule\n        ? fetchedModule.externalize\n        : fetchedModule.id\n    const moduleUrl = 'url' in fetchedModule ? fetchedModule.url : url\n    const module = this.evaluatedModules.ensureModule(moduleId, moduleUrl)\n\n    if ('invalidate' in fetchedModule && fetchedModule.invalidate) {\n      this.evaluatedModules.invalidateModule(module)\n    }\n\n    fetchedModule.url = moduleUrl\n    fetchedModule.id = moduleId\n    module.meta = fetchedModule\n\n    return module\n  }\n\n  // override is allowed, consider this a public API\n  protected async directRequest(\n    url: string,\n    mod: EvaluatedModuleNode,\n    _callstack: string[],\n  ): Promise<any> {\n    const fetchResult = mod.meta!\n    const moduleId = fetchResult.id\n    const callstack = [..._callstack, moduleId]\n\n    const request = async (dep: string, metadata?: SSRImportMetadata) => {\n      const importer = ('file' in fetchResult && fetchResult.file) || moduleId\n      const depMod = await this.cachedModule(dep, importer)\n      depMod.importers.add(moduleId)\n      mod.imports.add(depMod.id)\n\n      return this.cachedRequest(dep, depMod, callstack, metadata)\n    }\n\n    const dynamicRequest = async (dep: string) => {\n      // it's possible to provide an object with toString() method inside import()\n      dep = String(dep)\n      if (dep[0] === '.') {\n        dep = posixResolve(posixDirname(url), dep)\n      }\n      return request(dep, { isDynamicImport: true })\n    }\n\n    if ('externalize' in fetchResult) {\n      const { externalize } = fetchResult\n      this.debug?.('[module runner] externalizing', externalize)\n      const exports = await this.evaluator.runExternalModule(externalize)\n      mod.exports = exports\n      return exports\n    }\n\n    const { code, file } = fetchResult\n\n    if (code == null) {\n      const importer = callstack[callstack.length - 2]\n      throw new Error(\n        `[module runner] Failed to load \"${url}\"${\n          importer ? ` imported from ${importer}` : ''\n        }`,\n      )\n    }\n\n    const modulePath = cleanUrl(file || moduleId)\n    // disambiguate the `<UNIT>:/` on windows: see nodejs/node#31710\n    const href = posixPathToFileHref(modulePath)\n    const filename = modulePath\n    const dirname = posixDirname(modulePath)\n    const meta: ModuleRunnerImportMeta = {\n      filename: isWindows ? toWindowsPath(filename) : filename,\n      dirname: isWindows ? toWindowsPath(dirname) : dirname,\n      url: href,\n      env: this.envProxy,\n      resolve(_id, _parent) {\n        throw new Error(\n          '[module runner] \"import.meta.resolve\" is not supported.',\n        )\n      },\n      // should be replaced during transformation\n      glob() {\n        throw new Error(\n          `[module runner] \"import.meta.glob\" is statically replaced during ` +\n            `file transformation. Make sure to reference it by the full name.`,\n        )\n      },\n    }\n    const exports = Object.create(null)\n    Object.defineProperty(exports, Symbol.toStringTag, {\n      value: 'Module',\n      enumerable: false,\n      configurable: false,\n    })\n\n    mod.exports = exports\n\n    let hotContext: ViteHotContext | undefined\n    if (this.hmrClient) {\n      Object.defineProperty(meta, 'hot', {\n        enumerable: true,\n        get: () => {\n          if (!this.hmrClient) {\n            throw new Error(`[module runner] HMR client was closed.`)\n          }\n          this.debug?.('[module runner] creating hmr context for', mod.url)\n          hotContext ||= new HMRContext(this.hmrClient, mod.url)\n          return hotContext\n        },\n        set: (value) => {\n          hotContext = value\n        },\n      })\n    }\n\n    const context: ModuleRunnerContext = {\n      [ssrImportKey]: request,\n      [ssrDynamicImportKey]: dynamicRequest,\n      [ssrModuleExportsKey]: exports,\n      [ssrExportAllKey]: (obj: any) => exportAll(exports, obj),\n      [ssrImportMetaKey]: meta,\n    }\n\n    this.debug?.('[module runner] executing', href)\n\n    await this.evaluator.runInlinedModule(context, code, mod)\n\n    return exports\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "renamed",
+       "entityType": "field",
+       "name": "ModuleRunner.closed",
+       "oldName": "destroyed",
+       "startLine": 57,
+       "endLine": 57,
+       "cosmetic": true,
+       "content": "private closed = false"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "added",
+       "entityType": "method",
+       "name": "ModuleRunner.close",
+       "startLine": 103,
+       "endLine": 108,
+       "cosmetic": false,
+       "content": "public async close(): Promise<void> {\n    this.resetSourceMapSupport?.()\n    this.clearCache()\n    this.hmrClient = undefined\n    this.closed = true\n  }"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "deleted",
+       "entityType": "method",
+       "name": "ModuleRunner.destroy",
+       "startLine": 103,
+       "endLine": 108,
+       "cosmetic": false,
+       "content": "public async destroy(): Promise<void> {\n    this.resetSourceMapSupport?.()\n    this.clearCache()\n    this.hmrClient = undefined\n    this.destroyed = true\n  }"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "added",
+       "entityType": "method",
+       "name": "ModuleRunner.isClosed",
+       "startLine": 113,
+       "endLine": 115,
+       "cosmetic": false,
+       "content": "public isClosed(): boolean {\n    return this.closed\n  }"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "deleted",
+       "entityType": "method",
+       "name": "ModuleRunner.isDestroyed",
+       "startLine": 113,
+       "endLine": 115,
+       "cosmetic": false,
+       "content": "public isDestroyed(): boolean {\n    return this.destroyed\n  }"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "modified",
+       "entityType": "method",
+       "name": "ModuleRunner.getModuleInformation",
+       "startLine": 241,
+       "endLine": 289,
+       "cosmetic": false,
+       "content": "private async getModuleInformation(\n    url: string,\n    importer: string | undefined,\n    cachedModule: EvaluatedModuleNode | undefined,\n  ): Promise<EvaluatedModuleNode> {\n    if (this.closed) {\n      throw new Error(`Vite module runner has been closed.`)\n    }\n\n    this.debug?.('[module runner] fetching', url)\n\n    const isCached = !!(typeof cachedModule === 'object' && cachedModule.meta)\n\n    const fetchedModule = // fast return for established externalized pattern\n      (\n        url.startsWith('data:')\n          ? { externalize: url, type: 'builtin' }\n          : await this.transport.fetchModule(url, importer, {\n              cached: isCached,\n              startOffset: this.evaluator.startOffset,\n            })\n      ) as ResolvedResult\n\n    if ('cache' in fetchedModule) {\n      if (!cachedModule || !cachedModule.meta) {\n        throw new Error(\n          `Module \"${url}\" was mistakenly invalidated during fetch phase.`,\n        )\n      }\n      return cachedModule\n    }\n\n    const moduleId =\n      'externalize' in fetchedModule\n        ? fetchedModule.externalize\n        : fetchedModule.id\n    const moduleUrl = 'url' in fetchedModule ? fetchedModule.url : url\n    const module = this.evaluatedModules.ensureModule(moduleId, moduleUrl)\n\n    if ('invalidate' in fetchedModule && fetchedModule.invalidate) {\n      this.evaluatedModules.invalidateModule(module)\n    }\n\n    fetchedModule.url = moduleUrl\n    fetchedModule.id = moduleId\n    module.meta = fetchedModule\n\n    return module\n  }"
+      },
+      {
+       "path": "packages/vite/src/module-runner/runner.ts",
+       "changeType": "modified",
+       "entityType": "method",
+       "name": "ModuleRunner.directRequest",
+       "startLine": 292,
+       "endLine": 401,
+       "cosmetic": false,
+       "content": "protected async directRequest(\n    url: string,\n    mod: EvaluatedModuleNode,\n    _callstack: string[],\n  ): Promise<any> {\n    const fetchResult = mod.meta!\n    const moduleId = fetchResult.id\n    const callstack = [..._callstack, moduleId]\n\n    const request = async (dep: string, metadata?: SSRImportMetadata) => {\n      const importer = ('file' in fetchResult && fetchResult.file) || moduleId\n      const depMod = await this.cachedModule(dep, importer)\n      depMod.importers.add(moduleId)\n      mod.imports.add(depMod.id)\n\n      return this.cachedRequest(dep, depMod, callstack, metadata)\n    }\n\n    const dynamicRequest = async (dep: string) => {\n      // it's possible to provide an object with toString() method inside import()\n      dep = String(dep)\n      if (dep[0] === '.') {\n        dep = posixResolve(posixDirname(url), dep)\n      }\n      return request(dep, { isDynamicImport: true })\n    }\n\n    if ('externalize' in fetchResult) {\n      const { externalize } = fetchResult\n      this.debug?.('[module runner] externalizing', externalize)\n      const exports = await this.evaluator.runExternalModule(externalize)\n      mod.exports = exports\n      return exports\n    }\n\n    const { code, file } = fetchResult\n\n    if (code == null) {\n      const importer = callstack[callstack.length - 2]\n      throw new Error(\n        `[module runner] Failed to load \"${url}\"${\n          importer ? ` imported from ${importer}` : ''\n        }`,\n      )\n    }\n\n    const modulePath = cleanUrl(file || moduleId)\n    // disambiguate the `<UNIT>:/` on windows: see nodejs/node#31710\n    const href = posixPathToFileHref(modulePath)\n    const filename = modulePath\n    const dirname = posixDirname(modulePath)\n    const meta: ModuleRunnerImportMeta = {\n      filename: isWindows ? toWindowsPath(filename) : filename,\n      dirname: isWindows ? toWindowsPath(dirname) : dirname,\n      url: href,\n      env: this.envProxy,\n      resolve(_id, _parent) {\n        throw new Error(\n          '[module runner] \"import.meta.resolve\" is not supported.',\n        )\n      },\n      // should be replaced during transformation\n      glob() {\n        throw new Error(\n          `[module runner] \"import.meta.glob\" is statically replaced during ` +\n            `file transformation. Make sure to reference it by the full name.`,\n        )\n      },\n    }\n    const exports = Object.create(null)\n    Object.defineProperty(exports, Symbol.toStringTag, {\n      value: 'Module',\n      enumerable: false,\n      configurable: false,\n    })\n\n    mod.exports = exports\n\n    let hotContext: ViteHotContext | undefined\n    if (this.hmrClient) {\n      Object.defineProperty(meta, 'hot', {\n        enumerable: true,\n        get: () => {\n          if (!this.hmrClient) {\n            throw new Error(`[module runner] HMR client was closed.`)\n          }\n          this.debug?.('[module runner] creating hmr context for', mod.url)\n          hotContext ||= new HMRContext(this.hmrClient, mod.url)\n          return hotContext\n        },\n        set: (value) => {\n          hotContext = value\n        },\n      })\n    }\n\n    const context: ModuleRunnerContext = {\n      [ssrImportKey]: request,\n      [ssrDynamicImportKey]: dynamicRequest,\n      [ssrModuleExportsKey]: exports,\n      [ssrExportAllKey]: (obj: any) => exportAll(exports, obj),\n      [ssrImportMetaKey]: meta,\n    }\n\n    this.debug?.('[module runner] executing', href)\n\n    await this.evaluator.runInlinedModule(context, code, mod)\n\n    return exports\n  }"
+      }
+     ],
+     "unread": false,
+     "text": "import type { ViteHotContext } from 'types/hot'\nimport { HMRClient, HMRContext } from '../shared/hmr'\nimport { cleanUrl, isPrimitive, isWindows } from '../shared/utils'\nimport { analyzeImportedModDifference } from '../shared/ssrTransform'\nimport type { EvaluatedModuleNode } from './evaluatedModules'\nimport { EvaluatedModules } from './evaluatedModules'\nimport type {\n  ModuleEvaluator,\n  ModuleRunnerContext,\n  ModuleRunnerImportMeta,\n  ModuleRunnerOptions,\n  ResolvedResult,\n  SSRImportMetadata,\n} from './types'\nimport {\n  normalizeAbsoluteUrl,\n  posixDirname,\n  posixPathToFileHref,\n  posixResolve,\n  toWindowsPath,\n} from './utils'\nimport {\n  ssrDynamicImportKey,\n  ssrExportAllKey,\n  ssrImportKey,\n  ssrImportMetaKey,\n  ssrModuleExportsKey,\n} from './constants'\nimport { hmrLogger, silentConsole } from './hmrLogger'\nimport { createHMRHandler } from './hmrHandler'\nimport { enableSourceMapSupport } from './sourcemap/index'\nimport type { RunnerTransport } from './runnerTransport'\n\ninterface ModuleRunnerDebugger {\n  (formatter: unknown, ...args: unknown[]): void\n}\n\nexport class ModuleRunner {\n  public evaluatedModules: EvaluatedModules\n  public hmrClient?: HMRClient"
+    },
+    {
+     "path": "packages/vite/src/node/server/environments/runnableEnvironment.ts",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -68,7 +68,7 @@ class RunnableDevEnvironment extends DevEnvironment {",
+       "texts": {}
+      },
+      {
+       "left": 68,
+       "right": 68,
+       "texts": {
+        "left": "  override async close(): Promise<void> {",
+        "right": "  override async close(): Promise<void> {"
+       }
+      },
+      {
+       "left": 69,
+       "right": 69,
+       "texts": { "left": "    await super.close()", "right": "    await super.close()" }
+      },
+      {
+       "left": 70,
+       "right": 70,
+       "texts": {
+        "left": "    if (this._runner) {",
+        "right": "    if (this._runner) {"
+       }
+      },
+      {
+       "left": 71,
+       "right": 71,
+       "texts": { "left": "-      await this._runner.destroy()", "right": "+      await this._runner.close()" }
+      },
+      {
+       "left": 72,
+       "right": 72,
+       "texts": {
+        "left": "    }",
+        "right": "    }"
+       }
+      },
+      {
+       "left": 73,
+       "right": 73,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 74,
+       "right": 74,
+       "texts": {
+        "left": "}",
+        "right": "}"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/server/environments/runnableEnvironment.ts",
+       "changeType": "modified",
+       "entityType": "method",
+       "name": "RunnableDevEnvironment.close",
+       "startLine": 68,
+       "endLine": 73,
+       "cosmetic": false,
+       "content": "override async close(): Promise<void> {\n    await super.close()\n    if (this._runner) {\n      await this._runner.close()\n    }\n  }"
+      }
+     ],
+     "unread": false,
+     "text": "import type { ModuleRunner } from 'vite/module-runner'\nimport type { ResolvedConfig } from '../../config'\nimport type { DevEnvironmentContext } from '../environment'\nimport { DevEnvironment } from '../environment'\nimport type { ServerModuleRunnerOptions } from '../../ssr/runtime/serverModuleRunner'\nimport { createServerModuleRunner } from '../../ssr/runtime/serverModuleRunner'\nimport type { HotChannel } from '../hmr'\nimport { createServerHotChannel } from '../hmr'\nimport type { Environment } from '../../environment'\n\nexport function createRunnableDevEnvironment(\n  name: string,\n  config: ResolvedConfig,\n  context: RunnableDevEnvironmentContext = {},\n): DevEnvironment {\n  if (context.hot == null) {\n    context.hot = createServerHotChannel()\n  }\n\n  return new RunnableDevEnvironment(name, config, context)\n}\n\nexport interface RunnableDevEnvironmentContext\n  extends Omit<DevEnvironmentContext, 'hot'> {\n  runner?: (\n    environment: RunnableDevEnvironment,\n    options?: ServerModuleRunnerOptions,\n  ) => ModuleRunner\n  runnerOptions?: ServerModuleRunnerOptions\n  hot?: false | HotChannel\n}\n\nexport function isRunnableDevEnvironment(\n  environment: Environment,\n): environment is RunnableDevEnvironment {\n  return environment instanceof RunnableDevEnvironment\n}\n\nclass RunnableDevEnvironment extends DevEnvironment {\n  private _runner: ModuleRunner | undefined"
+    },
+    {
+     "path": "packages/vite/src/node/ssr/runtime/__tests__/utils.ts",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -88,7 +88,7 @@ export async function createModuleRunnerTester(",
+       "texts": {}
+      },
+      {
+       "left": 88,
+       "right": 88,
+       "texts": {
+        "left": "  })",
+        "right": "  })"
+       }
+      },
+      {
+       "left": 89,
+       "right": 89,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 90,
+       "right": 90,
+       "texts": {
+        "left": "  afterEach<TestClient>(async (t) => {",
+        "right": "  afterEach<TestClient>(async (t) => {"
+       }
+      },
+      {
+       "left": 91,
+       "right": 91,
+       "texts": { "left": "-    await t.runner.destroy()", "right": "+    await t.runner.close()" }
+      },
+      {
+       "left": 92,
+       "right": 92,
+       "texts": { "left": "    await t.server.close()", "right": "    await t.server.close()" }
+      },
+      {
+       "left": 93,
+       "right": 93,
+       "texts": {
+        "left": "  })",
+        "right": "  })"
+       }
+      },
+      {
+       "left": 94,
+       "right": 94,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/ssr/runtime/__tests__/utils.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "createModuleRunnerTester",
+       "startLine": 20,
+       "endLine": 96,
+       "cosmetic": false,
+       "content": "export async function createModuleRunnerTester(\n  config: InlineConfig = {},\n  runnerConfig: ServerModuleRunnerOptions = {},\n): Promise<TestAPI<TestClient>> {\n  function waitForWatcher(server: ViteDevServer) {\n    return new Promise<void>((resolve) => {\n      if ((server.watcher as any)._readyEmitted) {\n        resolve()\n      } else {\n        server.watcher.once('ready', () => resolve())\n      }\n    })\n  }\n\n  beforeEach<TestClient>(async (t) => {\n    globalThis.__HMR__ = {}\n\n    t.server = await createServer({\n      root: __dirname,\n      logLevel: 'error',\n      server: {\n        middlewareMode: true,\n        watch: null,\n        ws: false,\n      },\n      ssr: {\n        external: ['@vitejs/cjs-external', '@vitejs/esm-external'],\n      },\n      optimizeDeps: {\n        disabled: true,\n        noDiscovery: true,\n        include: [],\n      },\n      plugins: [\n        {\n          name: 'vite-plugin-virtual',\n          resolveId(id) {\n            if (id === 'virtual0:test') {\n              return `\\0virtual:test`\n            }\n            if (id === 'virtual:test') {\n              return 'virtual:test'\n            }\n          },\n          load(id) {\n            if (id === `\\0virtual:test`) {\n              return `export const msg = 'virtual0'`\n            }\n            if (id === `virtual:test`) {\n              return `export const msg = 'virtual'`\n            }\n          },\n        },\n      ],\n      ...config,\n    })\n    t.environment = t.server.environments.ssr\n    t.runner = createServerModuleRunner(t.environment, {\n      hmr: {\n        logger: false,\n      },\n      // don't override by default so Vitest source maps are correct\n      sourcemapInterceptor: false,\n      ...runnerConfig,\n    })\n    if (config.server?.watch) {\n      await waitForWatcher(t.server)\n    }\n  })\n\n  afterEach<TestClient>(async (t) => {\n    await t.runner.close()\n    await t.server.close()\n  })\n\n  return test as TestAPI<TestClient>\n}"
+      },
+      {
+       "path": "packages/vite/src/node/ssr/runtime/__tests__/utils.ts",
+       "changeType": "modified",
+       "entityType": "test_hook",
+       "name": "createModuleRunnerTester.afterEach",
+       "startLine": 90,
+       "endLine": 93,
+       "cosmetic": false,
+       "content": "afterEach<TestClient>(async (t) => {\n    await t.runner.close()\n    await t.server.close()\n  })"
+      }
+     ],
+     "unread": false,
+     "text": "import fs from 'node:fs'\nimport { dirname, resolve } from 'node:path'\nimport { fileURLToPath } from 'node:url'\nimport type { TestAPI } from 'vitest'\nimport { afterEach, beforeEach, test } from 'vitest'\nimport type { ModuleRunner } from 'vite/module-runner'\nimport type { ServerModuleRunnerOptions } from '../serverModuleRunner'\nimport type { ViteDevServer } from '../../../server'\nimport type { InlineConfig } from '../../../config'\nimport { createServer } from '../../../server'\nimport { createServerModuleRunner } from '../serverModuleRunner'\nimport type { DevEnvironment } from '../../../server/environment'\n\ninterface TestClient {\n  server: ViteDevServer\n  runner: ModuleRunner\n  environment: DevEnvironment\n}\n\nexport async function createModuleRunnerTester(\n  config: InlineConfig = {},\n  runnerConfig: ServerModuleRunnerOptions = {},\n): Promise<TestAPI<TestClient>> {\n  function waitForWatcher(server: ViteDevServer) {\n    return new Promise<void>((resolve) => {\n      if ((server.watcher as any)._readyEmitted) {\n        resolve()\n      } else {\n        server.watcher.once('ready', () => resolve())\n      }\n    })\n  }\n\n  beforeEach<TestClient>(async (t) => {\n    globalThis.__HMR__ = {}\n\n    t.server = await createServer({\n      root: __dirname,\n      logLevel: 'error',\n      server: {"
+    }
+   ]
+  },
+  "models": {
+   "intent": { "intent": "Rename the runner.destroy() method to runner.close() so it matches the naming of server.close() and other APIs." },
+   "goal": { "focus": "refactor", "confidence": 1 },
+   "core": {
+    "packages/vite/src/module-runner/hmrHandler.ts": 0.9,
+    "packages/vite/src/module-runner/runner.ts": 0.97,
+    "packages/vite/src/node/server/environments/runnableEnvironment.ts": 0.92,
+    "docs/guide/api-environment.md": 0.87,
+    "packages/vite/src/node/ssr/runtime/__tests__/utils.ts": 0.75
+   },
+   "generated": {
+    "packages/vite/src/module-runner/hmrHandler.ts": false,
+    "docs/guide/api-environment.md": false,
+    "packages/vite/src/node/server/environments/runnableEnvironment.ts": false,
+    "packages/vite/src/node/ssr/runtime/__tests__/utils.ts": false,
+    "packages/vite/src/module-runner/runner.ts": false
+   },
+   "runs": {
+    "packages/vite/src/module-runner/runner.ts #71b9df761c09": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #98885f1935bd": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #4fbb53510656": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 0.99
+    },
+    "packages/vite/src/module-runner/hmrHandler.ts #5a980f42276a": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/node/server/environments/runnableEnvironment.ts #c83936d46c32": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #cf0bd0362617": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #178caf18372b": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #13d22093e11c": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/module-runner/runner.ts #d6f670d1a6e1": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 0.99
+    },
+    "docs/guide/api-environment.md #b4e8af94929e": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "docs/guide/api-environment.md #8cb4cda8cdd5": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "docs/guide/api-environment.md #70b25ab02487": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/src/node/ssr/runtime/__tests__/utils.ts #3fb1e65d4578": {
+     "description": { "label": "mechanical test update", "priority": "skim" },
+     "skim": 1
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "refactor",
+  "sections": [
+   {
+    "heading": "Production · review",
+    "files": [
+     "packages/vite/src/module-runner/hmrHandler.ts",
+     "packages/vite/src/module-runner/runner.ts",
+     "packages/vite/src/node/server/environments/runnableEnvironment.ts"
+    ]
+   },
+   {
+    "heading": "Unit tests",
+    "files": [ "packages/vite/src/node/ssr/runtime/__tests__/utils.ts" ]
+   },
+   {
+    "heading": "Docs",
+    "files": [ "docs/guide/api-environment.md" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "docs/guide/api-environment.md",
+    "status": "modified",
+    "additions": 3,
+    "deletions": 3,
+    "group": "docs",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.87 · all changes skimmed: rename or signature 3",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/src/module-runner/hmrHandler.ts",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ handleHotPayload", "title": "modified function handleHotPayload, lines 13–81" }
+    ],
+    "note": "intent 0.90 · all changes skimmed: rename or signature 1",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/src/module-runner/runner.ts",
+    "status": "modified",
+    "additions": 9,
+    "deletions": 9,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ ModuleRunner", "title": "modified class ModuleRunner, lines 38–402" },
+     { "kind": "renamed", "text": "→ ModuleRunner.closed (was destroyed)", "title": "renamed field ModuleRunner.closed (was destroyed), lines 57–57" },
+     { "kind": "added", "text": "+ ModuleRunner.close", "title": "added method ModuleRunner.close, lines 103–108" },
+     { "kind": "deleted", "text": "− ModuleRunner.destroy", "title": "deleted method ModuleRunner.destroy, lines 103–108" },
+     { "kind": "added", "text": "+ ModuleRunner.isClosed", "title": "added method ModuleRunner.isClosed, lines 113–115" },
+     { "kind": "deleted", "text": "− ModuleRunner.isDestroyed", "title": "deleted method ModuleRunner.isDestroyed, lines 113–115" },
+     { "kind": "modified", "text": "~ ModuleRunner.getModuleInformation", "title": "modified method ModuleRunner.getModuleInformation, lines 241–289" },
+     { "kind": "modified", "text": "~ ModuleRunner.directRequest", "title": "modified method ModuleRunner.directRequest, lines 292–401" }
+    ],
+    "note": "intent 0.97 · all changes skimmed: rename or signature 6 · deleted body 1",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/src/node/server/environments/runnableEnvironment.ts",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ RunnableDevEnvironment.close", "title": "modified method RunnableDevEnvironment.close, lines 68–73" }
+    ],
+    "note": "intent 0.92 · all changes skimmed: rename or signature 1",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/src/node/ssr/runtime/__tests__/utils.ts",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "unit tests",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ createModuleRunnerTester", "title": "modified function createModuleRunnerTester, lines 20–96" },
+     { "kind": "modified", "text": "~ createModuleRunnerTester.afterEach", "title": "modified test hook createModuleRunnerTester.afterEach, lines 90–93" }
+    ],
+    "note": "intent 0.75 · all changes skimmed: mechanical test update 1",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 3, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 1, "folded": 0 },
+   { "group": "docs", "files": 1, "folded": 0 },
+   { "group": "tooling", "files": 0, "folded": 0 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 15, "deletions": 15 },
+  "waiting": false,
+  "goalNote": "Jev: refactor 1.00",
+  "intentNote": "Rename the runner.destroy() method to runner.close() so it matches the naming of server.close() and other APIs.",
+  "decision": "No core code. Opened for the intent: docs/guide/api-environment.md 0.87, packages/vite/src/module-runner/hmrHandler.ts 0.90, packages/vite/src/module-runner/runner.ts 0.97 and 2 more.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

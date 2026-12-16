@@ -1,0 +1,446 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/20096 at 59797ae258abb29706be3d15da9fbd15f5ade33f",
+ "input": {
+  "pullRequest": {
+   "title": "chore: rename rollup to rolldown where appropriate",
+   "conversation": {
+    "description": "### Description\r\n\r\nRenamed \"rollup\" to \"rolldown\" where appropriate.\r\n\r\nrefs https://github.com/vitejs/vite/pull/19990#pullrequestreview-2863447841\r\n\r\n<!-- What is this PR solving? Write a clear description or reference the issues it solves (e.g. `fixes #123`). What other alternatives have you explored? Are there any parts you think require more attention from reviewers? -->\r\n\r\n<!----------------------------------------------------------------------\r\nBefore creating the pull request, please make sure you do the following:\r\n\r\n- Read the Contributing Guidelines at https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md.\r\n- Check that there isn't already a PR that solves the problem the same way. If you find a duplicate, please help us reviewing it.\r\n- Update the corresponding documentation if needed.\r\n- Include relevant tests that fail without this PR but pass with it.\r\n\r\nThank you for contributing to Vite!\r\n----------------------------------------------------------------------->\r\n",
+    "branch": "chore/rename-rollup-to-rolldown"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "CONTRIBUTING.md",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -49,7 +49,7 @@ To add a new language to the Vite docs, see [`vite-docs-template`](https://githu",
+       "texts": {}
+      },
+      {
+       "left": 49,
+       "right": 49,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 50,
+       "right": 50,
+       "texts": {
+        "left": "Vite aims to be lightweight, and this includes being aware of the number of npm dependencies and their size.",
+        "right": "Vite aims to be lightweight, and this includes being aware of the number of npm dependencies and their size."
+       }
+      },
+      {
+       "left": 51,
+       "right": 51,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 52,
+       "right": 52,
+       "texts": {
+        "left": "-We use Rollup to pre-bundle most dependencies before publishing! Therefore, most dependencies, even those used in runtime source code, should be added under `devDependencies` by default. This also creates the following constraints that we need to be aware of in the codebase.",
+        "right": "+We use Rolldown to pre-bundle most dependencies before publishing! Therefore, most dependencies, even those used in runtime source code, should be added under `devDependencies` by default. This also creates the following constraints that we need to be aware of in the codebase."
+       }
+      },
+      {
+       "left": 53,
+       "right": 53,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 54,
+       "right": 54,
+       "texts": { "left": "### Usage of `require()`", "right": "### Usage of `require()`" }
+      },
+      {
+       "left": 55,
+       "right": 55,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "unread": false,
+     "text": "# Vite Contributing Guide\n\nHi! We're really excited that you're interested in contributing to Vite! Before submitting your contribution, please read through the following guide. We also suggest you read the [Project Philosophy](https://vite.dev/guide/philosophy) in our documentation.\n\nYou can use [StackBlitz Codeflow](https://stackblitz.com/codeflow) to fix bugs or implement features. You'll see a Codeflow button on issues to start a PR to fix them. A button will also appear on PRs to review them without needing to check out the branch locally. When using Codeflow, the Vite repository will be cloned for you in an online editor, with the Vite package built in watch mode ready to test your changes. If you'd like to learn more, check out the [Codeflow docs](https://developer.stackblitz.com/codeflow/what-is-codeflow).\n\n[![Open in Codeflow](https://developer.stackblitz.com/img/open_in_codeflow.svg)](https://pr.new/vitejs/vite)\n\n## Repo Setup\n\nTo develop locally, fork the Vite repository and clone it in your local machine. The Vite repo is a monorepo using pnpm workspaces. The package manager used to install and link dependencies must be [pnpm](https://pnpm.io/). You can find the required pnpm version in `package.json` under the `packageManager` key.\n\nTo develop and test the core `vite` package:\n\n1. Run `pnpm i` in Vite's root folder.\n\n2. Run `pnpm run build` in Vite's root folder.\n\n3. If you are developing Vite itself, you can go to `packages/vite` and run `pnpm run dev` to automatically rebuild Vite whenever you change its code.\n\n> If you are working on multiple projects with different versions of pnpm, it's recommended to enable [Corepack](https://github.com/nodejs/corepack) by running `corepack enable`.\n\n### Cloning the repo on Windows\n\nOn Windows, you may want to [activate Developer Mode](https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development) to resolve [issues with symlink creation for non-admins](https://github.com/vitejs/vite/issues/7390). Also, you may want to [set git `core.symlinks` to `true` to resolve issues with symlinks in git](https://github.com/vitejs/vite/issues/5242).\n\n### Ignoring commits when running `git blame`\n\nWe have a `.git-blame-ignore-revs` file to ignore formatting changes.\nTo make this file used by `git blame`, you need to run the following command.\n\n```sh\ngit config --local blame.ignoreRevsFile .git-blame-ignore-revs\n```\n\n## Documentation\n\nTo develop the `docs/` site:\n\n1. Run `pnpm run build` in Vite's root folder. This will generate the types for `twoslash` to work in the code examples. If the types are not available, errors will be logged in step 2 but does not prevent the site from working."
+    },
+    {
+     "path": "eslint.config.js",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -198,7 +198,7 @@ export default tseslint.config(",
+       "texts": {}
+      },
+      {
+       "left": 198,
+       "right": 198,
+       "texts": { "left": "          name: d,", "right": "          name: d," }
+      },
+      {
+       "left": 199,
+       "right": 199,
+       "texts": { "left": "          message:", "right": "          message:" }
+      },
+      {
+       "left": 200,
+       "right": 200,
+       "texts": {
+        "left": "            `devDependencies can only be imported using ESM syntax so ` +",
+        "right": "            `devDependencies can only be imported using ESM syntax so ` +"
+       }
+      },
+      {
+       "left": 201,
+       "right": 201,
+       "texts": {
+        "left": "-            `that they are included in the rollup bundle. If you are trying to ` +",
+        "right": "+            `that they are included in the rolldown bundle. If you are trying to ` +"
+       }
+      },
+      {
+       "left": 202,
+       "right": 202,
+       "texts": {
+        "left": "            `lazy load a dependency, use (await import('dependency')).default instead.`,",
+        "right": "            `lazy load a dependency, use (await import('dependency')).default instead.`,"
+       }
+      },
+      {
+       "left": 203,
+       "right": 203,
+       "texts": {
+        "left": "        })),",
+        "right": "        })),"
+       }
+      },
+      {
+       "left": 204,
+       "right": 204,
+       "texts": {
+        "left": "      ],",
+        "right": "      ],"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "eslint.config.js",
+       "changeType": "modified",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 18,
+       "endLine": 352,
+       "cosmetic": false,
+       "content": "\n\nexport default tseslint.config(\n  {\n    ignores: [\n      'packages/create-vite/template-*',\n      '**/dist/**',\n      '**/fixtures/**',\n      '**/playground-temp/**',\n      '**/temp/**',\n      '**/.vitepress/cache/**',\n      '**/*.snap',\n    ],\n  },\n  eslint.configs.recommended,\n  ...tseslint.configs.recommended,\n  ...tseslint.configs.stylistic,\n  pluginRegExp.configs['flat/recommended'],\n  {\n    name: 'main',\n    languageOptions: {\n      parser: tseslint.parser,\n      parserOptions: {\n        sourceType: 'module',\n        ecmaVersion: 2022,\n        project: shouldTypeCheck\n          ? [\n              './packages/*/tsconfig.json',\n              './packages/vite/src/*/tsconfig.json',\n            ]\n          : undefined,\n      },\n      globals: {\n        ...globals.es2021,\n        ...globals.node,\n      },\n    },\n    settings: {\n      node: {\n        version: '^20.19.0 || >=22.12.0',\n      },\n    },\n    plugins: {\n      n: pluginN,\n      'import-x': pluginImportX,\n    },\n    rules: {\n      'n/no-exports-assign': 'error',\n      'n/no-unpublished-bin': 'error',\n      'n/no-unsupported-features/es-builtins': 'error',\n      'n/no-unsupported-features/node-builtins': [\n        'error',\n        {\n          // TODO: remove this when we don't support Node 20 anymore\n          ignores: ['Response', 'Request', 'fetch'],\n        },\n      ],\n      'n/process-exit-as-throw': 'error',\n      'n/hashbang': 'error',\n\n      eqeqeq: ['warn', 'always', { null: 'never' }],\n      'no-debugger': ['error'],\n      'no-empty': ['warn', { allowEmptyCatch: true }],\n      'no-process-exit': 'off',\n      'prefer-const': [\n        'warn',\n        {\n          destructuring: 'all',\n        },\n      ],\n\n      'n/no-missing-require': [\n        'error',\n        {\n          // for try-catching yarn pnp\n          allowModules: ['pnpapi', 'vite'],\n          tryExtensions: ['.ts', '.js', '.jsx', '.tsx', '.d.ts'],\n        },\n      ],\n      'n/no-extraneous-import': [\n        'error',\n        {\n          allowModules: [\n            'vite',\n            'less',\n            'sass',\n            'sass-embedded',\n            'lightningcss',\n            'vitest',\n            'unbuild',\n          ],\n        },\n      ],\n      'n/no-extraneous-require': [\n        'error',\n        {\n          allowModules: ['vite'],\n        },\n      ],\n\n      '@typescript-eslint/ban-ts-comment': 'error',\n      '@typescript-eslint/no-unsafe-function-type': 'off',\n      '@typescript-eslint/explicit-module-boundary-types': [\n        'error',\n        { allowArgumentsExplicitlyTypedAsAny: true },\n      ],\n      '@typescript-eslint/no-empty-function': [\n        'error',\n        { allow: ['arrowFunctions'] },\n      ],\n      '@typescript-eslint/no-empty-object-type': [\n        'error',\n        { allowInterfaces: 'with-single-extends' },\n      ],\n      '@typescript-eslint/no-empty-interface': 'off',\n      '@typescript-eslint/no-explicit-any': 'off',\n      'no-extra-semi': 'off',\n      '@typescript-eslint/no-extra-semi': 'off', // conflicts with prettier\n      '@typescript-eslint/no-inferrable-types': 'off',\n      '@typescript-eslint/no-unused-vars': [\n        'error',\n        {\n          args: 'all',\n          argsIgnorePattern: '^_',\n          caughtErrors: 'all',\n          caughtErrorsIgnorePattern: '^_',\n          destructuredArrayIgnorePattern: '^_',\n          varsIgnorePattern: '^_',\n          ignoreRestSiblings: true,\n        },\n      ],\n      '@typescript-eslint/no-require-imports': 'off',\n      '@typescript-eslint/consistent-type-imports': [\n        'error',\n        { prefer: 'type-imports', disallowTypeAnnotations: false },\n      ],\n      // disable rules set in @typescript-eslint/stylistic which conflict with current code\n      // we should discuss if we want to enable these as they encourage consistent code\n      '@typescript-eslint/array-type': 'off',\n      '@typescript-eslint/consistent-type-definitions': 'off',\n      '@typescript-eslint/prefer-for-of': 'off',\n      '@typescript-eslint/prefer-function-type': 'off',\n\n      'import-x/no-nodejs-modules': [\n        'error',\n        { allow: builtinModules.map((mod) => `node:${mod}`) },\n      ],\n      'import-x/no-duplicates': 'error',\n      'import-x/order': 'error',\n      'sort-imports': [\n        'error',\n        {\n          ignoreCase: false,\n          ignoreDeclarationSort: true,\n          ignoreMemberSort: false,\n          memberSyntaxSortOrder: ['none', 'all', 'multiple', 'single'],\n          allowSeparatedGroups: false,\n        },\n      ],\n\n      'regexp/prefer-regexp-exec': 'error',\n      'regexp/prefer-regexp-test': 'error',\n      // in some cases using explicit letter-casing is more performant than the `i` flag\n      'regexp/use-ignore-case': 'off',\n    },\n  },\n  {\n    name: 'vite/globals',\n    files: ['packages/**/*.?([cm])[jt]s?(x)'],\n    ignores: ['**/__tests__/**'],\n    rules: {\n      'no-restricted-globals': ['error', 'require', '__dirname', '__filename'],\n    },\n  },\n  {\n    name: 'vite/node',\n    files: ['packages/vite/src/node/**/*.?([cm])[jt]s?(x)'],\n    rules: {\n      'no-console': ['error'],\n      'n/no-restricted-require': [\n        'error',\n        Object.keys(pkgVite.devDependencies).map((d) => ({\n          name: d,\n          message:\n            `devDependencies can only be imported using ESM syntax so ` +\n            `that they are included in the rolldown bundle. If you are trying to ` +\n            `lazy load a dependency, use (await import('dependency')).default instead.`,\n        })),\n      ],\n    },\n  },\n  {\n    name: 'playground/enforce-esm',\n    files: ['playground/**/*.?([cm])[jt]s?(x)'],\n    ignores: [\n      'playground/ssr-resolve/**',\n      'playground/**/*{commonjs,cjs}*/**',\n      'playground/**/*{commonjs,cjs}*',\n      'playground/**/*dep*/**',\n      'playground/resolve/browser-module-field2/index.web.js',\n      'playground/resolve/browser-field/**',\n    ],\n    rules: {\n      'import-x/no-commonjs': 'error',\n    },\n  },\n  {\n    name: 'tests',\n    files: ['**/__tests__/**/*.?([cm])[jt]s?(x)'],\n    rules: {\n      'n/no-unsupported-features/node-builtins': [\n        'error',\n        {\n          // ideally we would like to allow all experimental features\n          // https://github.com/eslint-community/eslint-plugin-n/issues/199\n          ignores: ['fetch', 'import.meta.dirname'],\n        },\n      ],\n    },\n  },\n\n  {\n    name: 'disables/vite/client',\n    files: ['packages/vite/src/client/**/*.?([cm])[jt]s?(x)'],\n    ignores: ['**/__tests__/**'],\n    rules: {\n      'n/no-unsupported-features/node-builtins': 'off',\n    },\n  },\n  {\n    name: 'disables/vite/types',\n    files: [\n      'packages/vite/src/types/**/*.?([cm])[jt]s?(x)',\n      'packages/vite/scripts/**/*.?([cm])[jt]s?(x)',\n      '**/*.spec.ts',\n    ],\n    rules: {\n      'n/no-extraneous-import': 'off',\n    },\n  },\n  {\n    name: 'disables/vite/cjs',\n    files: ['packages/vite/index.cjs'],\n    rules: {\n      'no-restricted-globals': 'off',\n      'n/no-missing-require': 'off',\n    },\n  },\n  {\n    name: 'disables/create-vite/templates',\n    files: [\n      'packages/create-vite/template-*/**/*.?([cm])[jt]s?(x)',\n      '**/build.config.ts',\n    ],\n    rules: {\n      'no-undef': 'off',\n      'n/no-missing-import': 'off',\n      'n/no-extraneous-import': 'off',\n      'n/no-extraneous-require': 'off',\n      '@typescript-eslint/explicit-module-boundary-types': 'off',\n    },\n  },\n  {\n    name: 'disables/playground',\n    files: ['playground/**/*.?([cm])[jt]s?(x)', 'docs/**/*.?([cm])[jt]s?(x)'],\n    rules: {\n      'n/no-extraneous-import': 'off',\n      'n/no-extraneous-require': 'off',\n      'n/no-missing-import': 'off',\n      'n/no-missing-require': 'off',\n      'n/no-unsupported-features/es-builtins': 'off',\n      'n/no-unsupported-features/node-builtins': 'off',\n      '@typescript-eslint/explicit-module-boundary-types': 'off',\n      '@typescript-eslint/no-unused-expressions': 'off',\n      '@typescript-eslint/no-unused-vars': 'off',\n      'no-undef': 'off',\n      'no-empty': 'off',\n      'no-constant-condition': 'off',\n      '@typescript-eslint/no-empty-function': 'off',\n    },\n  },\n  {\n    name: 'disables/playground/tsconfig-json',\n    files: [\n      'playground/tsconfig-json/**/*.?([cm])[jt]s?(x)',\n      'playground/tsconfig-json-load-error/**/*.?([cm])[jt]s?(x)',\n    ],\n    ignores: ['**/__tests__/**'],\n    rules: {\n      '@typescript-eslint/ban-ts-comment': 'off',\n    },\n  },\n  {\n    name: 'disables/js',\n    files: ['**/*.js', '**/*.mjs', '**/*.cjs'],\n    rules: {\n      '@typescript-eslint/explicit-module-boundary-types': 'off',\n    },\n  },\n  {\n    name: 'disables/dts',\n    files: ['**/*.d.ts'],\n    rules: {\n      '@typescript-eslint/consistent-indexed-object-style': 'off',\n      '@typescript-eslint/triple-slash-reference': 'off',\n    },\n  },\n  {\n    name: 'disables/test',\n    files: ['**/__tests__/**/*.?([cm])[jt]s?(x)'],\n    rules: {\n      'no-console': 'off',\n      '@typescript-eslint/ban-ts-comment': 'off',\n    },\n  },\n  {\n    name: 'disables/typechecking',\n    files: [\n      '**/*.js',\n      '**/*.mjs',\n      '**/*.cjs',\n      '**/*.d.ts',\n      '**/*.d.cts',\n      '**/__tests__/**',\n      'docs/**',\n      'playground/**',\n      'scripts/**',\n      'vitest.config.ts',\n      'vitest.config.e2e.ts',\n    ],\n    languageOptions: {\n      parserOptions: {\n        project: false,\n      },\n    },\n  },\n)"
+      }
+     ],
+     "unread": false,
+     "text": "// @ts-check\nimport { builtinModules, createRequire } from 'node:module'\nimport eslint from '@eslint/js'\nimport pluginN from 'eslint-plugin-n'\nimport pluginImportX from 'eslint-plugin-import-x'\nimport pluginRegExp from 'eslint-plugin-regexp'\nimport tseslint from 'typescript-eslint'\nimport globals from 'globals'\n\nconst require = createRequire(import.meta.url)\nconst pkgVite = require('./packages/vite/package.json')\n\n// Some rules work better with typechecking enabled, but as enabling it is slow,\n// we only do so when linting in IDEs for now. If you want to lint with typechecking\n// explicitly, set this to `true` manually.\nconst shouldTypeCheck = typeof process.env.VSCODE_PID === 'string'\n\nexport default tseslint.config(\n  {\n    ignores: [\n      'packages/create-vite/template-*',\n      '**/dist/**',\n      '**/fixtures/**',\n      '**/playground-temp/**',\n      '**/temp/**',\n      '**/.vitepress/cache/**',\n      '**/*.snap',\n    ],\n  },\n  eslint.configs.recommended,\n  ...tseslint.configs.recommended,\n  ...tseslint.configs.stylistic,\n  pluginRegExp.configs['flat/recommended'],\n  {\n    name: 'main',\n    languageOptions: {\n      parser: tseslint.parser,\n      parserOptions: {\n        sourceType: 'module',\n        ecmaVersion: 2022,"
+    },
+    {
+     "path": "packages/vite/package.json",
+     "status": "modified",
+     "additions": 2,
+     "deletions": 2,
+     "rows": [
+      {
+       "header": "@@ -69,9 +69,9 @@",
+       "texts": {}
+      },
+      {
+       "left": 69,
+       "right": 69,
+       "texts": {
+        "left": "  \"scripts\": {",
+        "right": "  \"scripts\": {"
+       }
+      },
+      {
+       "left": 70,
+       "right": 70,
+       "texts": { "left": "    \"dev\": \"premove dist && pnpm build-bundle -w\",", "right": "    \"dev\": \"premove dist && pnpm build-bundle -w\"," }
+      },
+      {
+       "left": 71,
+       "right": 71,
+       "texts": {
+        "left": "    \"build\": \"premove dist && pnpm build-bundle && pnpm build-types\",",
+        "right": "    \"build\": \"premove dist && pnpm build-bundle && pnpm build-types\","
+       }
+      },
+      {
+       "left": 72,
+       "right": 72,
+       "texts": { "left": "-    \"build-bundle\": \"rolldown --config rollup.config.ts\",", "right": "+    \"build-bundle\": \"rolldown --config rolldown.config.ts\"," }
+      },
+      {
+       "left": 73,
+       "right": 73,
+       "texts": {
+        "left": "    \"build-types\": \"pnpm build-types-roll && pnpm build-types-check\",",
+        "right": "    \"build-types\": \"pnpm build-types-roll && pnpm build-types-check\","
+       }
+      },
+      {
+       "left": 74,
+       "right": 74,
+       "texts": {
+        "left": "-    \"build-types-roll\": \"rolldown --config rollup.dts.config.ts\",",
+        "right": "+    \"build-types-roll\": \"rolldown --config rolldown.dts.config.ts\","
+       }
+      },
+      {
+       "left": 75,
+       "right": 75,
+       "texts": { "left": "    \"build-types-check\": \"tsc --project tsconfig.check.json\",", "right": "    \"build-types-check\": \"tsc --project tsconfig.check.json\"," }
+      },
+      {
+       "left": 76,
+       "right": 76,
+       "texts": { "left": "    \"typecheck\": \"tsc --noEmit && tsc --noEmit -p src/node\",", "right": "    \"typecheck\": \"tsc --noEmit && tsc --noEmit -p src/node\"," }
+      },
+      {
+       "left": 77,
+       "right": 77,
+       "texts": { "left": "    \"lint\": \"eslint --cache --ext .ts src/**\",", "right": "    \"lint\": \"eslint --cache --ext .ts src/**\"," }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"name\": \"vite\",\n  \"version\": \"6.3.5\",\n  \"type\": \"module\",\n  \"license\": \"MIT\",\n  \"author\": \"Evan You\",\n  \"description\": \"Native-ESM powered web dev build tool\",\n  \"bin\": {\n    \"vite\": \"bin/vite.js\"\n  },\n  \"keywords\": [\n    \"frontend\",\n    \"framework\",\n    \"hmr\",\n    \"dev-server\",\n    \"build-tool\",\n    \"vite\"\n  ],\n  \"main\": \"./dist/node/index.js\",\n  \"types\": \"./dist/node/index.d.ts\",\n  \"exports\": {\n    \".\": \"./dist/node/index.js\",\n    \"./client\": {\n      \"types\": \"./client.d.ts\"\n    },\n    \"./module-runner\": \"./dist/node/module-runner.js\",\n    \"./dist/client/*\": \"./dist/client/*\",\n    \"./types/*\": {\n      \"types\": \"./types/*\"\n    },\n    \"./types/internal/*\": null,\n    \"./package.json\": \"./package.json\"\n  },\n  \"typesVersions\": {\n    \"*\": {\n      \"module-runner\": [\n        \"dist/node/module-runner.d.ts\"\n      ]\n    }\n  },"
+    },
+    {
+     "path": "packages/vite/rolldown.config.ts",
+     "status": "renamed",
+     "additions": 0,
+     "deletions": 0,
+     "changes": [],
+     "unread": false
+    },
+    {
+     "path": "packages/vite/rolldown.dts.config.ts",
+     "status": "renamed",
+     "additions": 0,
+     "deletions": 0,
+     "changes": [],
+     "unread": false
+    },
+    {
+     "path": "packages/vite/tsconfig.json",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -1,6 +1,6 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "right": 1,
+       "texts": {
+        "left": "{",
+        "right": "{"
+       }
+      },
+      {
+       "left": 2,
+       "right": 2,
+       "texts": { "left": "  \"extends\": \"./tsconfig.base.json\",", "right": "  \"extends\": \"./tsconfig.base.json\"," }
+      },
+      {
+       "left": 3,
+       "right": 3,
+       "texts": {
+        "left": "-  \"include\": [\"./rollup.config.ts\", \"./rollup.dts.config.ts\", \"scripts\"],",
+        "right": "+  \"include\": [\"rolldown.config.ts\", \"rolldown.dts.config.ts\", \"scripts\"],"
+       }
+      },
+      {
+       "left": 4,
+       "right": 4,
+       "texts": {
+        "left": "  \"compilerOptions\": {",
+        "right": "  \"compilerOptions\": {"
+       }
+      },
+      {
+       "left": 5,
+       "right": 5,
+       "texts": { "left": "    \"esModuleInterop\": true,", "right": "    \"esModuleInterop\": true," }
+      },
+      {
+       "left": 6,
+       "right": 6,
+       "texts": { "left": "    \"declaration\": false,", "right": "    \"declaration\": false," }
+      }
+     ],
+     "unread": false,
+     "text": "{\n  \"extends\": \"./tsconfig.base.json\",\n  \"include\": [\"rolldown.config.ts\", \"rolldown.dts.config.ts\", \"scripts\"],\n  \"compilerOptions\": {\n    \"esModuleInterop\": true,\n    \"declaration\": false,\n    \"resolveJsonModule\": true\n  }\n}\n"
+    }
+   ]
+  },
+  "models": {
+   "intent": {
+    "intent": "Rename remaining references to \"rollup\" as \"rolldown\" across the codebase where they refer to the bundler, following the Rolldown migration discussion in vitejs/vite#19990."
+   },
+   "goal": { "focus": "refactor", "confidence": 0.97 },
+   "core": {
+    "packages/vite/rolldown.dts.config.ts": 0.44,
+    "packages/vite/package.json": 0.91,
+    "packages/vite/rolldown.config.ts": 0.38,
+    "packages/vite/tsconfig.json": 0.77,
+    "CONTRIBUTING.md": 0.89,
+    "eslint.config.js": 0.89
+   },
+   "generated": { "eslint.config.js": false, "packages/vite/package.json": false, "CONTRIBUTING.md": false, "packages/vite/tsconfig.json": false },
+   "runs": {
+    "packages/vite/package.json #0b5984703157": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 0.86
+    },
+    "eslint.config.js #9155c90cdccc": {
+     "description": { "label": "comments only", "priority": "skim" },
+     "skim": 0.98
+    },
+    "packages/vite/package.json #fad4027770c2": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 0.89
+    },
+    "CONTRIBUTING.md #83ea83a7f6c1": {
+     "description": { "label": "comments only", "priority": "skim" },
+     "skim": 1
+    },
+    "packages/vite/tsconfig.json #e25a548b3d61": {
+     "description": { "label": "rename or signature", "priority": "skim" },
+     "skim": 0.64
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "refactor",
+  "sections": [
+   {
+    "heading": "Production · skim",
+    "files": [ "packages/vite/rolldown.dts.config.ts" ]
+   },
+   {
+    "heading": "Docs",
+    "files": [ "CONTRIBUTING.md" ]
+   },
+   {
+    "heading": "Tooling",
+    "files": [ "eslint.config.js", "packages/vite/package.json", "packages/vite/rolldown.config.ts", "packages/vite/tsconfig.json" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "CONTRIBUTING.md",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "docs",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.89 · all changes skimmed: comments only 1",
+    "bars": []
+   },
+   {
+    "path": "eslint.config.js",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ top-level code", "title": "modified top-level code, lines 18–352" }
+    ],
+    "note": "intent 0.89 · all changes skimmed: comments only 1",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/package.json",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 2,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.91 · all changes skimmed: rename or signature 2",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/rolldown.config.ts",
+    "status": "renamed",
+    "additions": 0,
+    "deletions": 0,
+    "group": "tooling",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.38",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/rolldown.dts.config.ts",
+    "status": "renamed",
+    "additions": 0,
+    "deletions": 0,
+    "group": "production",
+    "description": { "label": "file renamed", "priority": "skim" },
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.44",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/tsconfig.json",
+    "status": "modified",
+    "additions": 1,
+    "deletions": 1,
+    "group": "tooling",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.77",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 1, "folded": 1 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 0, "folded": 0 },
+   { "group": "docs", "files": 1, "folded": 0 },
+   { "group": "tooling", "files": 4, "folded": 1 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 5, "deletions": 5 },
+  "waiting": false,
+  "goalNote": "Jev: refactor 0.97",
+  "intentNote": "Rename remaining references to \"rollup\" as \"rolldown\" across the codebase where they refer to the bundler, following the Rolldown migration discussion in vitejs/vite#19990.",
+  "decision": "No core code. Opened for the intent: CONTRIBUTING.md 0.89, eslint.config.js 0.89, packages/vite/package.json 0.91 and 1 more.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

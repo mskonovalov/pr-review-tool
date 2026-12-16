@@ -1,0 +1,280 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/24211 at 79e06b352853765eddfec5827298bf1b00bb8bc7",
+ "input": {
+  "pullRequest": {
+   "title": "docs: remove ViteConf 2026 banner",
+   "conversation": {
+    "description": "<!--\n- What is this PR solving? Write a clear and concise description.\n- Reference the issues it solves (e.g. `fixes #123`).\n- What other alternatives have you explored?\n- Are there any parts you think require more attention from reviewers?\n\nAlso, please make sure you do the following:\n\n- Read the Contributing Guidelines at https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md.\n- Check that there isn't already a PR that solves the problem the same way. If you find a duplicate, please help us review it. If you've solved it in a different way, clarify what is different and link the other PRs in the PR description.\n- Update the corresponding documentation if needed.\n- Include relevant tests that fail without this PR but pass with it. If the tests are not included, explain why.\n\nIf you have used AI:\n\n- Read the AI Policy at https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md#ai-policy.\n- Keep the PR description and discussion concise. Use your own words, do not let AI write for you.\n- Disclose and describe how you have reviewed its code, e.g. the thought process and decisions that lead to the final code.\n\nThank you for contributing to Vite!\n-->\nViteConf 2026 has ended.",
+    "branch": "docs/remove-viteconf-banner"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "docs/.vitepress/config.ts",
+     "status": "modified",
+     "additions": 0,
+     "deletions": 6,
+     "rows": [
+      {
+       "header": "@@ -112,12 +112,6 @@ const config = defineConfig({",
+       "texts": {}
+      },
+      {
+       "left": 112,
+       "right": 112,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 113,
+       "right": 113,
+       "texts": {
+        "left": "  themeConfig: {",
+        "right": "  themeConfig: {"
+       }
+      },
+      {
+       "left": 114,
+       "right": 114,
+       "texts": { "left": "    variant: 'vite',", "right": "    variant: 'vite'," }
+      },
+      {
+       "left": 115,
+       "texts": {
+        "left": "-    banner: {"
+       }
+      },
+      {
+       "left": 116,
+       "texts": { "left": "-      id: 'viteconf-2026'," }
+      },
+      {
+       "left": 117,
+       "texts": { "left": "-      text: 'ViteConf 2026 - October 15, Online'," }
+      },
+      {
+       "left": 118,
+       "texts": { "left": "-      url: 'https://viteconf.org/'," }
+      },
+      {
+       "left": 119,
+       "texts": {
+        "left": "-    },"
+       }
+      },
+      {
+       "left": 120,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 121,
+       "right": 115,
+       "texts": {
+        "left": "    editLink: {",
+        "right": "    editLink: {"
+       }
+      },
+      {
+       "left": 122,
+       "right": 116,
+       "texts": {
+        "left": "      pattern: 'https://github.com/vitejs/vite/edit/main/docs/:path',",
+        "right": "      pattern: 'https://github.com/vitejs/vite/edit/main/docs/:path',"
+       }
+      },
+      {
+       "left": 123,
+       "right": 117,
+       "texts": { "left": "      text: 'Suggest changes to this page',", "right": "      text: 'Suggest changes to this page'," }
+      }
+     ],
+     "changes": [
+      {
+       "path": "docs/.vitepress/config.ts",
+       "changeType": "modified",
+       "entityType": "variable",
+       "name": "config",
+       "startLine": 75,
+       "endLine": 575,
+       "cosmetic": false,
+       "content": "const config = defineConfig({\n  title: `Vite${additionalTitle}`,\n  description: 'Next Generation Frontend Tooling',\n  cleanUrls: true,\n  sitemap: {\n    hostname: 'https://vite.dev',\n  },\n  head: [\n    [\n      'link',\n      { rel: 'icon', type: 'image/svg+xml', href: '/logo-without-border.svg' },\n    ],\n    [\n      'link',\n      { rel: 'alternate', type: 'application/rss+xml', href: '/blog.rss' },\n    ],\n    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],\n    ['link', { rel: 'me', href: 'https://m.webtoo.ls/@vite' }],\n    ['meta', { property: 'og:type', content: 'website' }],\n    ['meta', { property: 'og:title', content: ogTitle }],\n    ['meta', { property: 'og:image', content: ogImage }],\n    ['meta', { property: 'og:url', content: ogUrl }],\n    ['meta', { property: 'og:description', content: ogDescription }],\n    ['meta', { property: 'og:site_name', content: 'vitejs' }],\n    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],\n    ['meta', { name: 'twitter:site', content: '@vite_js' }],\n    ['meta', { name: 'theme-color', content: '#646cff' }],\n  ],\n\n  locales: {\n    root: { label: 'English' },\n    zh: { label: '简体中文', link: 'https://cn.vite.dev' },\n    ja: { label: '日本語', link: 'https://ja.vite.dev' },\n    es: { label: 'Español', link: 'https://es.vite.dev' },\n    ko: { label: '한국어', link: 'https://ko.vite.dev' },\n    de: { label: 'Deutsch', link: 'https://de.vite.dev' },\n  },\n\n  themeConfig: {\n    variant: 'vite',\n    editLink: {\n      pattern: 'https://github.com/vitejs/vite/edit/main/docs/:path',\n      text: 'Suggest changes to this page',\n    },\n\n    socialLinks: [\n      { icon: 'bluesky', link: 'https://bsky.app/profile/vite.dev' },\n      { icon: 'mastodon', link: 'https://elk.zone/m.webtoo.ls/@vite' },\n      { icon: 'x', link: 'https://x.com/vite_js' },\n      { icon: 'discord', link: 'https://chat.vite.dev' },\n      { icon: 'github', link: 'https://github.com/vitejs/vite' },\n    ],\n\n    search: {\n      provider: 'local',\n      options: {\n        miniSearch: {\n          searchOptions: {\n            boostDocument(page) {\n              if (page.startsWith('/guide/')) return 2 // Prefer guide pages\n              if (page.startsWith('/config/')) return 1.5 // Then config pages\n              if (page.startsWith('/blog/')) return 0 // Do not index blog posts\n              return 1\n            },\n          },\n        },\n      },\n    },\n\n    carbonAds: {\n      code: 'CEBIEK3N',\n      placement: 'vitejsdev',\n    },\n\n    footer: {\n      copyright: `© 2019-present VoidZero Inc. and Vite contributors. (${commitRef})`,\n      nav: [\n        {\n          title: 'Vite',\n          items: [\n            { text: 'Guide', link: '/guide/' },\n            { text: 'Config', link: '/config/' },\n            { text: 'Plugins', link: '/plugins/' },\n          ],\n        },\n        {\n          title: 'Resources',\n          items: [\n            { text: 'Team', link: '/team' },\n            { text: 'Blog', link: '/blog' },\n            {\n              text: 'Releases',\n              link: 'https://github.com/vitejs/vite/releases',\n            },\n          ],\n        },\n        {\n          title: 'Versions',\n          items: versionLinks,\n        },\n      ],\n      social: [\n        { icon: 'github', link: 'https://github.com/vitejs/vite' },\n        { icon: 'discord', link: 'https://chat.vite.dev' },\n        { icon: 'bluesky', link: 'https://bsky.app/profile/vite.dev' },\n        { icon: 'x', link: 'https://x.com/vite_js' },\n      ],\n    },\n\n    nav: [\n      { text: 'Guide', link: '/guide/', activeMatch: '/guide/' },\n      { text: 'Config', link: '/config/', activeMatch: '/config/' },\n      { text: 'Plugins', link: '/plugins/', activeMatch: '/plugins/' },\n      {\n        text: 'Resources',\n        items: [\n          { text: 'Team', link: '/team' },\n          { text: 'Blog', link: '/blog' },\n          { text: 'Releases', link: '/releases' },\n          { text: 'Acknowledgements', link: '/acknowledgements' },\n          {\n            text: 'Code of Conduct',\n            link: 'https://github.com/vitejs/.github/blob/main/CODE_OF_CONDUCT.md',\n          },\n          {\n            text: 'Plugin Registry',\n            link: 'https://registry.vite.dev/plugins',\n          },\n          {\n            text: 'The Documentary',\n            link: 'https://www.youtube.com/watch?v=bmWQqAKLgT4',\n          },\n          {\n            items: [\n              {\n                text: 'Bluesky',\n                link: 'https://bsky.app/profile/vite.dev',\n              },\n              {\n                text: 'Mastodon',\n                link: 'https://elk.zone/m.webtoo.ls/@vite',\n              },\n              {\n                text: 'X',\n                link: 'https://x.com/vite_js',\n              },\n              {\n                text: 'Discord Chat',\n                link: 'https://chat.vite.dev',\n              },\n              {\n                text: 'Awesome Vite',\n                link: 'https://github.com/vitejs/awesome-vite',\n              },\n              {\n                text: 'ViteConf',\n                link: 'https://viteconf.org',\n              },\n              {\n                text: 'DEV Community',\n                link: 'https://dev.to/t/vite',\n              },\n            ],\n          },\n        ],\n      },\n      {\n        text: `v${viteVersion}`,\n        items: [\n          {\n            text: 'Changelog',\n            link: 'https://github.com/vitejs/vite/blob/main/packages/vite/CHANGELOG.md',\n          },\n          {\n            text: 'Contributing',\n            link: 'https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md',\n          },\n          {\n            items: versionLinks,\n          },\n        ],\n      },\n    ],\n\n    sidebar: {\n      '/guide/': [\n        {\n          text: 'Introduction',\n          items: [\n            {\n              text: 'Getting Started',\n              link: '/guide/',\n            },\n            {\n              text: 'Philosophy',\n              link: '/guide/philosophy',\n            },\n            {\n              text: 'Why Vite',\n              link: '/guide/why',\n            },\n          ],\n        },\n        {\n          text: 'Guide',\n          items: [\n            {\n              text: 'Features',\n              link: '/guide/features',\n            },\n            {\n              text: 'CLI',\n              link: '/guide/cli',\n            },\n            {\n              text: 'Using Plugins',\n              link: '/guide/using-plugins',\n            },\n            {\n              text: 'Dependency Pre-Bundling',\n              link: '/guide/dep-pre-bundling',\n            },\n            {\n              text: 'Static Asset Handling',\n              link: '/guide/assets',\n            },\n            {\n              text: 'Building for Production',\n              link: '/guide/build',\n            },\n            {\n              text: 'Deploying a Static Site',\n              link: '/guide/static-deploy',\n            },\n            {\n              text: 'Env Variables and Modes',\n              link: '/guide/env-and-mode',\n            },\n            {\n              text: 'Server-Side Rendering (SSR)',\n              link: '/guide/ssr',\n            },\n            {\n              text: 'Backend Integration',\n              link: '/guide/backend-integration',\n            },\n            {\n              text: 'Troubleshooting',\n              link: '/guide/troubleshooting',\n            },\n            {\n              text: 'Performance',\n              link: '/guide/performance',\n            },\n            {\n              text: `Migration from v${viteMajorVersion - 1}`,\n              link: '/guide/migration',\n            },\n            {\n              text: 'Breaking Changes',\n              link: '/changes/',\n            },\n          ],\n        },\n        {\n          text: 'APIs',\n          items: [\n            {\n              text: 'Plugin API',\n              link: '/guide/api-plugin',\n            },\n            {\n              text: 'HMR API',\n              link: '/guide/api-hmr',\n            },\n            {\n              text: 'JavaScript API',\n              link: '/guide/api-javascript',\n            },\n            {\n              text: 'Config Reference',\n              link: '/config/',\n            },\n          ],\n        },\n        {\n          text: 'Environment API',\n          items: [\n            {\n              text: 'Introduction',\n              link: '/guide/api-environment',\n            },\n            {\n              text: 'Environment Instances',\n              link: '/guide/api-environment-instances',\n            },\n            {\n              text: 'Plugins',\n              link: '/guide/api-environment-plugins',\n            },\n            {\n              text: 'Frameworks',\n              link: '/guide/api-environment-frameworks',\n            },\n            {\n              text: 'Runtimes',\n              link: '/guide/api-environment-runtimes',\n            },\n          ],\n        },\n      ],\n      '/config/': [\n        {\n          text: 'Config',\n          items: [\n            {\n              text: 'Configuring Vite',\n              link: '/config/',\n            },\n            {\n              text: 'Shared Options',\n              link: '/config/shared-options',\n            },\n            {\n              text: 'Server Options',\n              link: '/config/server-options',\n            },\n            {\n              text: 'Build Options',\n              link: '/config/build-options',\n            },\n            {\n              text: 'Preview Options',\n              link: '/config/preview-options',\n            },\n            {\n              text: 'Dep Optimization Options',\n              link: '/config/dep-optimization-options',\n            },\n            {\n              text: 'SSR Options',\n              link: '/config/ssr-options',\n            },\n            {\n              text: 'Worker Options',\n              link: '/config/worker-options',\n            },\n          ],\n        },\n      ],\n      '/changes/': [\n        {\n          text: 'Breaking Changes',\n          link: '/changes/',\n        },\n        {\n          text: 'Current',\n          items: [],\n        },\n        {\n          text: 'Future',\n          items: [\n            {\n              text: 'this.environment in Hooks',\n              link: '/changes/this-environment-in-hooks',\n            },\n            {\n              text: 'HMR hotUpdate Plugin Hook',\n              link: '/changes/hotupdate-hook',\n            },\n            {\n              text: 'Move to Per-environment APIs',\n              link: '/changes/per-environment-apis',\n            },\n            {\n              text: 'SSR Using ModuleRunner API',\n              link: '/changes/ssr-using-modulerunner',\n            },\n            {\n              text: 'Shared Plugins During Build',\n              link: '/changes/shared-plugins-during-build',\n            },\n          ],\n        },\n        {\n          text: 'Past',\n          items: [],\n        },\n      ],\n    },\n\n    outline: {\n      level: [2, 3],\n    },\n  },\n  transformHead(ctx) {\n    const path = ctx.page.replace(/(^|\\/)index\\.md$/, '$1').replace(/\\.md$/, '')\n\n    if (path !== '404') {\n      const canonicalUrl = path ? `${ogUrl}/${path}` : ogUrl\n      ctx.head.push(\n        ['link', { rel: 'canonical', href: canonicalUrl }],\n        ['meta', { property: 'og:title', content: ctx.pageData.title }],\n      )\n    }\n\n    // For the landing page, move the google font links to the top for better performance\n    if (path === '') {\n      const googleFontLinks: HeadConfig[] = []\n      for (let i = 0; i < ctx.head.length; i++) {\n        const tag = ctx.head[i]\n        if (\n          tag[0] === 'link' &&\n          (tag[1]?.href?.includes('fonts.googleapis.com') ||\n            tag[1]?.href?.includes('fonts.gstatic.com'))\n        ) {\n          ctx.head.splice(i, 1)\n          googleFontLinks.push(tag)\n          i--\n        }\n      }\n      ctx.head.unshift(...googleFontLinks)\n    }\n  },\n  markdown: {\n    // languages used for twoslash and jsdocs in twoslash\n    languages: ['ts', 'js', 'json'],\n    codeTransformers: [\n      transformerTwoslash({\n        twoslashOptions: {\n          compilerOptions: {\n            moduleResolution: 100, // bundler\n            ignoreDeprecations: '6.0', // remove the options entirely when twoslash doesn't set `baseUrl`\n          },\n        },\n      }),\n      // add `style:*` support\n      {\n        root(hast) {\n          const meta = this.options.meta?.__raw\n            ?.split(' ')\n            .find((m) => m.startsWith('style:'))\n          if (meta) {\n            const style = meta.slice('style:'.length)\n            const rootPre = hast.children.find(\n              (n): n is typeof n & { type: 'element'; tagName: 'pre' } =>\n                n.type === 'element' && n.tagName === 'pre',\n            )\n            if (rootPre) {\n              rootPre.properties.style += '; ' + style\n            }\n          }\n        },\n      },\n    ],\n    async config(md) {\n      md.use(groupIconMdPlugin, {\n        titleBar: {\n          includeSnippet: true,\n        },\n      })\n      await graphvizMarkdownPlugin(md)\n    },\n  },\n  vite: {\n    plugins: [\n      groupIconVitePlugin({\n        customIcon: {\n          firebase: 'vscode-icons:file-type-firebase',\n          '.gitlab-ci.yml': 'vscode-icons:file-type-gitlab',\n        },\n      }),\n      llmstxt({\n        ignoreFiles: ['blog/*', 'blog.md', 'index.md', 'team.md'],\n        description: 'The Build Tool for the Web',\n        details: `\\\n- 💡 Instant Server Start\n- ⚡️ Lightning Fast HMR\n- 🛠️ Rich Features\n- 📦 Optimized Build\n- 🔩 Universal Plugin Interface\n- 🔑 Fully Typed APIs\n\nVite is a build tool that aims to provide a faster and leaner development experience for modern web projects. It consists of two major parts:\n\n- A dev server that provides [rich feature enhancements](https://vite.dev/guide/features.md) over [native ES modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules), for example extremely fast [Hot Module Replacement (HMR)](https://vite.dev/guide/features.md#hot-module-replacement).\n\n- A build command that bundles your code with [Rolldown](https://rolldown.rs), pre-configured to output highly optimized static assets for production.\n\nIn addition, Vite is highly extensible via its [Plugin API](https://vite.dev/guide/api-plugin.md) and [JavaScript API](https://vite.dev/guide/api-javascript.md) with full typing support.`,\n      }),\n    ],\n    optimizeDeps: {\n      include: ['@shikijs/vitepress-twoslash/client'],\n    },\n    define: {\n      __VITE_VERSION__: JSON.stringify(viteVersion),\n    },\n  },\n  buildEnd,\n})"
+      }
+     ],
+     "unread": false,
+     "text": "import { transformerTwoslash } from '@shikijs/vitepress-twoslash'\nimport type { FooterLink } from '@voidzero-dev/vitepress-theme'\nimport { extendConfig } from '@voidzero-dev/vitepress-theme/config'\nimport type { HeadConfig } from 'vitepress'\nimport { defineConfig } from 'vitepress'\nimport { graphvizMarkdownPlugin } from 'vitepress-plugin-graphviz'\nimport {\n  groupIconMdPlugin,\n  groupIconVitePlugin,\n} from 'vitepress-plugin-group-icons'\nimport llmstxt from 'vitepress-plugin-llms'\nimport packageJson from '../../packages/vite/package.json' with { type: 'json' }\nimport { buildEnd } from './buildEnd.config.ts'\n\nconst viteVersion = packageJson.version\nconst viteMajorVersion = +viteVersion.split('.')[0]\n\nconst ogDescription = 'Next Generation Frontend Tooling'\nconst ogImage = 'https://vite.dev/og-image.jpg'\nconst ogTitle = 'Vite'\nconst ogUrl = 'https://vite.dev'\n\n// netlify envs\nconst deployURL = process.env.DEPLOY_PRIME_URL || ''\nconst commitRef = process.env.COMMIT_REF?.slice(0, 8) || 'dev'\n\nconst deployType = (() => {\n  switch (deployURL) {\n    case 'https://main--vite-docs-main.netlify.app':\n      return 'main'\n    case '':\n      return 'local'\n    default:\n      return 'release'\n  }\n})()\nconst additionalTitle = ((): string => {\n  switch (deployType) {\n    case 'main':\n      return ' (main branch)'"
+    },
+    {
+     "path": "docs/.vitepress/theme/components/AsideSponsors.vue",
+     "status": "modified",
+     "additions": 2,
+     "deletions": 2,
+     "rows": [
+      {
+       "header": "@@ -19,7 +19,7 @@ const sponsors = computed(() => {",
+       "texts": {}
+      },
+      {
+       "left": 19,
+       "right": 19,
+       "texts": { "left": "</script>", "right": "</script>" }
+      },
+      {
+       "left": 20,
+       "right": 20,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 21,
+       "right": 21,
+       "texts": { "left": "<template>", "right": "<template>" }
+      },
+      {
+       "left": 22,
+       "right": 22,
+       "texts": {
+        "left": "-  <a class=\"viteconf\" href=\"https://viteconf.org/\" target=\"_blank\">",
+        "right": "+  <a class=\"viteconf\" href=\"https://viteconf.org/live\" target=\"_blank\">"
+       }
+      },
+      {
+       "left": 23,
+       "right": 23,
+       "texts": { "left": "    <img", "right": "    <img" }
+      },
+      {
+       "left": 24,
+       "right": 24,
+       "texts": { "left": "      width=\"22\"", "right": "      width=\"22\"" }
+      },
+      {
+       "left": 25,
+       "right": 25,
+       "texts": { "left": "      height=\"22\"", "right": "      height=\"22\"" }
+      },
+      {
+       "header": "@@ -29,7 +29,7 @@ const sponsors = computed(() => {",
+       "texts": {}
+      },
+      {
+       "left": 29,
+       "right": 29,
+       "texts": { "left": "    <span>", "right": "    <span>" }
+      },
+      {
+       "left": 30,
+       "right": 30,
+       "texts": { "left": "      <p class=\"extra-info\">Building Together</p>", "right": "      <p class=\"extra-info\">Building Together</p>" }
+      },
+      {
+       "left": 31,
+       "right": 31,
+       "texts": { "left": "      <p class=\"heading\">ViteConf 2026</p>", "right": "      <p class=\"heading\">ViteConf 2026</p>" }
+      },
+      {
+       "left": 32,
+       "right": 32,
+       "texts": { "left": "-      <p class=\"extra-info\">October 15, Online</p>", "right": "+      <p class=\"extra-info\">View the replays</p>" }
+      },
+      {
+       "left": 33,
+       "right": 33,
+       "texts": { "left": "    </span>", "right": "    </span>" }
+      },
+      {
+       "left": 34,
+       "right": 34,
+       "texts": { "left": "  </a>", "right": "  </a>" }
+      },
+      {
+       "left": 35,
+       "right": 35,
+       "texts": { "left": "  <VPDocAsideSponsors v-if=\"data\" :data=\"sponsors\" />", "right": "  <VPDocAsideSponsors v-if=\"data\" :data=\"sponsors\" />" }
+      }
+     ],
+     "unread": false,
+     "text": "<script setup lang=\"ts\">\nimport {\n  VPDocAsideSponsors,\n  type Sponsors,\n} from '@voidzero-dev/vitepress-theme'\nimport { computed } from 'vue'\nimport { useSponsor } from '../composables/sponsor'\n\nconst data = useSponsor()\n\nconst sponsors = computed(() => {\n  return data.value?.map<Sponsors>((s, i) => {\n    return {\n      size: i === 0 ? 'small' : s.size === 'big' ? 'mini' : 'xmini',\n      items: s.items,\n    }\n  })\n})\n</script>\n\n<template>\n  <a class=\"viteconf\" href=\"https://viteconf.org/live\" target=\"_blank\">\n    <img\n      width=\"22\"\n      height=\"22\"\n      src=\"../../../images/viteconf.svg\"\n      alt=\"ViteConf Logo\"\n    />\n    <span>\n      <p class=\"extra-info\">Building Together</p>\n      <p class=\"heading\">ViteConf 2026</p>\n      <p class=\"extra-info\">View the replays</p>\n    </span>\n  </a>\n  <VPDocAsideSponsors v-if=\"data\" :data=\"sponsors\" />\n</template>\n\n<style scoped>\n.viteconf {\n  margin-top: 1rem;"
+    }
+   ]
+  },
+  "models": {
+   "intent": { "intent": "Remove the ViteConf 2026 announcement banner from the documentation site now that the conference has ended." },
+   "goal": { "focus": "docs", "confidence": 0.97 },
+   "core": { "docs/.vitepress/theme/components/AsideSponsors.vue": 0.88, "docs/.vitepress/config.ts": 0.92 },
+   "generated": { "docs/.vitepress/theme/components/AsideSponsors.vue": false, "docs/.vitepress/config.ts": false },
+   "runs": {
+    "docs/.vitepress/config.ts #73c7cf28f2d8": {
+     "description": { "label": "dead code removal", "priority": "skim" },
+     "skim": 0.53
+    },
+    "docs/.vitepress/theme/components/AsideSponsors.vue #fc3ef8cb442f": {
+     "description": { "label": "comments only", "priority": "skim" },
+     "skim": 0.59
+    },
+    "docs/.vitepress/theme/components/AsideSponsors.vue #95d250aa2fdd": {
+     "description": { "label": "behaviour change", "priority": "review" },
+     "skim": 0.060000000000000005
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "docs",
+  "sections": [
+   {
+    "heading": "Docs",
+    "files": [ "docs/.vitepress/config.ts", "docs/.vitepress/theme/components/AsideSponsors.vue" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "docs/.vitepress/config.ts",
+    "status": "modified",
+    "additions": 0,
+    "deletions": 6,
+    "group": "docs",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ config", "title": "modified variable config, lines 75–575" }
+    ],
+    "note": "intent 0.92",
+    "bars": []
+   },
+   {
+    "path": "docs/.vitepress/theme/components/AsideSponsors.vue",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 2,
+    "group": "docs",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [],
+    "note": "intent 0.88",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 0, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 0, "folded": 0 },
+   { "group": "docs", "files": 2, "folded": 0 },
+   { "group": "tooling", "files": 0, "folded": 0 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 2, "deletions": 8 },
+  "waiting": false,
+  "goalNote": "Jev: docs 0.97",
+  "intentNote": "Remove the ViteConf 2026 announcement banner from the documentation site now that the conference has ended.",
+  "decision": "No core code. Opened for the intent: docs/.vitepress/config.ts 0.92, docs/.vitepress/theme/components/AsideSponsors.vue 0.88.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

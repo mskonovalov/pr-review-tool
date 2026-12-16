@@ -93,6 +93,7 @@ Open the extension's options page, enter the gateway's URL and choose "Sign in".
 - `npm run check:extension` loads the build in Chromium and exercises the options page, the sign-in against a local gateway and the background worker.
 - `npm run build:dev` makes a build that reloads itself, and the open pull request tabs, after each new build.
 - `npm run package` builds and zips `dist` into `limelight-<version>.zip`, the file to upload to the Chrome Web Store.
+- `npm run case:capture -- <owner/repo> <number> <name>` writes a test case from a public pull request, and `npm run case:refresh` rewrites what the cases expect; see [Test cases](docs/architecture.md#test-cases).
 - `npm run build:icons` renders `scripts/icon.svg` into the icons in `static/icons`.
 - `npm run build:sem` rebuilds the semantic diff module in `sem-diff/out` from the Rust crate in `sem-diff`. It needs Docker, and only has to be run after a change to that crate: the built module is committed.
 
@@ -107,5 +108,5 @@ Open the extension's options page, enter the gateway's URL and choose "Sign in".
 - `static/`: the manifest, the stylesheet and the options page.
 - `sem-diff/`: the Rust crate that wraps [sem](https://github.com/Ataraxy-Labs/sem), and its build as WebAssembly in `out/`.
 - `scripts/`: the builds and the browser checks.
-- `tests/`: unit tests of the pure logic.
+- `tests/`: unit tests, and in `tests/cases/` whole pull requests with the plan the core makes of each.
 - `UI-PLAN.md`: what the extension does, in detail. `docs/github-page.md`: the facts about GitHub's page it relies on.

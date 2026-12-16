@@ -1,0 +1,1923 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/20373 at 8bf85166baaa110bbc13ac04be886bf560dac722",
+ "input": {
+  "pullRequest": {
+   "title": "refactor: extract prepareOutDir as a plugin",
+   "conversation": {
+    "description": "### Description\r\n\r\nExtracted `prepareOutDir` related code as a plugin so that it is handled consistently in both normal build and watch build.\r\n\r\nPreviously,\r\n- in normal build, `prepareOutDir` was called after `buildEnd` and before `outputOptions`\r\n- in watch build, `prepareOutDir` was called before `options` hook\r\n\r\nWith this PR, `prepareOutDir` will be called in the first `renderStart` hook, which is after `outputOptions`, for both normal build and watch build.\r\n\r\n<!-- What is this PR solving? Write a clear description or reference the issues it solves (e.g. `fixes #123`). What other alternatives have you explored? Are there any parts you think require more attention from reviewers? -->\r\n\r\n<!----------------------------------------------------------------------\r\nBefore creating the pull request, please make sure you do the following:\r\n\r\n- Read the Contributing Guidelines at https://github.com/vitejs/vite/blob/main/CONTRIBUTING.md.\r\n- Check that there isn't already a PR that solves the problem the same way. If you find a duplicate, please help us reviewing it.\r\n- Update the corresponding documentation if needed.\r\n- Include relevant tests that fail without this PR but pass with it.\r\n\r\nThank you for contributing to Vite!\r\n----------------------------------------------------------------------->\r\n",
+    "branch": "refactor/prepare-out-dir-as-plugin"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "packages/vite/src/node/build.ts",
+     "status": "modified",
+     "additions": 17,
+     "deletions": 89,
+     "rows": [
+      {
+       "header": "@@ -1,4 +1,3 @@",
+       "texts": {}
+      },
+      {
+       "left": 1,
+       "texts": { "left": "-import fs from 'node:fs'" }
+      },
+      {
+       "left": 2,
+       "right": 1,
+       "texts": { "left": "import path from 'node:path'", "right": "import path from 'node:path'" }
+      },
+      {
+       "left": 3,
+       "right": 2,
+       "texts": { "left": "import colors from 'picocolors'", "right": "import colors from 'picocolors'" }
+      },
+      {
+       "left": 4,
+       "right": 3,
+       "texts": {
+        "left": "import type {",
+        "right": "import type {"
+       }
+      },
+      {
+       "header": "@@ -24,7 +23,6 @@ import commonjsPlugin from '@rollup/plugin-commonjs'",
+       "texts": {}
+      },
+      {
+       "left": 24,
+       "right": 23,
+       "texts": {
+        "left": "import type { RollupCommonJSOptions } from 'dep-types/commonjs'",
+        "right": "import type { RollupCommonJSOptions } from 'dep-types/commonjs'"
+       }
+      },
+      {
+       "left": 25,
+       "right": 24,
+       "texts": {
+        "left": "import type { RollupDynamicImportVarsOptions } from 'dep-types/dynamicImportVars'",
+        "right": "import type { RollupDynamicImportVarsOptions } from 'dep-types/dynamicImportVars'"
+       }
+      },
+      {
+       "left": 26,
+       "right": 25,
+       "texts": {
+        "left": "import type { TransformOptions } from 'esbuild'",
+        "right": "import type { TransformOptions } from 'esbuild'"
+       }
+      },
+      {
+       "left": 27,
+       "texts": {
+        "left": "-import { withTrailingSlash } from '../shared/utils'"
+       }
+      },
+      {
+       "left": 28,
+       "right": 26,
+       "texts": {
+        "left": "import {",
+        "right": "import {"
+       }
+      },
+      {
+       "left": 29,
+       "right": 27,
+       "texts": { "left": "  DEFAULT_ASSETS_INLINE_LIMIT,", "right": "  DEFAULT_ASSETS_INLINE_LIMIT," }
+      },
+      {
+       "left": 30,
+       "right": 28,
+       "texts": { "left": "  ESBUILD_BASELINE_WIDELY_AVAILABLE_TARGET,", "right": "  ESBUILD_BASELINE_WIDELY_AVAILABLE_TARGET," }
+      },
+      {
+       "header": "@@ -45,15 +43,12 @@ import { type TerserOptions, terserPlugin } from './plugins/terser'",
+       "texts": {}
+      },
+      {
+       "left": 45,
+       "right": 43,
+       "texts": {
+        "left": "import {",
+        "right": "import {"
+       }
+      },
+      {
+       "left": 46,
+       "right": 44,
+       "texts": { "left": "  arraify,", "right": "  arraify," }
+      },
+      {
+       "left": 47,
+       "right": 45,
+       "texts": { "left": "  asyncFlatten,", "right": "  asyncFlatten," }
+      },
+      {
+       "left": 48,
+       "texts": { "left": "-  copyDir," }
+      },
+      {
+       "left": 49,
+       "right": 46,
+       "texts": { "left": "  createDebugger,", "right": "  createDebugger," }
+      },
+      {
+       "left": 50,
+       "right": 47,
+       "texts": { "left": "  displayTime,", "right": "  displayTime," }
+      },
+      {
+       "left": 51,
+       "texts": { "left": "-  emptyDir," }
+      },
+      {
+       "left": 52,
+       "right": 48,
+       "texts": { "left": "  getPkgName,", "right": "  getPkgName," }
+      },
+      {
+       "left": 53,
+       "right": 49,
+       "texts": { "left": "  joinUrlSegments,", "right": "  joinUrlSegments," }
+      },
+      {
+       "left": 54,
+       "right": 50,
+       "texts": { "left": "  mergeConfig,", "right": "  mergeConfig," }
+      },
+      {
+       "left": 55,
+       "right": 51,
+       "texts": { "left": "  mergeWithDefaults,", "right": "  mergeWithDefaults," }
+      },
+      {
+       "left": 56,
+       "texts": { "left": "-  normalizePath," }
+      },
+      {
+       "left": 57,
+       "right": 52,
+       "texts": { "left": "  partialEncodeURIPath,", "right": "  partialEncodeURIPath," }
+      },
+      {
+       "left": 58,
+       "right": 53,
+       "texts": {
+        "left": "} from './utils'",
+        "right": "} from './utils'"
+       }
+      },
+      {
+       "left": 59,
+       "right": 54,
+       "texts": {
+        "left": "import { perEnvironmentPlugin } from './plugin'",
+        "right": "import { perEnvironmentPlugin } from './plugin'"
+       }
+      },
+      {
+       "header": "@@ -80,6 +75,7 @@ import {",
+       "texts": {}
+      },
+      {
+       "left": 80,
+       "right": 75,
+       "texts": { "left": "  BasicMinimalPluginContext,", "right": "  BasicMinimalPluginContext," }
+      },
+      {
+       "left": 81,
+       "right": 76,
+       "texts": { "left": "  basePluginContextMeta,", "right": "  basePluginContextMeta," }
+      },
+      {
+       "left": 82,
+       "right": 77,
+       "texts": {
+        "left": "} from './server/pluginContainer'",
+        "right": "} from './server/pluginContainer'"
+       }
+      },
+      {
+       "right": 78,
+       "texts": {
+        "right": "+import { prepareOutDirPlugin } from './plugins/prepareOutDir'"
+       }
+      },
+      {
+       "left": 83,
+       "right": 79,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 84,
+       "right": 80,
+       "texts": {
+        "left": "export interface BuildEnvironmentOptions {",
+        "right": "export interface BuildEnvironmentOptions {"
+       }
+      },
+      {
+       "left": 85,
+       "right": 81,
+       "texts": { "left": "  /**", "right": "  /**" }
+      },
+      {
+       "header": "@@ -466,6 +462,7 @@ export async function resolveBuildPlugins(config: ResolvedConfig): Promise<{",
+       "texts": {}
+      },
+      {
+       "left": 466,
+       "right": 462,
+       "texts": {
+        "left": "  return {",
+        "right": "  return {"
+       }
+      },
+      {
+       "left": 467,
+       "right": 463,
+       "texts": {
+        "left": "    pre: [",
+        "right": "    pre: ["
+       }
+      },
+      {
+       "left": 468,
+       "right": 464,
+       "texts": { "left": "      completeSystemWrapPlugin(),", "right": "      completeSystemWrapPlugin()," }
+      },
+      {
+       "right": 465,
+       "texts": { "right": "+      prepareOutDirPlugin()," }
+      },
+      {
+       "left": 469,
+       "right": 466,
+       "texts": {
+        "left": "      perEnvironmentPlugin('commonjs', (environment) => {",
+        "right": "      perEnvironmentPlugin('commonjs', (environment) => {"
+       }
+      },
+      {
+       "left": 470,
+       "right": 467,
+       "texts": {
+        "left": "        const { commonjsOptions } = environment.config.build",
+        "right": "        const { commonjsOptions } = environment.config.build"
+       }
+      },
+      {
+       "left": 471,
+       "right": 468,
+       "texts": { "left": "        const usePluginCommonjs =", "right": "        const usePluginCommonjs =" }
+      },
+      {
+       "header": "@@ -665,12 +662,6 @@ async function buildEnvironment(",
+       "texts": {}
+      },
+      {
+       "left": 665,
+       "right": 662,
+       "texts": {
+        "left": "    }",
+        "right": "    }"
+       }
+      },
+      {
+       "left": 666,
+       "right": 663,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 667,
+       "right": 664,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 668,
+       "texts": {
+        "left": "-  const outputBuildError = (e: RollupError) => {"
+       }
+      },
+      {
+       "left": 669,
+       "texts": { "left": "-    enhanceRollupError(e)" }
+      },
+      {
+       "left": 670,
+       "texts": { "left": "-    clearLine()" }
+      },
+      {
+       "left": 671,
+       "texts": {
+        "left": "-    logger.error(e.message, { error: e })"
+       }
+      },
+      {
+       "left": 672,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 673,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 674,
+       "right": 665,
+       "texts": { "left": "  const isSsrTargetWebworkerEnvironment =", "right": "  const isSsrTargetWebworkerEnvironment =" }
+      },
+      {
+       "left": 675,
+       "right": 666,
+       "texts": { "left": "    environment.name === 'ssr' &&", "right": "    environment.name === 'ssr' &&" }
+      },
+      {
+       "left": 676,
+       "right": 667,
+       "texts": { "left": "    environment.getTopLevelConfig().ssr?.target === 'webworker'", "right": "    environment.getTopLevelConfig().ssr?.target === 'webworker'" }
+      },
+      {
+       "header": "@@ -766,22 +757,21 @@ async function buildEnvironment(",
+       "texts": {}
+      },
+      {
+       "left": 766,
+       "right": 757,
+       "texts": { "left": "      normalizedOutputs.push(buildOutputOptions(outputs))", "right": "      normalizedOutputs.push(buildOutputOptions(outputs))" }
+      },
+      {
+       "left": 767,
+       "right": 758,
+       "texts": {
+        "left": "    }",
+        "right": "    }"
+       }
+      },
+      {
+       "left": 768,
+       "right": 759,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 769,
+       "texts": { "left": "-    const resolvedOutDirs = getResolvedOutDirs(" }
+      },
+      {
+       "left": 770,
+       "texts": { "left": "-      root," }
+      },
+      {
+       "left": 771,
+       "texts": { "left": "-      options.outDir," }
+      },
+      {
+       "left": 772,
+       "texts": { "left": "-      options.rollupOptions.output," }
+      },
+      {
+       "left": 773,
+       "texts": { "left": "-    )" }
+      },
+      {
+       "left": 774,
+       "texts": { "left": "-    const emptyOutDir = resolveEmptyOutDir(" }
+      },
+      {
+       "left": 775,
+       "texts": { "left": "-      options.emptyOutDir," }
+      },
+      {
+       "left": 776,
+       "texts": { "left": "-      root," }
+      },
+      {
+       "left": 777,
+       "texts": { "left": "-      resolvedOutDirs," }
+      },
+      {
+       "left": 778,
+       "texts": { "left": "-      logger," }
+      },
+      {
+       "left": 779,
+       "texts": { "left": "-    )" }
+      },
+      {
+       "left": 780,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 781,
+       "right": 760,
+       "texts": { "left": "    // watch file changes with rollup", "right": "    // watch file changes with rollup" }
+      },
+      {
+       "left": 782,
+       "right": 761,
+       "texts": {
+        "left": "    if (options.watch) {",
+        "right": "    if (options.watch) {"
+       }
+      },
+      {
+       "left": 783,
+       "right": 762,
+       "texts": { "left": "      logger.info(colors.cyan(`\\nwatching for file changes...`))", "right": "      logger.info(colors.cyan(`\\nwatching for file changes...`))" }
+      },
+      {
+       "left": 784,
+       "right": 763,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 764,
+       "texts": { "right": "+      const resolvedOutDirs = getResolvedOutDirs(" }
+      },
+      {
+       "right": 765,
+       "texts": { "right": "+        root," }
+      },
+      {
+       "right": 766,
+       "texts": { "right": "+        options.outDir," }
+      },
+      {
+       "right": 767,
+       "texts": { "right": "+        options.rollupOptions.output," }
+      },
+      {
+       "right": 768,
+       "texts": { "right": "+      )" }
+      },
+      {
+       "right": 769,
+       "texts": { "right": "+      const emptyOutDir = resolveEmptyOutDir(" }
+      },
+      {
+       "right": 770,
+       "texts": { "right": "+        options.emptyOutDir," }
+      },
+      {
+       "right": 771,
+       "texts": { "right": "+        root," }
+      },
+      {
+       "right": 772,
+       "texts": { "right": "+        resolvedOutDirs," }
+      },
+      {
+       "right": 773,
+       "texts": { "right": "+        logger," }
+      },
+      {
+       "right": 774,
+       "texts": { "right": "+      )" }
+      },
+      {
+       "left": 785,
+       "right": 775,
+       "texts": { "left": "      const resolvedChokidarOptions = resolveChokidarOptions(", "right": "      const resolvedChokidarOptions = resolveChokidarOptions(" }
+      },
+      {
+       "left": 786,
+       "right": 776,
+       "texts": { "left": "        options.watch.chokidar,", "right": "        options.watch.chokidar," }
+      },
+      {
+       "left": 787,
+       "right": 777,
+       "texts": { "left": "        resolvedOutDirs,", "right": "        resolvedOutDirs," }
+      },
+      {
+       "header": "@@ -802,14 +792,14 @@ async function buildEnvironment(",
+       "texts": {}
+      },
+      {
+       "left": 802,
+       "right": 792,
+       "texts": {
+        "left": "      watcher.on('event', (event) => {",
+        "right": "      watcher.on('event', (event) => {"
+       }
+      },
+      {
+       "left": 803,
+       "right": 793,
+       "texts": {
+        "left": "        if (event.code === 'BUNDLE_START') {",
+        "right": "        if (event.code === 'BUNDLE_START') {"
+       }
+      },
+      {
+       "left": 804,
+       "right": 794,
+       "texts": { "left": "          logger.info(colors.cyan(`\\nbuild started...`))", "right": "          logger.info(colors.cyan(`\\nbuild started...`))" }
+      },
+      {
+       "left": 805,
+       "texts": {
+        "left": "-          if (options.write) {"
+       }
+      },
+      {
+       "left": 806,
+       "texts": { "left": "-            prepareOutDir(resolvedOutDirs, emptyOutDir, environment)" }
+      },
+      {
+       "left": 807,
+       "texts": {
+        "left": "-          }"
+       }
+      },
+      {
+       "left": 808,
+       "right": 795,
+       "texts": {
+        "left": "        } else if (event.code === 'BUNDLE_END') {",
+        "right": "        } else if (event.code === 'BUNDLE_END') {"
+       }
+      },
+      {
+       "left": 809,
+       "right": 796,
+       "texts": { "left": "          event.result.close()", "right": "          event.result.close()" }
+      },
+      {
+       "left": 810,
+       "right": 797,
+       "texts": {
+        "left": "          logger.info(colors.cyan(`built in ${event.duration}ms.`))",
+        "right": "          logger.info(colors.cyan(`built in ${event.duration}ms.`))"
+       }
+      },
+      {
+       "left": 811,
+       "right": 798,
+       "texts": {
+        "left": "        } else if (event.code === 'ERROR') {",
+        "right": "        } else if (event.code === 'ERROR') {"
+       }
+      },
+      {
+       "left": 812,
+       "right": 799,
+       "texts": { "left": "-          outputBuildError(event.error)", "right": "+          const e = event.error" }
+      },
+      {
+       "right": 800,
+       "texts": { "right": "+          enhanceRollupError(e)" }
+      },
+      {
+       "right": 801,
+       "texts": { "right": "+          clearLine()" }
+      },
+      {
+       "right": 802,
+       "texts": {
+        "right": "+          logger.error(e.message, { error: e })"
+       }
+      },
+      {
+       "left": 813,
+       "right": 803,
+       "texts": {
+        "left": "        }",
+        "right": "        }"
+       }
+      },
+      {
+       "left": 814,
+       "right": 804,
+       "texts": {
+        "left": "      })",
+        "right": "      })"
+       }
+      },
+      {
+       "left": 815,
+       "right": 805,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "header": "@@ -821,10 +811,6 @@ async function buildEnvironment(",
+       "texts": {}
+      },
+      {
+       "left": 821,
+       "right": 811,
+       "texts": { "left": "    startTime = Date.now()", "right": "    startTime = Date.now()" }
+      },
+      {
+       "left": 822,
+       "right": 812,
+       "texts": { "left": "    bundle = await rollup(rollupOptions)", "right": "    bundle = await rollup(rollupOptions)" }
+      },
+      {
+       "left": 823,
+       "right": 813,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 824,
+       "texts": {
+        "left": "-    if (options.write) {"
+       }
+      },
+      {
+       "left": 825,
+       "texts": { "left": "-      prepareOutDir(resolvedOutDirs, emptyOutDir, environment)" }
+      },
+      {
+       "left": 826,
+       "texts": {
+        "left": "-    }"
+       }
+      },
+      {
+       "left": 827,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 828,
+       "right": 814,
+       "texts": {
+        "left": "    const res: RollupOutput[] = []",
+        "right": "    const res: RollupOutput[] = []"
+       }
+      },
+      {
+       "left": 829,
+       "right": 815,
+       "texts": {
+        "left": "    for (const output of normalizedOutputs) {",
+        "right": "    for (const output of normalizedOutputs) {"
+       }
+      },
+      {
+       "left": 830,
+       "right": 816,
+       "texts": {
+        "left": "      res.push(await bundle[options.write ? 'write' : 'generate'](output))",
+        "right": "      res.push(await bundle[options.write ? 'write' : 'generate'](output))"
+       }
+      },
+      {
+       "header": "@@ -848,54 +834,6 @@ async function buildEnvironment(",
+       "texts": {}
+      },
+      {
+       "left": 848,
+       "right": 834,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 849,
+       "right": 835,
+       "texts": {
+        "left": "}",
+        "right": "}"
+       }
+      },
+      {
+       "left": 850,
+       "right": 836,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 851,
+       "texts": { "left": "-function prepareOutDir(" }
+      },
+      {
+       "left": 852,
+       "texts": { "left": "-  outDirs: Set<string>," }
+      },
+      {
+       "left": 853,
+       "texts": { "left": "-  emptyOutDir: boolean | null," }
+      },
+      {
+       "left": 854,
+       "texts": { "left": "-  environment: BuildEnvironment," }
+      },
+      {
+       "left": 855,
+       "texts": {
+        "left": "-) {"
+       }
+      },
+      {
+       "left": 856,
+       "texts": {
+        "left": "-  const { publicDir } = environment.config"
+       }
+      },
+      {
+       "left": 857,
+       "texts": {
+        "left": "-  const outDirsArray = [...outDirs]"
+       }
+      },
+      {
+       "left": 858,
+       "texts": {
+        "left": "-  for (const outDir of outDirs) {"
+       }
+      },
+      {
+       "left": 859,
+       "texts": {
+        "left": "-    if (emptyOutDir !== false && fs.existsSync(outDir)) {"
+       }
+      },
+      {
+       "left": 860,
+       "texts": { "left": "-      // skip those other outDirs which are nested in current outDir" }
+      },
+      {
+       "left": 861,
+       "texts": { "left": "-      const skipDirs = outDirsArray" }
+      },
+      {
+       "left": 862,
+       "texts": {
+        "left": "-        .map((dir) => {"
+       }
+      },
+      {
+       "left": 863,
+       "texts": { "left": "-          const relative = path.relative(outDir, dir)" }
+      },
+      {
+       "left": 864,
+       "texts": { "left": "-          if (" }
+      },
+      {
+       "left": 865,
+       "texts": { "left": "-            relative &&" }
+      },
+      {
+       "left": 866,
+       "texts": { "left": "-            !relative.startsWith('..') &&" }
+      },
+      {
+       "left": 867,
+       "texts": { "left": "-            !path.isAbsolute(relative)" }
+      },
+      {
+       "left": 868,
+       "texts": {
+        "left": "-          ) {"
+       }
+      },
+      {
+       "left": 869,
+       "texts": { "left": "-            return relative" }
+      },
+      {
+       "left": 870,
+       "texts": {
+        "left": "-          }"
+       }
+      },
+      {
+       "left": 871,
+       "texts": { "left": "-          return ''" }
+      },
+      {
+       "left": 872,
+       "texts": {
+        "left": "-        })"
+       }
+      },
+      {
+       "left": 873,
+       "texts": { "left": "-        .filter(Boolean)" }
+      },
+      {
+       "left": 874,
+       "texts": {
+        "left": "-      emptyDir(outDir, [...skipDirs, '.git'])"
+       }
+      },
+      {
+       "left": 875,
+       "texts": {
+        "left": "-    }"
+       }
+      },
+      {
+       "left": 876,
+       "texts": { "left": "-    if (" }
+      },
+      {
+       "left": 877,
+       "texts": { "left": "-      environment.config.build.copyPublicDir &&" }
+      },
+      {
+       "left": 878,
+       "texts": { "left": "-      publicDir &&" }
+      },
+      {
+       "left": 879,
+       "texts": { "left": "-      fs.existsSync(publicDir)" }
+      },
+      {
+       "left": 880,
+       "texts": {
+        "left": "-    ) {"
+       }
+      },
+      {
+       "left": 881,
+       "texts": {
+        "left": "-      if (!areSeparateFolders(outDir, publicDir)) {"
+       }
+      },
+      {
+       "left": 882,
+       "texts": { "left": "-        environment.logger.warn(" }
+      },
+      {
+       "left": 883,
+       "texts": { "left": "-          colors.yellow(" }
+      },
+      {
+       "left": 884,
+       "texts": {
+        "left": "-            `\\n${colors.bold("
+       }
+      },
+      {
+       "left": 885,
+       "texts": { "left": "-              `(!)`," }
+      },
+      {
+       "left": 886,
+       "texts": {
+        "left": "-            )} The public directory feature may not work correctly. outDir ${colors.white("
+       }
+      },
+      {
+       "left": 887,
+       "texts": { "left": "-              colors.dim(outDir)," }
+      },
+      {
+       "left": 888,
+       "texts": {
+        "left": "-            )} and publicDir ${colors.white("
+       }
+      },
+      {
+       "left": 889,
+       "texts": { "left": "-              colors.dim(publicDir)," }
+      },
+      {
+       "left": 890,
+       "texts": {
+        "left": "-            )} are not separate folders.\\n`,"
+       }
+      },
+      {
+       "left": 891,
+       "texts": { "left": "-          )," }
+      },
+      {
+       "left": 892,
+       "texts": { "left": "-        )" }
+      },
+      {
+       "left": 893,
+       "texts": {
+        "left": "-      }"
+       }
+      },
+      {
+       "left": 894,
+       "texts": { "left": "-      copyDir(publicDir, outDir)" }
+      },
+      {
+       "left": 895,
+       "texts": {
+        "left": "-    }"
+       }
+      },
+      {
+       "left": 896,
+       "texts": {
+        "left": "-  }"
+       }
+      },
+      {
+       "left": 897,
+       "texts": {
+        "left": "-}"
+       }
+      },
+      {
+       "left": 898,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 899,
+       "right": 837,
+       "texts": { "left": "type JsExt = 'js' | 'cjs' | 'mjs'", "right": "type JsExt = 'js' | 'cjs' | 'mjs'" }
+      },
+      {
+       "left": 900,
+       "right": 838,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 901,
+       "right": 839,
+       "texts": { "left": "function resolveOutputJsExtension(", "right": "function resolveOutputJsExtension(" }
+      },
+      {
+       "header": "@@ -1458,16 +1396,6 @@ export function toOutputFilePathWithoutRuntime(",
+       "texts": {}
+      },
+      {
+       "left": 1458,
+       "right": 1396,
+       "texts": {
+        "left": "export const toOutputFilePathInCss = toOutputFilePathWithoutRuntime",
+        "right": "export const toOutputFilePathInCss = toOutputFilePathWithoutRuntime"
+       }
+      },
+      {
+       "left": 1459,
+       "right": 1397,
+       "texts": {
+        "left": "export const toOutputFilePathInHtml = toOutputFilePathWithoutRuntime",
+        "right": "export const toOutputFilePathInHtml = toOutputFilePathWithoutRuntime"
+       }
+      },
+      {
+       "left": 1460,
+       "right": 1398,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 1461,
+       "texts": {
+        "left": "-function areSeparateFolders(a: string, b: string) {"
+       }
+      },
+      {
+       "left": 1462,
+       "texts": { "left": "-  const na = normalizePath(a)" }
+      },
+      {
+       "left": 1463,
+       "texts": { "left": "-  const nb = normalizePath(b)" }
+      },
+      {
+       "left": 1464,
+       "texts": { "left": "-  return (" }
+      },
+      {
+       "left": 1465,
+       "texts": { "left": "-    na !== nb &&" }
+      },
+      {
+       "left": 1466,
+       "texts": { "left": "-    !na.startsWith(withTrailingSlash(nb)) &&" }
+      },
+      {
+       "left": 1467,
+       "texts": { "left": "-    !nb.startsWith(withTrailingSlash(na))" }
+      },
+      {
+       "left": 1468,
+       "texts": { "left": "-  )" }
+      },
+      {
+       "left": 1469,
+       "texts": {
+        "left": "-}"
+       }
+      },
+      {
+       "left": 1470,
+       "texts": { "left": "-" }
+      },
+      {
+       "left": 1471,
+       "right": 1399,
+       "texts": {
+        "left": "export class BuildEnvironment extends BaseEnvironment {",
+        "right": "export class BuildEnvironment extends BaseEnvironment {"
+       }
+      },
+      {
+       "left": 1472,
+       "right": 1400,
+       "texts": { "left": "  mode = 'build' as const", "right": "  mode = 'build' as const" }
+      },
+      {
+       "left": 1473,
+       "right": 1401,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "modified",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 78,
+       "cosmetic": false,
+       "content": "import path from 'node:path'\nimport colors from 'picocolors'\nimport type {\n  ExternalOption,\n  InputOption,\n  InternalModuleFormat,\n  LogLevel,\n  LogOrStringHandler,\n  MinimalPluginContext,\n  ModuleFormat,\n  OutputOptions,\n  PluginContext,\n  RollupBuild,\n  RollupError,\n  RollupLog,\n  RollupOptions,\n  RollupOutput,\n  RollupWatcher,\n  WarningHandlerWithDefault,\n  WatcherOptions,\n} from 'rollup'\nimport commonjsPlugin from '@rollup/plugin-commonjs'\nimport type { RollupCommonJSOptions } from 'dep-types/commonjs'\nimport type { RollupDynamicImportVarsOptions } from 'dep-types/dynamicImportVars'\nimport type { TransformOptions } from 'esbuild'\nimport {\n  DEFAULT_ASSETS_INLINE_LIMIT,\n  ESBUILD_BASELINE_WIDELY_AVAILABLE_TARGET,\n  ROLLUP_HOOKS,\n  VERSION,\n} from './constants'\nimport type {\n  EnvironmentOptions,\n  InlineConfig,\n  ResolvedConfig,\n  ResolvedEnvironmentOptions,\n} from './config'\nimport { resolveConfig } from './config'\nimport type { PartialEnvironment } from './baseEnvironment'\nimport { buildReporterPlugin } from './plugins/reporter'\nimport { buildEsbuildPlugin } from './plugins/esbuild'\nimport { type TerserOptions, terserPlugin } from './plugins/terser'\nimport {\n  arraify,\n  asyncFlatten,\n  createDebugger,\n  displayTime,\n  getPkgName,\n  joinUrlSegments,\n  mergeConfig,\n  mergeWithDefaults,\n  partialEncodeURIPath,\n} from './utils'\nimport { perEnvironmentPlugin } from './plugin'\nimport { manifestPlugin } from './plugins/manifest'\nimport type { Logger } from './logger'\nimport { dataURIPlugin } from './plugins/dataUri'\nimport { buildImportAnalysisPlugin } from './plugins/importAnalysisBuild'\nimport { ssrManifestPlugin } from './ssr/ssrManifestPlugin'\nimport { buildLoadFallbackPlugin } from './plugins/loadFallback'\nimport { findNearestMainPackageData, findNearestPackageData } from './packages'\nimport type { PackageCache } from './packages'\nimport {\n  getResolvedOutDirs,\n  resolveChokidarOptions,\n  resolveEmptyOutDir,\n} from './watch'\nimport { completeSystemWrapPlugin } from './plugins/completeSystemWrap'\nimport { webWorkerPostPlugin } from './plugins/worker'\nimport { getHookHandler } from './plugins'\nimport { BaseEnvironment } from './baseEnvironment'\nimport type { MinimalPluginContextWithoutEnvironment, Plugin } from './plugin'\nimport type { RollupPluginHooks } from './typeUtils'\nimport {\n  BasicMinimalPluginContext,\n  basePluginContextMeta,\n} from './server/pluginContainer'\nimport { prepareOutDirPlugin } from './plugins/prepareOutDir'\n"
+      },
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "resolveBuildPlugins",
+       "startLine": 458,
+       "endLine": 495,
+       "cosmetic": false,
+       "content": "export async function resolveBuildPlugins(config: ResolvedConfig): Promise<{\n  pre: Plugin[]\n  post: Plugin[]\n}> {\n  return {\n    pre: [\n      completeSystemWrapPlugin(),\n      prepareOutDirPlugin(),\n      perEnvironmentPlugin('commonjs', (environment) => {\n        const { commonjsOptions } = environment.config.build\n        const usePluginCommonjs =\n          !Array.isArray(commonjsOptions.include) ||\n          commonjsOptions.include.length !== 0\n        return usePluginCommonjs ? commonjsPlugin(commonjsOptions) : false\n      }),\n      dataURIPlugin(),\n      perEnvironmentPlugin(\n        'vite:rollup-options-plugins',\n        async (environment) =>\n          (\n            await asyncFlatten(\n              arraify(environment.config.build.rollupOptions.plugins),\n            )\n          ).filter(Boolean) as Plugin[],\n      ),\n      ...(config.isWorker ? [webWorkerPostPlugin()] : []),\n    ],\n    post: [\n      buildImportAnalysisPlugin(config),\n      buildEsbuildPlugin(),\n      terserPlugin(config),\n      ...(!config.isWorker\n        ? [manifestPlugin(), ssrManifestPlugin(), buildReporterPlugin(config)]\n        : []),\n      buildLoadFallbackPlugin(),\n    ],\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "buildEnvironment",
+       "startLine": 529,
+       "endLine": 835,
+       "cosmetic": false,
+       "content": "async function buildEnvironment(\n  environment: BuildEnvironment,\n): Promise<RollupOutput | RollupOutput[] | RollupWatcher> {\n  const { root, packageCache, build: options } = environment.config\n  const libOptions = options.lib\n  const { logger } = environment\n  const ssr = environment.config.consumer === 'server'\n\n  logger.info(\n    colors.cyan(\n      `vite v${VERSION} ${colors.green(\n        `building ${ssr ? `SSR bundle ` : ``}for ${environment.config.mode}...`,\n      )}`,\n    ),\n  )\n\n  const resolve = (p: string) => path.resolve(root, p)\n  const input = libOptions\n    ? options.rollupOptions.input ||\n      (typeof libOptions.entry === 'string'\n        ? resolve(libOptions.entry)\n        : Array.isArray(libOptions.entry)\n          ? libOptions.entry.map(resolve)\n          : Object.fromEntries(\n              Object.entries(libOptions.entry).map(([alias, file]) => [\n                alias,\n                resolve(file),\n              ]),\n            ))\n    : typeof options.ssr === 'string'\n      ? resolve(options.ssr)\n      : options.rollupOptions.input || resolve('index.html')\n\n  if (ssr && typeof input === 'string' && input.endsWith('.html')) {\n    throw new Error(\n      `rollupOptions.input should not be an html file when building for SSR. ` +\n        `Please specify a dedicated SSR entry.`,\n    )\n  }\n  if (options.cssCodeSplit === false) {\n    const inputs =\n      typeof input === 'string'\n        ? [input]\n        : Array.isArray(input)\n          ? input\n          : Object.values(input)\n    if (inputs.some((input) => input.endsWith('.css'))) {\n      throw new Error(\n        `When \"build.cssCodeSplit: false\" is set, \"rollupOptions.input\" should not include CSS files.`,\n      )\n    }\n  }\n\n  const outDir = resolve(options.outDir)\n\n  // inject environment and ssr arg to plugin load/transform hooks\n  const plugins = environment.plugins.map((p) =>\n    injectEnvironmentToHooks(environment, p),\n  )\n\n  const rollupOptions: RollupOptions = {\n    preserveEntrySignatures: ssr\n      ? 'allow-extension'\n      : libOptions\n        ? 'strict'\n        : false,\n    cache: options.watch ? undefined : false,\n    ...options.rollupOptions,\n    output: options.rollupOptions.output,\n    input,\n    plugins,\n    external: options.rollupOptions.external,\n    onLog(level, log) {\n      onRollupLog(level, log, environment)\n    },\n  }\n\n  /**\n   * The stack string usually contains a copy of the message at the start of the stack.\n   * If the stack starts with the message, we remove it and just return the stack trace\n   * portion. Otherwise the original stack trace is used.\n   */\n  function extractStack(e: RollupError) {\n    const { stack, name = 'Error', message } = e\n\n    // If we don't have a stack, not much we can do.\n    if (!stack) {\n      return stack\n    }\n\n    const expectedPrefix = `${name}: ${message}\\n`\n    if (stack.startsWith(expectedPrefix)) {\n      return stack.slice(expectedPrefix.length)\n    }\n\n    return stack\n  }\n\n  /**\n   * Esbuild code frames have newlines at the start and end of the frame, rollup doesn't\n   * This function normalizes the frame to match the esbuild format which has more pleasing padding\n   */\n  const normalizeCodeFrame = (frame: string) => {\n    const trimmedPadding = frame.replace(/^\\n|\\n$/g, '')\n    return `\\n${trimmedPadding}\\n`\n  }\n\n  const enhanceRollupError = (e: RollupError) => {\n    const stackOnly = extractStack(e)\n\n    let msg = colors.red((e.plugin ? `[${e.plugin}] ` : '') + e.message)\n    if (e.loc && e.loc.file && e.loc.file !== e.id) {\n      msg += `\\nfile: ${colors.cyan(\n        `${e.loc.file}:${e.loc.line}:${e.loc.column}` +\n          (e.id ? ` (${e.id})` : ''),\n      )}`\n    } else if (e.id) {\n      msg += `\\nfile: ${colors.cyan(\n        e.id + (e.loc ? `:${e.loc.line}:${e.loc.column}` : ''),\n      )}`\n    }\n    if (e.frame) {\n      msg += `\\n` + colors.yellow(normalizeCodeFrame(e.frame))\n    }\n\n    e.message = msg\n\n    // We are rebuilding the stack trace to include the more detailed message at the top.\n    // Previously this code was relying on mutating e.message changing the generated stack\n    // when it was accessed, but we don't have any guarantees that the error we are working\n    // with hasn't already had its stack accessed before we get here.\n    if (stackOnly !== undefined) {\n      e.stack = `${e.message}\\n${stackOnly}`\n    }\n  }\n\n  const isSsrTargetWebworkerEnvironment =\n    environment.name === 'ssr' &&\n    environment.getTopLevelConfig().ssr?.target === 'webworker'\n\n  let bundle: RollupBuild | undefined\n  let startTime: number | undefined\n  try {\n    const buildOutputOptions = (output: OutputOptions = {}): OutputOptions => {\n      // @ts-expect-error See https://github.com/vitejs/vite/issues/5812#issuecomment-984345618\n      if (output.output) {\n        logger.warn(\n          `You've set \"rollupOptions.output.output\" in your config. ` +\n            `This is deprecated and will override all Vite.js default output options. ` +\n            `Please use \"rollupOptions.output\" instead.`,\n        )\n      }\n      if (output.file) {\n        throw new Error(\n          `Vite does not support \"rollupOptions.output.file\". ` +\n            `Please use \"rollupOptions.output.dir\" and \"rollupOptions.output.entryFileNames\" instead.`,\n        )\n      }\n      if (output.sourcemap) {\n        logger.warnOnce(\n          colors.yellow(\n            `Vite does not support \"rollupOptions.output.sourcemap\". ` +\n              `Please use \"build.sourcemap\" instead.`,\n          ),\n        )\n      }\n\n      const format = output.format || 'es'\n      const jsExt =\n        (ssr && !isSsrTargetWebworkerEnvironment) || libOptions\n          ? resolveOutputJsExtension(\n              format,\n              findNearestPackageData(root, packageCache)?.data.type,\n            )\n          : 'js'\n      return {\n        dir: outDir,\n        // Default format is 'es' for regular and for SSR builds\n        format,\n        exports: 'auto',\n        sourcemap: options.sourcemap,\n        name: libOptions ? libOptions.name : undefined,\n        hoistTransitiveImports: libOptions ? false : undefined,\n        // es2015 enables `generatedCode.symbols`\n        // - #764 add `Symbol.toStringTag` when build es module into cjs chunk\n        // - #1048 add `Symbol.toStringTag` for module default export\n        generatedCode: 'es2015',\n        entryFileNames: ssr\n          ? `[name].${jsExt}`\n          : libOptions\n            ? ({ name }) =>\n                resolveLibFilename(\n                  libOptions,\n                  format,\n                  name,\n                  root,\n                  jsExt,\n                  packageCache,\n                )\n            : path.posix.join(options.assetsDir, `[name]-[hash].${jsExt}`),\n        chunkFileNames: libOptions\n          ? `[name]-[hash].${jsExt}`\n          : path.posix.join(options.assetsDir, `[name]-[hash].${jsExt}`),\n        assetFileNames: libOptions\n          ? `[name].[ext]`\n          : path.posix.join(options.assetsDir, `[name]-[hash].[ext]`),\n        inlineDynamicImports:\n          output.format === 'umd' ||\n          output.format === 'iife' ||\n          (isSsrTargetWebworkerEnvironment &&\n            (typeof input === 'string' || Object.keys(input).length === 1)),\n        ...output,\n      }\n    }\n\n    // resolve lib mode outputs\n    const outputs = resolveBuildOutputs(\n      options.rollupOptions.output,\n      libOptions,\n      logger,\n    )\n    const normalizedOutputs: OutputOptions[] = []\n\n    if (Array.isArray(outputs)) {\n      for (const resolvedOutput of outputs) {\n        normalizedOutputs.push(buildOutputOptions(resolvedOutput))\n      }\n    } else {\n      normalizedOutputs.push(buildOutputOptions(outputs))\n    }\n\n    // watch file changes with rollup\n    if (options.watch) {\n      logger.info(colors.cyan(`\\nwatching for file changes...`))\n\n      const resolvedOutDirs = getResolvedOutDirs(\n        root,\n        options.outDir,\n        options.rollupOptions.output,\n      )\n      const emptyOutDir = resolveEmptyOutDir(\n        options.emptyOutDir,\n        root,\n        resolvedOutDirs,\n        logger,\n      )\n      const resolvedChokidarOptions = resolveChokidarOptions(\n        options.watch.chokidar,\n        resolvedOutDirs,\n        emptyOutDir,\n        environment.config.cacheDir,\n      )\n\n      const { watch } = await import('rollup')\n      const watcher = watch({\n        ...rollupOptions,\n        output: normalizedOutputs,\n        watch: {\n          ...options.watch,\n          chokidar: resolvedChokidarOptions,\n        },\n      })\n\n      watcher.on('event', (event) => {\n        if (event.code === 'BUNDLE_START') {\n          logger.info(colors.cyan(`\\nbuild started...`))\n        } else if (event.code === 'BUNDLE_END') {\n          event.result.close()\n          logger.info(colors.cyan(`built in ${event.duration}ms.`))\n        } else if (event.code === 'ERROR') {\n          const e = event.error\n          enhanceRollupError(e)\n          clearLine()\n          logger.error(e.message, { error: e })\n        }\n      })\n\n      return watcher\n    }\n\n    // write or generate files with rollup\n    const { rollup } = await import('rollup')\n    startTime = Date.now()\n    bundle = await rollup(rollupOptions)\n\n    const res: RollupOutput[] = []\n    for (const output of normalizedOutputs) {\n      res.push(await bundle[options.write ? 'write' : 'generate'](output))\n    }\n    logger.info(\n      `${colors.green(`✓ built in ${displayTime(Date.now() - startTime)}`)}`,\n    )\n    return Array.isArray(outputs) ? res : res[0]\n  } catch (e) {\n    enhanceRollupError(e)\n    clearLine()\n    if (startTime) {\n      logger.error(\n        `${colors.red('✗')} Build failed in ${displayTime(Date.now() - startTime)}`,\n      )\n      startTime = undefined\n    }\n    throw e\n  } finally {\n    if (bundle) await bundle.close()\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "deleted",
+       "entityType": "function",
+       "name": "buildEnvironment.outputBuildError",
+       "startLine": 668,
+       "endLine": 672,
+       "cosmetic": false,
+       "content": "const outputBuildError = (e: RollupError) => {\n    enhanceRollupError(e)\n    clearLine()\n    logger.error(e.message, { error: e })\n  }"
+      },
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "deleted",
+       "entityType": "function",
+       "name": "prepareOutDir",
+       "startLine": 851,
+       "endLine": 897,
+       "cosmetic": false,
+       "content": "function prepareOutDir(\n  outDirs: Set<string>,\n  emptyOutDir: boolean | null,\n  environment: BuildEnvironment,\n) {\n  const { publicDir } = environment.config\n  const outDirsArray = [...outDirs]\n  for (const outDir of outDirs) {\n    if (emptyOutDir !== false && fs.existsSync(outDir)) {\n      // skip those other outDirs which are nested in current outDir\n      const skipDirs = outDirsArray\n        .map((dir) => {\n          const relative = path.relative(outDir, dir)\n          if (\n            relative &&\n            !relative.startsWith('..') &&\n            !path.isAbsolute(relative)\n          ) {\n            return relative\n          }\n          return ''\n        })\n        .filter(Boolean)\n      emptyDir(outDir, [...skipDirs, '.git'])\n    }\n    if (\n      environment.config.build.copyPublicDir &&\n      publicDir &&\n      fs.existsSync(publicDir)\n    ) {\n      if (!areSeparateFolders(outDir, publicDir)) {\n        environment.logger.warn(\n          colors.yellow(\n            `\\n${colors.bold(\n              `(!)`,\n            )} The public directory feature may not work correctly. outDir ${colors.white(\n              colors.dim(outDir),\n            )} and publicDir ${colors.white(\n              colors.dim(publicDir),\n            )} are not separate folders.\\n`,\n          ),\n        )\n      }\n      copyDir(publicDir, outDir)\n    }\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/build.ts",
+       "changeType": "deleted",
+       "entityType": "function",
+       "name": "areSeparateFolders",
+       "startLine": 1461,
+       "endLine": 1469,
+       "cosmetic": false,
+       "content": "function areSeparateFolders(a: string, b: string) {\n  const na = normalizePath(a)\n  const nb = normalizePath(b)\n  return (\n    na !== nb &&\n    !na.startsWith(withTrailingSlash(nb)) &&\n    !nb.startsWith(withTrailingSlash(na))\n  )\n}"
+      }
+     ],
+     "unread": false,
+     "text": "import path from 'node:path'\nimport colors from 'picocolors'\nimport type {\n  ExternalOption,\n  InputOption,\n  InternalModuleFormat,\n  LogLevel,\n  LogOrStringHandler,\n  MinimalPluginContext,\n  ModuleFormat,\n  OutputOptions,\n  PluginContext,\n  RollupBuild,\n  RollupError,\n  RollupLog,\n  RollupOptions,\n  RollupOutput,\n  RollupWatcher,\n  WarningHandlerWithDefault,\n  WatcherOptions,\n} from 'rollup'\nimport commonjsPlugin from '@rollup/plugin-commonjs'\nimport type { RollupCommonJSOptions } from 'dep-types/commonjs'\nimport type { RollupDynamicImportVarsOptions } from 'dep-types/dynamicImportVars'\nimport type { TransformOptions } from 'esbuild'\nimport {\n  DEFAULT_ASSETS_INLINE_LIMIT,\n  ESBUILD_BASELINE_WIDELY_AVAILABLE_TARGET,\n  ROLLUP_HOOKS,\n  VERSION,\n} from './constants'\nimport type {\n  EnvironmentOptions,\n  InlineConfig,\n  ResolvedConfig,\n  ResolvedEnvironmentOptions,\n} from './config'\nimport { resolveConfig } from './config'\nimport type { PartialEnvironment } from './baseEnvironment'\nimport { buildReporterPlugin } from './plugins/reporter'"
+    },
+    {
+     "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+     "status": "added",
+     "additions": 102,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -0,0 +1,102 @@",
+       "texts": {}
+      },
+      {
+       "right": 1,
+       "texts": { "right": "+import fs from 'node:fs'" }
+      },
+      {
+       "right": 2,
+       "texts": { "right": "+import path from 'node:path'" }
+      },
+      {
+       "right": 3,
+       "texts": { "right": "+import colors from 'picocolors'" }
+      },
+      {
+       "right": 4,
+       "texts": {
+        "right": "+import type { Plugin } from '../plugin'"
+       }
+      },
+      {
+       "right": 5,
+       "texts": {
+        "right": "+import { getResolvedOutDirs, resolveEmptyOutDir } from '../watch'"
+       }
+      },
+      {
+       "right": 6,
+       "texts": {
+        "right": "+import type { Environment } from '../environment'"
+       }
+      },
+      {
+       "right": 7,
+       "texts": {
+        "right": "+import { copyDir, emptyDir, normalizePath } from '../utils'"
+       }
+      },
+      {
+       "right": 8,
+       "texts": {
+        "right": "+import { withTrailingSlash } from '../../shared/utils'"
+       }
+      },
+      {
+       "right": 9,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 10,
+       "texts": {
+        "right": "+export function prepareOutDirPlugin(): Plugin {"
+       }
+      },
+      {
+       "right": 11,
+       "texts": { "right": "+  const rendered = new Set<Environment>()" }
+      },
+      {
+       "right": 12,
+       "texts": {
+        "right": "+  return {"
+       }
+      },
+      {
+       "right": 13,
+       "texts": { "right": "+    name: 'vite:prepare-out-dir'," }
+      },
+      {
+       "right": 14,
+       "texts": {
+        "right": "+    options() {"
+       }
+      },
+      {
+       "right": 15,
+       "texts": { "right": "+      rendered.delete(this.environment)" }
+      },
+      {
+       "right": 16,
+       "texts": {
+        "right": "+    },"
+       }
+      },
+      {
+       "right": 17,
+       "texts": {
+        "right": "+    renderStart: {"
+       }
+      },
+      {
+       "right": 18,
+       "texts": { "right": "+      order: 'pre'," }
+      },
+      {
+       "right": 19,
+       "texts": {
+        "right": "+      handler() {"
+       }
+      },
+      {
+       "right": 20,
+       "texts": {
+        "right": "+        if (rendered.has(this.environment)) {"
+       }
+      },
+      {
+       "right": 21,
+       "texts": { "right": "+          return" }
+      },
+      {
+       "right": 22,
+       "texts": {
+        "right": "+        }"
+       }
+      },
+      {
+       "right": 23,
+       "texts": { "right": "+        rendered.add(this.environment)" }
+      },
+      {
+       "right": 24,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 25,
+       "texts": {
+        "right": "+        const { config } = this.environment"
+       }
+      },
+      {
+       "right": 26,
+       "texts": {
+        "right": "+        if (config.build.write) {"
+       }
+      },
+      {
+       "right": 27,
+       "texts": {
+        "right": "+          const { root, build: options } = config"
+       }
+      },
+      {
+       "right": 28,
+       "texts": { "right": "+          const resolvedOutDirs = getResolvedOutDirs(" }
+      },
+      {
+       "right": 29,
+       "texts": { "right": "+            root," }
+      },
+      {
+       "right": 30,
+       "texts": { "right": "+            options.outDir," }
+      },
+      {
+       "right": 31,
+       "texts": { "right": "+            options.rollupOptions.output," }
+      },
+      {
+       "right": 32,
+       "texts": { "right": "+          )" }
+      },
+      {
+       "right": 33,
+       "texts": { "right": "+          const emptyOutDir = resolveEmptyOutDir(" }
+      },
+      {
+       "right": 34,
+       "texts": { "right": "+            options.emptyOutDir," }
+      },
+      {
+       "right": 35,
+       "texts": { "right": "+            root," }
+      },
+      {
+       "right": 36,
+       "texts": { "right": "+            resolvedOutDirs," }
+      },
+      {
+       "right": 37,
+       "texts": { "right": "+            this.environment.logger," }
+      },
+      {
+       "right": 38,
+       "texts": { "right": "+          )" }
+      },
+      {
+       "right": 39,
+       "texts": { "right": "+          prepareOutDir(resolvedOutDirs, emptyOutDir, this.environment)" }
+      },
+      {
+       "right": 40,
+       "texts": {
+        "right": "+        }"
+       }
+      },
+      {
+       "right": 41,
+       "texts": {
+        "right": "+      },"
+       }
+      },
+      {
+       "right": 42,
+       "texts": {
+        "right": "+    },"
+       }
+      },
+      {
+       "right": 43,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 44,
+       "texts": {
+        "right": "+}"
+       }
+      },
+      {
+       "right": 45,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 46,
+       "texts": { "right": "+function prepareOutDir(" }
+      },
+      {
+       "right": 47,
+       "texts": { "right": "+  outDirs: Set<string>," }
+      },
+      {
+       "right": 48,
+       "texts": { "right": "+  emptyOutDir: boolean | null," }
+      },
+      {
+       "right": 49,
+       "texts": { "right": "+  environment: Environment," }
+      },
+      {
+       "right": 50,
+       "texts": {
+        "right": "+) {"
+       }
+      },
+      {
+       "right": 51,
+       "texts": {
+        "right": "+  const { publicDir } = environment.config"
+       }
+      },
+      {
+       "right": 52,
+       "texts": {
+        "right": "+  const outDirsArray = [...outDirs]"
+       }
+      },
+      {
+       "right": 53,
+       "texts": {
+        "right": "+  for (const outDir of outDirs) {"
+       }
+      },
+      {
+       "right": 54,
+       "texts": {
+        "right": "+    if (emptyOutDir !== false && fs.existsSync(outDir)) {"
+       }
+      },
+      {
+       "right": 55,
+       "texts": { "right": "+      // skip those other outDirs which are nested in current outDir" }
+      },
+      {
+       "right": 56,
+       "texts": { "right": "+      const skipDirs = outDirsArray" }
+      },
+      {
+       "right": 57,
+       "texts": {
+        "right": "+        .map((dir) => {"
+       }
+      },
+      {
+       "right": 58,
+       "texts": { "right": "+          const relative = path.relative(outDir, dir)" }
+      },
+      {
+       "right": 59,
+       "texts": { "right": "+          if (" }
+      },
+      {
+       "right": 60,
+       "texts": { "right": "+            relative &&" }
+      },
+      {
+       "right": 61,
+       "texts": { "right": "+            !relative.startsWith('..') &&" }
+      },
+      {
+       "right": 62,
+       "texts": { "right": "+            !path.isAbsolute(relative)" }
+      },
+      {
+       "right": 63,
+       "texts": {
+        "right": "+          ) {"
+       }
+      },
+      {
+       "right": 64,
+       "texts": { "right": "+            return relative" }
+      },
+      {
+       "right": 65,
+       "texts": {
+        "right": "+          }"
+       }
+      },
+      {
+       "right": 66,
+       "texts": { "right": "+          return ''" }
+      },
+      {
+       "right": 67,
+       "texts": {
+        "right": "+        })"
+       }
+      },
+      {
+       "right": 68,
+       "texts": { "right": "+        .filter(Boolean)" }
+      },
+      {
+       "right": 69,
+       "texts": {
+        "right": "+      emptyDir(outDir, [...skipDirs, '.git'])"
+       }
+      },
+      {
+       "right": 70,
+       "texts": {
+        "right": "+    }"
+       }
+      },
+      {
+       "right": 71,
+       "texts": { "right": "+    if (" }
+      },
+      {
+       "right": 72,
+       "texts": { "right": "+      environment.config.build.copyPublicDir &&" }
+      },
+      {
+       "right": 73,
+       "texts": { "right": "+      publicDir &&" }
+      },
+      {
+       "right": 74,
+       "texts": { "right": "+      fs.existsSync(publicDir)" }
+      },
+      {
+       "right": 75,
+       "texts": {
+        "right": "+    ) {"
+       }
+      },
+      {
+       "right": 76,
+       "texts": {
+        "right": "+      if (!areSeparateFolders(outDir, publicDir)) {"
+       }
+      },
+      {
+       "right": 77,
+       "texts": { "right": "+        environment.logger.warn(" }
+      },
+      {
+       "right": 78,
+       "texts": { "right": "+          colors.yellow(" }
+      },
+      {
+       "right": 79,
+       "texts": {
+        "right": "+            `\\n${colors.bold("
+       }
+      },
+      {
+       "right": 80,
+       "texts": { "right": "+              `(!)`," }
+      },
+      {
+       "right": 81,
+       "texts": {
+        "right": "+            )} The public directory feature may not work correctly. outDir ${colors.white("
+       }
+      },
+      {
+       "right": 82,
+       "texts": { "right": "+              colors.dim(outDir)," }
+      },
+      {
+       "right": 83,
+       "texts": {
+        "right": "+            )} and publicDir ${colors.white("
+       }
+      },
+      {
+       "right": 84,
+       "texts": { "right": "+              colors.dim(publicDir)," }
+      },
+      {
+       "right": 85,
+       "texts": {
+        "right": "+            )} are not separate folders.\\n`,"
+       }
+      },
+      {
+       "right": 86,
+       "texts": { "right": "+          )," }
+      },
+      {
+       "right": 87,
+       "texts": { "right": "+        )" }
+      },
+      {
+       "right": 88,
+       "texts": {
+        "right": "+      }"
+       }
+      },
+      {
+       "right": 89,
+       "texts": { "right": "+      copyDir(publicDir, outDir)" }
+      },
+      {
+       "right": 90,
+       "texts": {
+        "right": "+    }"
+       }
+      },
+      {
+       "right": 91,
+       "texts": {
+        "right": "+  }"
+       }
+      },
+      {
+       "right": 92,
+       "texts": {
+        "right": "+}"
+       }
+      },
+      {
+       "right": 93,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 94,
+       "texts": {
+        "right": "+function areSeparateFolders(a: string, b: string) {"
+       }
+      },
+      {
+       "right": 95,
+       "texts": { "right": "+  const na = normalizePath(a)" }
+      },
+      {
+       "right": 96,
+       "texts": { "right": "+  const nb = normalizePath(b)" }
+      },
+      {
+       "right": 97,
+       "texts": { "right": "+  return (" }
+      },
+      {
+       "right": 98,
+       "texts": { "right": "+    na !== nb &&" }
+      },
+      {
+       "right": 99,
+       "texts": { "right": "+    !na.startsWith(withTrailingSlash(nb)) &&" }
+      },
+      {
+       "right": 100,
+       "texts": { "right": "+    !nb.startsWith(withTrailingSlash(na))" }
+      },
+      {
+       "right": 101,
+       "texts": { "right": "+  )" }
+      },
+      {
+       "right": 102,
+       "texts": {
+        "right": "+}"
+       }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "orphan",
+       "name": "module-level",
+       "startLine": 1,
+       "endLine": 8,
+       "cosmetic": false,
+       "content": "import fs from 'node:fs'\nimport path from 'node:path'\nimport colors from 'picocolors'\nimport type { Plugin } from '../plugin'\nimport { getResolvedOutDirs, resolveEmptyOutDir } from '../watch'\nimport type { Environment } from '../environment'\nimport { copyDir, emptyDir, normalizePath } from '../utils'\nimport { withTrailingSlash } from '../../shared/utils'\n"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "prepareOutDirPlugin",
+       "startLine": 10,
+       "endLine": 44,
+       "cosmetic": false,
+       "content": "export function prepareOutDirPlugin(): Plugin {\n  const rendered = new Set<Environment>()\n  return {\n    name: 'vite:prepare-out-dir',\n    options() {\n      rendered.delete(this.environment)\n    },\n    renderStart: {\n      order: 'pre',\n      handler() {\n        if (rendered.has(this.environment)) {\n          return\n        }\n        rendered.add(this.environment)\n\n        const { config } = this.environment\n        if (config.build.write) {\n          const { root, build: options } = config\n          const resolvedOutDirs = getResolvedOutDirs(\n            root,\n            options.outDir,\n            options.rollupOptions.output,\n          )\n          const emptyOutDir = resolveEmptyOutDir(\n            options.emptyOutDir,\n            root,\n            resolvedOutDirs,\n            this.environment.logger,\n          )\n          prepareOutDir(resolvedOutDirs, emptyOutDir, this.environment)\n        }\n      },\n    },\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "method",
+       "name": "prepareOutDirPlugin.options",
+       "startLine": 14,
+       "endLine": 16,
+       "cosmetic": false,
+       "content": "options() {\n      rendered.delete(this.environment)\n    }"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "method",
+       "name": "prepareOutDirPlugin.handler",
+       "startLine": 19,
+       "endLine": 41,
+       "cosmetic": false,
+       "content": "handler() {\n        if (rendered.has(this.environment)) {\n          return\n        }\n        rendered.add(this.environment)\n\n        const { config } = this.environment\n        if (config.build.write) {\n          const { root, build: options } = config\n          const resolvedOutDirs = getResolvedOutDirs(\n            root,\n            options.outDir,\n            options.rollupOptions.output,\n          )\n          const emptyOutDir = resolveEmptyOutDir(\n            options.emptyOutDir,\n            root,\n            resolvedOutDirs,\n            this.environment.logger,\n          )\n          prepareOutDir(resolvedOutDirs, emptyOutDir, this.environment)\n        }\n      }"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "prepareOutDir",
+       "startLine": 46,
+       "endLine": 92,
+       "cosmetic": false,
+       "content": "function prepareOutDir(\n  outDirs: Set<string>,\n  emptyOutDir: boolean | null,\n  environment: Environment,\n) {\n  const { publicDir } = environment.config\n  const outDirsArray = [...outDirs]\n  for (const outDir of outDirs) {\n    if (emptyOutDir !== false && fs.existsSync(outDir)) {\n      // skip those other outDirs which are nested in current outDir\n      const skipDirs = outDirsArray\n        .map((dir) => {\n          const relative = path.relative(outDir, dir)\n          if (\n            relative &&\n            !relative.startsWith('..') &&\n            !path.isAbsolute(relative)\n          ) {\n            return relative\n          }\n          return ''\n        })\n        .filter(Boolean)\n      emptyDir(outDir, [...skipDirs, '.git'])\n    }\n    if (\n      environment.config.build.copyPublicDir &&\n      publicDir &&\n      fs.existsSync(publicDir)\n    ) {\n      if (!areSeparateFolders(outDir, publicDir)) {\n        environment.logger.warn(\n          colors.yellow(\n            `\\n${colors.bold(\n              `(!)`,\n            )} The public directory feature may not work correctly. outDir ${colors.white(\n              colors.dim(outDir),\n            )} and publicDir ${colors.white(\n              colors.dim(publicDir),\n            )} are not separate folders.\\n`,\n          ),\n        )\n      }\n      copyDir(publicDir, outDir)\n    }\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+       "changeType": "added",
+       "entityType": "function",
+       "name": "areSeparateFolders",
+       "startLine": 94,
+       "endLine": 102,
+       "cosmetic": false,
+       "content": "function areSeparateFolders(a: string, b: string) {\n  const na = normalizePath(a)\n  const nb = normalizePath(b)\n  return (\n    na !== nb &&\n    !na.startsWith(withTrailingSlash(nb)) &&\n    !nb.startsWith(withTrailingSlash(na))\n  )\n}"
+      }
+     ],
+     "unread": false,
+     "text": "import fs from 'node:fs'\nimport path from 'node:path'\nimport colors from 'picocolors'\nimport type { Plugin } from '../plugin'\nimport { getResolvedOutDirs, resolveEmptyOutDir } from '../watch'\nimport type { Environment } from '../environment'\nimport { copyDir, emptyDir, normalizePath } from '../utils'\nimport { withTrailingSlash } from '../../shared/utils'\n\nexport function prepareOutDirPlugin(): Plugin {\n  const rendered = new Set<Environment>()\n  return {\n    name: 'vite:prepare-out-dir',\n    options() {\n      rendered.delete(this.environment)\n    },\n    renderStart: {\n      order: 'pre',\n      handler() {\n        if (rendered.has(this.environment)) {\n          return\n        }\n        rendered.add(this.environment)\n\n        const { config } = this.environment\n        if (config.build.write) {\n          const { root, build: options } = config\n          const resolvedOutDirs = getResolvedOutDirs(\n            root,\n            options.outDir,\n            options.rollupOptions.output,\n          )\n          const emptyOutDir = resolveEmptyOutDir(\n            options.emptyOutDir,\n            root,\n            resolvedOutDirs,\n            this.environment.logger,\n          )\n          prepareOutDir(resolvedOutDirs, emptyOutDir, this.environment)\n        }"
+    }
+   ]
+  },
+  "models": {
+   "intent": {
+    "intent": "Move the output-directory preparation step (prepareOutDir) into a plugin that runs in the first renderStart hook, so normal and watch builds handle it the same way."
+   },
+   "goal": { "focus": "refactor", "confidence": 0.92 },
+   "core": { "packages/vite/src/node/plugins/prepareOutDir.ts": 0.96, "packages/vite/src/node/build.ts": 0.94 },
+   "generated": { "packages/vite/src/node/build.ts": false, "packages/vite/src/node/plugins/prepareOutDir.ts": false },
+   "runs": {
+    "packages/vite/src/node/build.ts #d9b4db9bdbd0": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 0.96
+    },
+    "packages/vite/src/node/build.ts #b35b5814b052": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 0.96
+    },
+    "packages/vite/src/node/plugins/prepareOutDir.ts #90ad07a70bef": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.65
+    },
+    "packages/vite/src/node/build.ts #de8644826f7d": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.7000000000000001
+    },
+    "packages/vite/src/node/build.ts #faac20ac2b61": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 0.9700000000000001
+    },
+    "packages/vite/src/node/build.ts #d95007178765": {
+     "description": { "label": "dead code removal", "priority": "skim" },
+     "skim": 0.98
+    },
+    "packages/vite/src/node/build.ts #6f7ebfa9e460": {
+     "description": { "label": "behaviour change", "priority": "review" },
+     "skim": 0.01
+    },
+    "packages/vite/src/node/build.ts #7152873495fd": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 0.99
+    },
+    "packages/vite/src/node/build.ts #14fa542a309c": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.98
+    },
+    "packages/vite/src/node/build.ts #7a9a84e9410c": {
+     "description": { "label": "imports", "priority": "skim" },
+     "skim": 0.98
+    },
+    "packages/vite/src/node/build.ts #ae192b489027": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.99
+    },
+    "packages/vite/src/node/build.ts #48852c500ed9": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.98
+    },
+    "packages/vite/src/node/build.ts #be0137d33fd9": {
+     "description": { "label": "wiring", "priority": "skim" },
+     "skim": 0.6200000000000001
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "refactor",
+  "sections": [
+   {
+    "heading": "Production · review",
+    "files": [ "packages/vite/src/node/build.ts", "packages/vite/src/node/plugins/prepareOutDir.ts" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "packages/vite/src/node/build.ts",
+    "status": "modified",
+    "additions": 17,
+    "deletions": 89,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ top-level code", "title": "modified top-level code, lines 1–78" },
+     { "kind": "modified", "text": "~ resolveBuildPlugins", "title": "modified function resolveBuildPlugins, lines 458–495" },
+     { "kind": "modified", "text": "~ buildEnvironment", "title": "modified function buildEnvironment, lines 529–835" },
+     { "kind": "deleted", "text": "− buildEnvironment.outputBuildError", "title": "deleted function buildEnvironment.outputBuildError, lines 668–672" },
+     {
+      "kind": "moved",
+      "text": "⇄ prepareOutDir (to prepareOutDir.ts)",
+      "title": "moved function prepareOutDir to packages/vite/src/node/plugins/prepareOutDir.ts, edited, lines 851–897"
+     },
+     {
+      "kind": "moved",
+      "text": "⇄ areSeparateFolders (to prepareOutDir.ts)",
+      "title": "moved function areSeparateFolders to packages/vite/src/node/plugins/prepareOutDir.ts, unchanged, lines 1461–1469"
+     }
+    ],
+    "note": "intent 0.94",
+    "bars": [
+     {
+      "kind": "hunk",
+      "range": { "oldStart": 766, "oldLength": 22, "newStart": 757, "newLength": 21 },
+      "text": "moved code: the same lines, moved within this hunk · 33 lines hidden · Show",
+      "title": ""
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 1, "oldLength": 4, "newStart": 1, "newLength": 3 },
+      "text": "… imports · Jev 0.96 …",
+      "title": "4 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 24, "oldLength": 7, "newStart": 23, "newLength": 6 },
+      "text": "… imports · Jev 0.97 …",
+      "title": "7 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 45, "oldLength": 6, "newStart": 43, "newLength": 5 },
+      "text": "… imports · Jev 0.96 …",
+      "title": "6 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 51, "oldLength": 5, "newStart": 48, "newLength": 4 },
+      "text": "… imports · Jev 0.98 …",
+      "title": "5 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 56, "oldLength": 4, "newStart": 52, "newLength": 3 },
+      "text": "… imports · Jev 0.99 …",
+      "title": "4 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 80, "oldLength": 6, "newStart": 75, "newLength": 7 },
+      "text": "… wiring · Jev 0.98 …",
+      "title": "7 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 466, "oldLength": 6, "newStart": 462, "newLength": 7 },
+      "text": "… wiring · Jev 0.99 …",
+      "title": "7 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 665, "oldLength": 4, "newStart": 662, "newLength": 3 },
+      "text": "… dead code removal · Jev 0.98 …",
+      "title": "4 lines hidden · Show"
+     },
+     {
+      "kind": "deleted",
+      "range": { "oldStart": 669, "oldLength": 3, "newStart": 0, "newLength": 0 },
+      "text": "… deleted body of buildEnvironment.outputBuildError …",
+      "title": "3 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 672, "oldLength": 5, "newStart": 665, "newLength": 3 },
+      "text": "… dead code removal · Jev 0.98 …",
+      "title": "5 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 848, "oldLength": 8, "newStart": 834, "newLength": 3 },
+      "text": "… wiring · Jev 0.98 …",
+      "title": "8 lines hidden · Show"
+     },
+     {
+      "kind": "deleted",
+      "range": { "oldStart": 856, "oldLength": 41, "newStart": 0, "newLength": 0 },
+      "text": "… deleted body of prepareOutDir …",
+      "title": "41 lines hidden · Show"
+     },
+     {
+      "kind": "run",
+      "range": { "oldStart": 897, "oldLength": 5, "newStart": 837, "newLength": 3 },
+      "text": "… wiring · Jev 0.98 …",
+      "title": "5 lines hidden · Show"
+     },
+     {
+      "kind": "moved",
+      "range": { "oldStart": 1458, "oldLength": 16, "newStart": 1396, "newLength": 6 },
+      "text": "… moved to packages/vite/src/node/plugins/prepareOutDir.ts …",
+      "title": "16 lines hidden · Show"
+     }
+    ]
+   },
+   {
+    "path": "packages/vite/src/node/plugins/prepareOutDir.ts",
+    "status": "added",
+    "additions": 102,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "added", "text": "+ top-level code", "title": "added top-level code, lines 1–8" },
+     { "kind": "added", "text": "+ prepareOutDirPlugin", "title": "added function prepareOutDirPlugin, lines 10–44" },
+     { "kind": "added", "text": "+ prepareOutDirPlugin.options", "title": "added method prepareOutDirPlugin.options, lines 14–16" },
+     { "kind": "added", "text": "+ prepareOutDirPlugin.handler", "title": "added method prepareOutDirPlugin.handler, lines 19–41" },
+     {
+      "kind": "moved",
+      "text": "⇄ prepareOutDir (from build.ts)",
+      "title": "moved function prepareOutDir from packages/vite/src/node/build.ts, edited, lines 46–92"
+     },
+     {
+      "kind": "moved",
+      "text": "⇄ areSeparateFolders (from build.ts)",
+      "title": "moved function areSeparateFolders from packages/vite/src/node/build.ts, unchanged, lines 94–102"
+     }
+    ],
+    "note": "intent 0.96",
+    "bars": [
+     {
+      "kind": "moved",
+      "range": { "oldStart": 0, "oldLength": 0, "newStart": 94, "newLength": 9 },
+      "text": "… moved from packages/vite/src/node/build.ts, unchanged …",
+      "title": "9 lines hidden · Show"
+     }
+    ]
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 2, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 0, "folded": 0 },
+   { "group": "docs", "files": 0, "folded": 0 },
+   { "group": "tooling", "files": 0, "folded": 0 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 97, "deletions": 8 },
+  "waiting": false,
+  "goalNote": "Jev: refactor 0.92",
+  "intentNote": "Move the output-directory preparation step (prepareOutDir) into a plugin that runs in the first renderStart hook, so normal and watch builds handle it the same way.",
+  "decision": "Core: packages/vite/src/node/build.ts 0.94, packages/vite/src/node/plugins/prepareOutDir.ts 0.96. Other files fold by group.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

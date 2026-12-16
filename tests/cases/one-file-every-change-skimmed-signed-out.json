@@ -1,0 +1,189 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/19492 at 815434dcacc03c66df5cf9a665dc6aa56e2046e0",
+ "input": {
+  "pullRequest": {
+   "title": "chore(css): move environment destructuring after condition check",
+   "conversation": { "description": "The function may return early, so there's no need to read the `environment` first.", "branch": "2025-02-22" },
+   "commits": "read",
+   "files": [
+    {
+     "path": "packages/vite/src/node/plugins/css.ts",
+     "status": "modified",
+     "additions": 2,
+     "deletions": 1,
+     "rows": [
+      {
+       "header": "@@ -363,14 +363,15 @@ export function cssPlugin(config: ResolvedConfig): Plugin {",
+       "texts": {}
+      },
+      {
+       "left": 363,
+       "right": 363,
+       "texts": {
+        "left": "    },",
+        "right": "    },"
+       }
+      },
+      {
+       "left": 364,
+       "right": 364,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 365,
+       "right": 365,
+       "texts": {
+        "left": "    async transform(raw, id) {",
+        "right": "    async transform(raw, id) {"
+       }
+      },
+      {
+       "left": 366,
+       "texts": {
+        "left": "-      const { environment } = this"
+       }
+      },
+      {
+       "left": 367,
+       "right": 366,
+       "texts": { "left": "      if (", "right": "      if (" }
+      },
+      {
+       "left": 368,
+       "right": 367,
+       "texts": { "left": "        !isCSSRequest(id) ||", "right": "        !isCSSRequest(id) ||" }
+      },
+      {
+       "left": 369,
+       "right": 368,
+       "texts": { "left": "        commonjsProxyRE.test(id) ||", "right": "        commonjsProxyRE.test(id) ||" }
+      },
+      {
+       "left": 370,
+       "right": 369,
+       "texts": { "left": "        SPECIAL_QUERY_RE.test(id)", "right": "        SPECIAL_QUERY_RE.test(id)" }
+      },
+      {
+       "left": 371,
+       "right": 370,
+       "texts": {
+        "left": "      ) {",
+        "right": "      ) {"
+       }
+      },
+      {
+       "left": 372,
+       "right": 371,
+       "texts": { "left": "        return", "right": "        return" }
+      },
+      {
+       "left": 373,
+       "right": 372,
+       "texts": {
+        "left": "      }",
+        "right": "      }"
+       }
+      },
+      {
+       "right": 373,
+       "texts": { "right": "+" }
+      },
+      {
+       "right": 374,
+       "texts": {
+        "right": "+      const { environment } = this"
+       }
+      },
+      {
+       "left": 374,
+       "right": 375,
+       "texts": { "left": "      const resolveUrl = (url: string, importer?: string) =>", "right": "      const resolveUrl = (url: string, importer?: string) =>" }
+      },
+      {
+       "left": 375,
+       "right": 376,
+       "texts": { "left": "        idResolver(environment, url, importer)", "right": "        idResolver(environment, url, importer)" }
+      },
+      {
+       "left": 376,
+       "right": 377,
+       "texts": { "left": "", "right": "" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/plugins/css.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "cssPlugin",
+       "startLine": 297,
+       "endLine": 441,
+       "cosmetic": false,
+       "content": "export function cssPlugin(config: ResolvedConfig): Plugin {\n  const isBuild = config.command === 'build'\n  let moduleCache: Map<string, Record<string, string>>\n\n  const idResolver = createBackCompatIdResolver(config, {\n    preferRelative: true,\n    tryIndex: false,\n    extensions: [],\n  })\n\n  let preprocessorWorkerController: PreprocessorWorkerController | undefined\n\n  // warm up cache for resolved postcss config\n  if (config.css.transformer !== 'lightningcss') {\n    resolvePostcssConfig(config).catch(() => {\n      /* will be handled later */\n    })\n  }\n\n  return {\n    name: 'vite:css',\n\n    buildStart() {\n      // Ensure a new cache for every build (i.e. rebuilding in watch mode)\n      moduleCache = new Map<string, Record<string, string>>()\n      cssModulesCache.set(config, moduleCache)\n\n      removedPureCssFilesCache.set(config, new Map<string, RenderedChunk>())\n\n      preprocessorWorkerController = createPreprocessorWorkerController(\n        normalizeMaxWorkers(config.css.preprocessorMaxWorkers),\n      )\n      preprocessorWorkerControllerCache.set(\n        config,\n        preprocessorWorkerController,\n      )\n    },\n\n    buildEnd() {\n      preprocessorWorkerController?.close()\n    },\n\n    async load(id) {\n      if (!isCSSRequest(id)) return\n\n      if (urlRE.test(id)) {\n        if (isModuleCSSRequest(id)) {\n          throw new Error(\n            `?url is not supported with CSS modules. (tried to import ${JSON.stringify(\n              id,\n            )})`,\n          )\n        }\n\n        // *.css?url\n        // in dev, it's handled by assets plugin.\n        if (isBuild) {\n          id = injectQuery(removeUrlQuery(id), 'transform-only')\n          return (\n            `import ${JSON.stringify(id)};` +\n            `export default \"__VITE_CSS_URL__${Buffer.from(id).toString(\n              'hex',\n            )}__\"`\n          )\n        }\n      }\n    },\n\n    async transform(raw, id) {\n      if (\n        !isCSSRequest(id) ||\n        commonjsProxyRE.test(id) ||\n        SPECIAL_QUERY_RE.test(id)\n      ) {\n        return\n      }\n\n      const { environment } = this\n      const resolveUrl = (url: string, importer?: string) =>\n        idResolver(environment, url, importer)\n\n      const urlResolver: CssUrlResolver = async (url, importer) => {\n        const decodedUrl = decodeURI(url)\n        if (checkPublicFile(decodedUrl, config)) {\n          if (encodePublicUrlsInCSS(config)) {\n            return [publicFileToBuiltUrl(decodedUrl, config), undefined]\n          } else {\n            return [joinUrlSegments(config.base, decodedUrl), undefined]\n          }\n        }\n        const [id, fragment] = decodedUrl.split('#')\n        let resolved = await resolveUrl(id, importer)\n        if (resolved) {\n          if (fragment) resolved += '#' + fragment\n          return [await fileToUrl(this, resolved), resolved]\n        }\n        if (config.command === 'build') {\n          const isExternal = config.build.rollupOptions.external\n            ? resolveUserExternal(\n                config.build.rollupOptions.external,\n                decodedUrl, // use URL as id since id could not be resolved\n                id,\n                false,\n              )\n            : false\n\n          if (!isExternal) {\n            // #9800 If we cannot resolve the css url, leave a warning.\n            config.logger.warnOnce(\n              `\\n${decodedUrl} referenced in ${id} didn't resolve at build time, it will remain unchanged to be resolved at runtime`,\n            )\n          }\n        }\n        return [url, undefined]\n      }\n\n      const {\n        code: css,\n        modules,\n        deps,\n        map,\n      } = await compileCSS(\n        environment,\n        id,\n        raw,\n        preprocessorWorkerController!,\n        urlResolver,\n      )\n      if (modules) {\n        moduleCache.set(id, modules)\n      }\n\n      if (deps) {\n        for (const file of deps) {\n          this.addWatchFile(file)\n        }\n      }\n\n      return {\n        code: css,\n        map,\n      }\n    },\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/plugins/css.ts",
+       "changeType": "modified",
+       "entityType": "method",
+       "name": "cssPlugin.transform",
+       "startLine": 365,
+       "endLine": 439,
+       "cosmetic": false,
+       "content": "async transform(raw, id) {\n      if (\n        !isCSSRequest(id) ||\n        commonjsProxyRE.test(id) ||\n        SPECIAL_QUERY_RE.test(id)\n      ) {\n        return\n      }\n\n      const { environment } = this\n      const resolveUrl = (url: string, importer?: string) =>\n        idResolver(environment, url, importer)\n\n      const urlResolver: CssUrlResolver = async (url, importer) => {\n        const decodedUrl = decodeURI(url)\n        if (checkPublicFile(decodedUrl, config)) {\n          if (encodePublicUrlsInCSS(config)) {\n            return [publicFileToBuiltUrl(decodedUrl, config), undefined]\n          } else {\n            return [joinUrlSegments(config.base, decodedUrl), undefined]\n          }\n        }\n        const [id, fragment] = decodedUrl.split('#')\n        let resolved = await resolveUrl(id, importer)\n        if (resolved) {\n          if (fragment) resolved += '#' + fragment\n          return [await fileToUrl(this, resolved), resolved]\n        }\n        if (config.command === 'build') {\n          const isExternal = config.build.rollupOptions.external\n            ? resolveUserExternal(\n                config.build.rollupOptions.external,\n                decodedUrl, // use URL as id since id could not be resolved\n                id,\n                false,\n              )\n            : false\n\n          if (!isExternal) {\n            // #9800 If we cannot resolve the css url, leave a warning.\n            config.logger.warnOnce(\n              `\\n${decodedUrl} referenced in ${id} didn't resolve at build time, it will remain unchanged to be resolved at runtime`,\n            )\n          }\n        }\n        return [url, undefined]\n      }\n\n      const {\n        code: css,\n        modules,\n        deps,\n        map,\n      } = await compileCSS(\n        environment,\n        id,\n        raw,\n        preprocessorWorkerController!,\n        urlResolver,\n      )\n      if (modules) {\n        moduleCache.set(id, modules)\n      }\n\n      if (deps) {\n        for (const file of deps) {\n          this.addWatchFile(file)\n        }\n      }\n\n      return {\n        code: css,\n        map,\n      }\n    }"
+      }
+     ],
+     "unread": false
+    }
+   ]
+  }
+ },
+ "expected": {
+  "focus": "feature/fix",
+  "sections": [
+   {
+    "heading": "Production · review",
+    "files": [ "packages/vite/src/node/plugins/css.ts" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "packages/vite/src/node/plugins/css.ts",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 1,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ cssPlugin", "title": "modified function cssPlugin, lines 297–441" },
+     { "kind": "modified", "text": "~ cssPlugin.transform", "title": "modified method cssPlugin.transform, lines 365–439" }
+    ],
+    "note": "all changes skimmed: moved code 2",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 1, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 0, "folded": 0 },
+   { "group": "docs", "files": 0, "folded": 0 },
+   { "group": "tooling", "files": 0, "folded": 0 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 2, "deletions": 1 },
+  "waiting": false,
+  "goalNote": "",
+  "intentNote": "",
+  "decision": "Every file would be folded. Opened: packages/vite/src/node/plugins/css.ts.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}

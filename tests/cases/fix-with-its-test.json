@@ -1,0 +1,299 @@
+{
+ "source": "https://github.com/vitejs/vite/pull/24434 at dcf36c8c181b198b909c5d93428702aaf6a71a08",
+ "input": {
+  "pullRequest": {
+   "title": "fix(server): resolve waitForRequestsIdle on close",
+   "conversation": {
+    "description": "`waitForRequestsIdle()` can remain pending indefinitely if the server closes before the crawl finishes. `cancel()` sets the `cancelled` flag but never resolves the pending promise.\n\nThis patch clears the idle timeout and resolves the promise on cancellation. This won't trigger dependency optimization after the promise is resolved, because `onCrawlEnd()` already checks the `closed` flag.\n\n---\n\nAI disclosure: assisted by GPT6.3 Astra to find the bug and cause. I reviewed the fix and test myself.",
+    "branch": "fix/resolve-wait-for-requests-idle-on-close"
+   },
+   "commits": "read",
+   "files": [
+    {
+     "path": "packages/vite/src/node/__tests__/environment.spec.ts",
+     "status": "modified",
+     "additions": 11,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -6,6 +6,17 @@ import type { InlineConfig } from '../config'",
+       "texts": {}
+      },
+      {
+       "left": 6,
+       "right": 6,
+       "texts": {
+        "left": "import { createServer } from '../server'",
+        "right": "import { createServer } from '../server'"
+       }
+      },
+      {
+       "left": 7,
+       "right": 7,
+       "texts": {
+        "left": "import { createServerModuleRunner } from '../ssr/runtime/serverModuleRunner'",
+        "right": "import { createServerModuleRunner } from '../ssr/runtime/serverModuleRunner'"
+       }
+      },
+      {
+       "left": 8,
+       "right": 8,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "right": 9,
+       "texts": {
+        "right": "+test('waitForRequestsIdle resolves when the server closes', async () => {"
+       }
+      },
+      {
+       "right": 10,
+       "texts": {
+        "right": "+  const server = await createServer({"
+       }
+      },
+      {
+       "right": 11,
+       "texts": { "right": "+    configFile: false," }
+      },
+      {
+       "right": 12,
+       "texts": {
+        "right": "+    server: { middlewareMode: true, ws: false, watch: null },"
+       }
+      },
+      {
+       "right": 13,
+       "texts": {
+        "right": "+    optimizeDeps: { noDiscovery: true },"
+       }
+      },
+      {
+       "right": 14,
+       "texts": {
+        "right": "+  })"
+       }
+      },
+      {
+       "right": 15,
+       "texts": { "right": "+  const idle = server.waitForRequestsIdle()" }
+      },
+      {
+       "right": 16,
+       "texts": { "right": "+  await server.close()" }
+      },
+      {
+       "right": 17,
+       "texts": { "right": "+  await expect(idle).resolves.toBeUndefined()" }
+      },
+      {
+       "right": 18,
+       "texts": {
+        "right": "+})"
+       }
+      },
+      {
+       "right": 19,
+       "texts": { "right": "+" }
+      },
+      {
+       "left": 9,
+       "right": 20,
+       "texts": {
+        "left": "describe('custom environment conditions', () => {",
+        "right": "describe('custom environment conditions', () => {"
+       }
+      },
+      {
+       "left": 10,
+       "right": 21,
+       "texts": {
+        "left": "  function getConfig({",
+        "right": "  function getConfig({"
+       }
+      },
+      {
+       "left": 11,
+       "right": 22,
+       "texts": { "left": "    noExternal,", "right": "    noExternal," }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/__tests__/environment.spec.ts",
+       "changeType": "added",
+       "entityType": "test",
+       "name": "waitForRequestsIdle resolves when the server closes",
+       "startLine": 9,
+       "endLine": 18,
+       "cosmetic": false,
+       "content": "test('waitForRequestsIdle resolves when the server closes', async () => {\n  const server = await createServer({\n    configFile: false,\n    server: { middlewareMode: true, ws: false, watch: null },\n    optimizeDeps: { noDiscovery: true },\n  })\n  const idle = server.waitForRequestsIdle()\n  await server.close()\n  await expect(idle).resolves.toBeUndefined()\n})"
+      }
+     ],
+     "unread": false,
+     "text": "import path from 'node:path'\nimport type { RolldownOutput } from 'rolldown'\nimport { describe, expect, onTestFinished, test } from 'vitest'\nimport { createBuilder } from '../build'\nimport type { InlineConfig } from '../config'\nimport { createServer } from '../server'\nimport { createServerModuleRunner } from '../ssr/runtime/serverModuleRunner'\n\ntest('waitForRequestsIdle resolves when the server closes', async () => {\n  const server = await createServer({\n    configFile: false,\n    server: { middlewareMode: true, ws: false, watch: null },\n    optimizeDeps: { noDiscovery: true },\n  })\n  const idle = server.waitForRequestsIdle()\n  await server.close()\n  await expect(idle).resolves.toBeUndefined()\n})\n\ndescribe('custom environment conditions', () => {\n  function getConfig({\n    noExternal,\n  }: {\n    noExternal: true | undefined\n  }): InlineConfig {\n    return {\n      configFile: false,\n      root: import.meta.dirname,\n      logLevel: 'error',\n      server: {\n        middlewareMode: true,\n        ws: false,\n      },\n      // disable scanner for client env to suppress scanner warnings\n      optimizeDeps: { entries: [] },\n      environments: {\n        // default\n        ssr: {\n          resolve: {\n            noExternal,"
+    },
+    {
+     "path": "packages/vite/src/node/server/environment.ts",
+     "status": "modified",
+     "additions": 2,
+     "deletions": 0,
+     "rows": [
+      {
+       "header": "@@ -447,6 +447,8 @@ function setupOnCrawlEnd(): CrawlEndFinder {",
+       "texts": {}
+      },
+      {
+       "left": 447,
+       "right": 447,
+       "texts": { "left": "  let cancelled = false", "right": "  let cancelled = false" }
+      },
+      {
+       "left": 448,
+       "right": 448,
+       "texts": {
+        "left": "  function cancel() {",
+        "right": "  function cancel() {"
+       }
+      },
+      {
+       "left": 449,
+       "right": 449,
+       "texts": { "left": "    cancelled = true", "right": "    cancelled = true" }
+      },
+      {
+       "right": 450,
+       "texts": { "right": "+    clearTimeout(timeoutHandle)" }
+      },
+      {
+       "right": 451,
+       "texts": { "right": "+    onCrawlEndPromiseWithResolvers.resolve()" }
+      },
+      {
+       "left": 450,
+       "right": 452,
+       "texts": {
+        "left": "  }",
+        "right": "  }"
+       }
+      },
+      {
+       "left": 451,
+       "right": 453,
+       "texts": { "left": "", "right": "" }
+      },
+      {
+       "left": 452,
+       "right": 454,
+       "texts": { "left": "  function registerRequestProcessing(", "right": "  function registerRequestProcessing(" }
+      }
+     ],
+     "changes": [
+      {
+       "path": "packages/vite/src/node/server/environment.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "setupOnCrawlEnd",
+       "startLine": 440,
+       "endLine": 501,
+       "cosmetic": false,
+       "content": "function setupOnCrawlEnd(): CrawlEndFinder {\n  const registeredIds = new Set<string>()\n  const seenIds = new Set<string>()\n  const onCrawlEndPromiseWithResolvers = promiseWithResolvers<void>()\n\n  let timeoutHandle: NodeJS.Timeout | undefined\n\n  let cancelled = false\n  function cancel() {\n    cancelled = true\n    clearTimeout(timeoutHandle)\n    onCrawlEndPromiseWithResolvers.resolve()\n  }\n\n  function registerRequestProcessing(\n    id: string,\n    done: () => Promise<any>,\n  ): void {\n    if (!seenIds.has(id)) {\n      seenIds.add(id)\n      registeredIds.add(id)\n      done()\n        .catch(() => {})\n        .finally(() => markIdAsDone(id))\n    }\n  }\n\n  function waitForRequestsIdle(ignoredId?: string): Promise<void> {\n    if (ignoredId) {\n      seenIds.add(ignoredId)\n      markIdAsDone(ignoredId)\n    } else {\n      checkIfCrawlEndAfterTimeout()\n    }\n    return onCrawlEndPromiseWithResolvers.promise\n  }\n\n  function markIdAsDone(id: string): void {\n    registeredIds.delete(id)\n    checkIfCrawlEndAfterTimeout()\n  }\n\n  function checkIfCrawlEndAfterTimeout() {\n    if (cancelled || registeredIds.size > 0) return\n\n    if (timeoutHandle) clearTimeout(timeoutHandle)\n    timeoutHandle = setTimeout(\n      callOnCrawlEndWhenIdle,\n      callCrawlEndIfIdleAfterMs,\n    )\n  }\n  function callOnCrawlEndWhenIdle() {\n    if (cancelled || registeredIds.size > 0) return\n    onCrawlEndPromiseWithResolvers.resolve()\n  }\n\n  return {\n    registerRequestProcessing,\n    waitForRequestsIdle,\n    cancel,\n  }\n}"
+      },
+      {
+       "path": "packages/vite/src/node/server/environment.ts",
+       "changeType": "modified",
+       "entityType": "function",
+       "name": "setupOnCrawlEnd.cancel",
+       "startLine": 448,
+       "endLine": 452,
+       "cosmetic": false,
+       "content": "function cancel() {\n    cancelled = true\n    clearTimeout(timeoutHandle)\n    onCrawlEndPromiseWithResolvers.resolve()\n  }"
+      }
+     ],
+     "unread": false,
+     "text": "import path from 'node:path'\nimport colors from 'picocolors'\nimport type { FetchFunctionOptions, FetchResult } from 'vite/module-runner'\nimport type { FSWatcher } from '#dep-types/chokidar'\nimport { ERR_OUTDATED_OPTIMIZED_DEP } from '../../shared/constants'\nimport { cleanUrl, promiseWithResolvers, unwrapId } from '../../shared/utils'\nimport { BaseEnvironment } from '../baseEnvironment'\nimport type {\n  EnvironmentOptions,\n  ResolvedConfig,\n  ResolvedEnvironmentOptions,\n} from '../config'\nimport type { DepsOptimizer } from '../optimizer'\nimport { isDepOptimizationDisabled } from '../optimizer'\nimport {\n  createDepsOptimizer,\n  createExplicitDepsOptimizer,\n} from '../optimizer/optimizer'\nimport type { ViteDevServer } from '../server'\nimport { fetchModule } from '../ssr/fetchModule'\nimport { mergeConfig, monotonicDateNow } from '../utils'\nimport { BundledDev } from './bundledDev'\nimport type {\n  HotChannel,\n  NormalizedHotChannel,\n  NormalizedHotChannelClient,\n} from './hmr'\nimport { getShortName, normalizeHotChannel, updateModules } from './hmr'\nimport { buildErrorMessage } from './middlewares/error'\nimport { EnvironmentModuleGraph } from './moduleGraph'\nimport type { EnvironmentModuleNode } from './moduleGraph'\nimport type { EnvironmentPluginContainer } from './pluginContainer'\nimport {\n  ERR_CLOSED_SERVER,\n  createEnvironmentPluginContainer,\n} from './pluginContainer'\nimport type { SafeModulePaths } from './safeModulePaths'\nimport type { TransformResult } from './transformRequest'\nimport { transformRequest } from './transformRequest'\nimport { warmupFiles } from './warmup'"
+    }
+   ]
+  },
+  "models": {
+   "intent": {
+    "intent": "Make waitForRequestsIdle() resolve when the server is cancelled or closed, so it no longer stays pending indefinitely if the crawl hasn't finished."
+   },
+   "goal": { "focus": "feature/fix", "confidence": 1 },
+   "core": { "packages/vite/src/node/__tests__/environment.spec.ts": 0.11, "packages/vite/src/node/server/environment.ts": 0.94 },
+   "generated": { "packages/vite/src/node/__tests__/environment.spec.ts": false, "packages/vite/src/node/server/environment.ts": false },
+   "runs": {
+    "packages/vite/src/node/server/environment.ts #1558f30fbbd2": {
+     "description": { "label": "behaviour change", "priority": "review" },
+     "skim": 0
+    }
+   }
+  }
+ },
+ "expected": {
+  "focus": "feature/fix",
+  "sections": [
+   {
+    "heading": "Production · review",
+    "files": [ "packages/vite/src/node/server/environment.ts" ]
+   },
+   {
+    "heading": "Unit tests",
+    "files": [ "packages/vite/src/node/__tests__/environment.spec.ts" ]
+   }
+  ],
+  "files": [
+   {
+    "path": "packages/vite/src/node/__tests__/environment.spec.ts",
+    "status": "modified",
+    "additions": 11,
+    "deletions": 0,
+    "group": "unit tests",
+    "priority": "skim",
+    "fold": true,
+    "folded": true,
+    "changes": [],
+    "note": "intent 0.11",
+    "bars": []
+   },
+   {
+    "path": "packages/vite/src/node/server/environment.ts",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 0,
+    "group": "production",
+    "priority": "review",
+    "fold": false,
+    "folded": false,
+    "changes": [
+     { "kind": "modified", "text": "~ setupOnCrawlEnd", "title": "modified function setupOnCrawlEnd, lines 440–501" },
+     { "kind": "modified", "text": "~ setupOnCrawlEnd.cancel", "title": "modified function setupOnCrawlEnd.cancel, lines 448–452" }
+    ],
+    "note": "intent 0.94",
+    "bars": []
+   }
+  ],
+  "counts": [
+   { "group": "infra", "files": 0, "folded": 0 },
+   { "group": "infra tests", "files": 0, "folded": 0 },
+   { "group": "production", "files": 1, "folded": 0 },
+   { "group": "e2e/integration tests", "files": 0, "folded": 0 },
+   { "group": "unit tests", "files": 1, "folded": 1 },
+   { "group": "docs", "files": 0, "folded": 0 },
+   { "group": "tooling", "files": 0, "folded": 0 },
+   { "group": "generated", "files": 0, "folded": 0 }
+  ],
+  "linesLeft": { "additions": 2, "deletions": 0 },
+  "waiting": false,
+  "goalNote": "Jev: feature/fix 1.00",
+  "intentNote": "Make waitForRequestsIdle() resolve when the server is cancelled or closed, so it no longer stays pending indefinitely if the crawl hasn't finished.",
+  "decision": "Core: packages/vite/src/node/server/environment.ts 0.94. Other files fold by group.",
+  "problem": "",
+  "wanted": {
+   "conversation": false,
+   "changes": [],
+   "texts": [],
+   "diffs": []
+  }
+ }
+}
