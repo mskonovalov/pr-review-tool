@@ -62,6 +62,17 @@ Lint fails the build when one is broken (`eslint.config.js`):
 - `src/github/input/` and `src/github/view/` import only the contract and `src/github/page/`: neither imports the other, and neither imports the core.
 - Only `src/extension/` imports from every part, and only to start them and pass data between them.
 
+## The core's contract
+
+`tests/contract/` holds the tests that are the core's contract: what `startReview` makes of a `PullRequest`, a `Context`, a `Reviewer` and the answers of a `Models`, with nothing but the core and the contract imported (lint fails the build otherwise). Each file is one side of the core:
+
+- `reading.test.ts`: the input. What the plan wants read next, and when it waits: before it knows whether it can ask, while the commits are read, when they cannot be, a file that cannot be read, a removed file.
+- `models.test.ts`: the models. Which questions are asked, when and how often, at most 16 at a time, and what the plan makes of each answer, of one that cannot be read and of one that fails.
+- `reviewer.test.ts`: the reviewer. The focus they chose, Show all, files opened or collapsed by hand, choices, path rules, and hunks kept as skimmed.
+- `plan.test.ts`: what holds of every plan, checked on each recorded case below, signed in and out: every file planned once and in one section, folds as the sections say, no bars on a folded file, counts, lines left, never every file folded, the pull request left unchanged, the same input making the same plan.
+
+`tests/contract/support.ts` builds the data and gives models made of plain functions that write down what they are asked. A change to the core that breaks one of these tests changes the contract: change the test only when the new behaviour is meant.
+
 ## Test cases
 
 The core is tested on whole pull requests, with no browser, no GitHub and no model. A case is one file in `tests/cases/`:
