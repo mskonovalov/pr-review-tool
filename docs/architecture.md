@@ -2,12 +2,26 @@
 
 The extension is four parts and the data they pass each other. A part knows that data and nothing of another part, so each can be changed, and the core can be tested, without the rest.
 
-```
-GitHub page ──▶ input ──(PullRequest)──▶ core ──(Plan)──▶ view ──▶ GitHub page
-                  ▲                       │  ▲
-                  └────(Plan.wanted)──────┘  └── models (language models, through a gateway)
+```mermaid
+flowchart LR
+  page[("GitHub's<br/>Files changed page")]
+  subgraph ext["extension: starts the parts and passes the data along"]
+    direction LR
+    input["input<br/><code>src/github/input</code>"]
+    core["core<br/><code>src/core</code>"]
+    view["view<br/><code>src/github/view</code>"]
+  end
+  models["models<br/><code>src/core/models</code>"]
+  gw[("AI gateway")]
 
-                      extension: starts the parts and passes the data along
+  page -- "page, embedded data,<br/>diffs, file texts" --> input
+  input -- PullRequest --> core
+  view -- Reviewer --> core
+  core -- Plan --> view
+  core -. "Plan.wanted" .-> input
+  core <--> models
+  models <-- "requests, through the extension" --> gw
+  view -- draws --> page
 ```
 
 ## The parts
@@ -51,6 +65,187 @@ The content script (`src/extension/content.ts`) runs this each time the page or 
 5. The view draws the `Plan`.
 
 A review holds the answers for one pull request at one pair of commits. Other commits get a new review.
+
+## Diagrams
+
+### Modules and imports
+
+Each box is a file; an arrow is an import between parts. Imports inside a part are left out. The contract is imported by everything and has its own box only once.
+
+```mermaid
+flowchart TB
+  subgraph contract["src/contract: shared data"]
+    pullrequest["pullrequest.ts<br/>PullRequest, ReviewFile, SemanticChange"]
+    plan["plan.ts<br/>Plan, FilePlan, Bar"]
+    vocab["vocabulary.ts<br/>Group, Priority, Focus"]
+    hunk["hunk.ts · json.ts"]
+  end
+
+  subgraph page["src/github/page: GitHub's page"]
+    selectors["selectors.ts"]
+    dom["dom.ts"]
+  end
+
+  subgraph input["src/github/input"]
+    source["source.ts<br/>Read, request*, pullRequestRead"]
+    reader["reader.ts<br/>readPage, readRows"]
+    pagedata["pagedata.ts<br/>routes, commit range"]
+    copied["copied.ts<br/>diff entries to rows"]
+    changes["changes.ts<br/>readChanges via a Differ"]
+  end
+
+  subgraph core["src/core"]
+    review["review.ts<br/>startReview, plan()"]
+    rules["labels · choices · focus"]
+    lines["rows · hunks · linefolds<br/>moves · semantic · blocks · bars"]
+    problems["problems.ts"]
+    subgraph modelsdir["models/"]
+      modelsts["models.ts<br/>Models interface"]
+      gatewayts["gateway.ts<br/>gatewayModels"]
+      prompts["intent.ts · jev.ts · ticket.ts<br/>requests and parsing"]
+    end
+  end
+
+  subgraph view["src/github/view"]
+    draw["draw.ts<br/>drawPlan"]
+    viewparts["layout · toolbar · treeview<br/>hunkfold · linefold · diffstat"]
+    folds["folds.ts<br/>observeFolds, applyFolds"]
+    banner["banner.ts"]
+  end
+
+  subgraph extension["src/extension"]
+    content["content.ts<br/>content script"]
+    background["background.ts<br/>service worker"]
+    signin["signin.ts"]
+    egateway["gateway.ts<br/>sign-in and ports"]
+    storage["storage.ts"]
+    options["options.ts"]
+  end
+
+  sem[["sem-diff WASM<br/><code>sem-diff/out</code>"]]
+
+  input --> page
+  view --> page
+  review --> rules & lines & problems & modelsts
+  gatewayts --> modelsts & prompts
+
+  content --> source & reader & pagedata
+  content --> review & gatewayts
+  content --> draw & folds & banner
+  content --> signin & storage
+  background --> sem
+  background --> signin & storage
+  signin --> egateway
+  options --> storage & signin
+```
+
+### One round of drawing
+
+`content.ts` runs a round whenever the page changes, something is read, a model answers or a setting is saved. Each answer or read calls `onChange`, which schedules the next round, so the plan improves as answers come in.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as extension: content.ts
+  participant I as input
+  participant V as view
+  participant R as core: Review
+  participant M as core: Models
+  participant B as extension: background.ts
+  participant G as AI gateway
+
+  C->>I: readPage(document), pullRequestRead(read, …)
+  I-->>C: PullRequest
+  C->>V: observeFolds(…)
+  V-->>C: Reviewer
+  C->>R: review.plan(PullRequest, Context, Reviewer)
+  R--)M: intent, goal, core, run, generated (queued, in the background)
+  M--)B: Gateway request over a port
+  B--)G: HTTPS with the signed-in key
+  G--)B: answer
+  B--)M: answer
+  M--)R: answer kept, onChange()
+  R-->>C: Plan
+  C->>I: requestChanges / requestTexts / requestDiffs / requestConversation (Plan.wanted)
+  I--)B: files at both commits, for the Differ
+  B--)I: semantic changes from sem-diff
+  I--)C: read stored, onChange()
+  C->>V: applyFolds, drawPlan(Plan)
+  Note over C,V: The page is revealed once Plan.waiting is false,<br/>or after a deadline, so it is drawn once behind the spinner.
+```
+
+### Inside the core: from PullRequest to Plan
+
+What `plan()` in `src/core/review.ts` does with each round's `PullRequest`. Grey boxes are answers from the models, kept in the review between rounds.
+
+```mermaid
+flowchart TD
+  pr[/"PullRequest"/] --> rows["rowsOf: page rows to diff rows"]
+  pr --> moves["pairMoves, describeChanges<br/>moves.ts, semantic.ts"]
+  ctx[/"Context: settings, choices,<br/>stored hunk labels, signed in"/] --> labels
+  rows --> labels
+  moves --> labels["labelsFor: group and priority<br/>by path rules, choices, answers<br/>labels.ts, choices.ts"]
+  gen(["generated?"]):::answer --> labels
+  skimmed(["file all skimmed"]):::answer --> labels
+  intent(["intent + core score per file"]):::answer --> opened["openedByIntent<br/>focus.ts"]
+  opened --> labels
+  goal(["goal: focus"]):::answer --> arrange
+  rev[/"Reviewer: focus, Show all,<br/>opened, closed"/] --> arrange
+  labels --> arrange["arrange: sections and folds<br/>focus.ts"]
+  arrange --> parts["line parts of each open file:<br/>moved lines, deleted bodies,<br/>moved blocks, described runs<br/>moves.ts, blocks.ts"]
+  runs(["run descriptions"]):::answer --> parts
+  arrange --> hunklabels["hunk labels: moved within a hunk,<br/>stored labels<br/>hunks.ts"]
+  parts --> hidden["hiddenInRows: lines left, all-skimmed summary<br/>rows.ts, linefolds.ts"]
+  hunklabels --> hidden
+  hidden --> bars["hunkBars, lineBars<br/>bars.ts"]
+  arrange --> planout
+  bars --> planout[/"Plan: sections, files, bars, notes,<br/>linesLeft, waiting, problem, wanted"/]
+  hidden --> planout
+  classDef answer fill:#eee,stroke:#999,color:#333
+```
+
+A question is only asked once what it names is known: the goal and the core scores wait until every file's semantic changes are read and its group is settled, and a run is described only once moves between files are known, so the same run is worded the same on every visit.
+
+### The language models
+
+```mermaid
+flowchart LR
+  subgraph core["src/core (no browser, no network)"]
+    review["review.ts"] -- "asks through" --> Models{{"Models<br/>intent · goal · core · run · generated"}}
+    Models -. "implemented by" .- gm["gatewayModels(call, store, chatModel)<br/>models/gateway.ts"]
+    gm --> intentts["intent.ts<br/>chat request, streamed text"]
+    gm --> jevts["jev.ts<br/>Jev requests, answer keys"]
+    gm --> ticketts["ticket.ts<br/>ticket ids, MCP calls"]
+  end
+  subgraph tests["tests"]
+    fake["Models of plain functions<br/>or recorded answers in tests/cases"]
+  end
+  fake -. "implements" .- Models
+  subgraph extension["src/extension"]
+    callgw["callGateway<br/>signin.ts"]
+    store["AnswerStore<br/>storage.ts, chrome.storage.local"]
+    model["loadGatewayModel<br/>storage.ts"]
+    bg["background.ts<br/>answerGatewayRequest, adds the key"]
+  end
+  gm -- "call" --> callgw
+  gm -- "store" --> store
+  gm -- "chatModel" --> model
+  callgw -- "port 'gateway'" --> bg
+  bg --> gw[("AI gateway")]
+  gw --> chat["chat model: intent"]
+  gw --> jev["Jev: goal, core score,<br/>run description, generated"]
+  gw --> mcp["MCP: the Linear ticket"]
+```
+
+| Question | Asked when | Answer used for |
+|---|---|---|
+| `intent` | the conversation is read and a chat model is chosen | the intent each file is scored against, and the intent note |
+| `core` | the intent is known, every file is read and grouped | files scoring high stay open (`openedByIntent`) |
+| `goal` | every file is read and grouped | the focus, when its confidence is at least 0.5 |
+| `generated` | a file's text is read and its group is not set by a rule or choice | the file moves to the generated group |
+| `run` | a run of changed lines in an open file is not already behind a bar | a skim run of probability 0.8 or more goes behind a bar |
+
+Answers are kept by a key made from the request, so a second visit asks nothing again. A question that fails counts as unanswered, and the toolbar says so.
 
 ## Rules
 
